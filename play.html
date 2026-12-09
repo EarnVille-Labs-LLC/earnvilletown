@@ -6680,7 +6680,7 @@ function hxLemon(x, y){ const a = P(x, y, 0); poly([[a[0] - 4, a[1] - 7], [a[0] 
   ctx.fillStyle = C('#3f8f4b'); ctx.beginPath(); ctx.arc(a[0], a[1] - 16, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe14d'; for (const [dx, dy] of [[-3, -17], [2, -19], [3, -14], [-1, -13]]) { ctx.beginPath(); ctx.arc(a[0] + dx, a[1] + dy, 1.1, 0, 7); ctx.fill(); } }
 function hxCypress(x, y){ const a = P(x, y, 0); ctx.fillStyle = C('#6b4422'); ctx.fillRect(a[0] - 1, a[1] - 5, 2, 5); ctx.fillStyle = C('#2f6e3c'); ctx.beginPath(); ctx.ellipse(a[0], a[1] - 22, 5, 18, 0, 0, 7); ctx.fill(); ctx.fillStyle = C('#3c8549'); ctx.beginPath(); ctx.ellipse(a[0] - 1.5, a[1] - 25, 2.5, 12, 0, 0, 7); ctx.fill(); }
 function hxItalian(){
-  hxCypress(1.9, .12);
+  if (!HALL_NOPLANTS) hxCypress(1.9, .12);
   const H = 58, wx0 = .2, wx1 = 1.8, wy0 = .28, wy1 = 1.72, wall = '#e9b872', trim = '#fbf3e2', shut = '#2f7a4a';
   box(wx0 - .03, wy0 - .03, wx1 + .03, wy1 + .03, 0, 5, '#c9b89a');
   ctx.save(); ctx.translate(0, -5);
@@ -6729,9 +6729,9 @@ function hxItalian(){
   // ---- yard: flags, grape pergola, bocce court, lemon trees, menu board
   hxFlag(.06, 1.9, 84, true); hxFlagIt(1.96, 1.96, 84);   // the flags on either side of the front
   // pergola with grapevines over a little patio by the side
-  for (const [x, y] of [[1.86, .3], [1.86, .95], [1.96, .3], [1.96, .95]]) box(x - .02, y - .02, x + .02, y + .02, 0, 30, '#8a5a35');
+  if (!HALL_NOPLANTS) { for (const [x, y] of [[1.86, .3], [1.86, .95], [1.96, .3], [1.96, .95]]) box(x - .02, y - .02, x + .02, y + .02, 0, 30, '#8a5a35');
   box(1.82, .26, 2.0, .99, 30, 31.5, '#8a5a35'); for (let i = 0; i < 7; i++) { const y = .3 + i * .1; const k = P(1.91, y, 32.5); ctx.fillStyle = '#4f9a3f'; ctx.beginPath(); ctx.arc(k[0], k[1], 2.4, 0, 7); ctx.fill(); if (i % 2) { ctx.fillStyle = '#6a2c70'; ctx.beginPath(); ctx.arc(k[0] + 1, k[1] + 2.5, 1, 0, 7); ctx.fill(); } }
-  hxLemon(.36, 1.9); hxLemon(1.64, 1.9);
+  hxLemon(.36, 1.9); hxLemon(1.64, 1.9); }
   const sb = P(1.86, 1.55, 0); line(sb, [sb[0], sb[1] - 9], C('#6b4422'), 1.2); line([sb[0] + 8, sb[1] - 4], [sb[0] + 8, sb[1] - 13], C('#6b4422'), 1.2);
   const bq = [[sb[0] - 2, sb[1] - 10], [sb[0] + 10, sb[1] - 14], [sb[0] + 10, sb[1] - 22], [sb[0] - 2, sb[1] - 18]]; poly(bq, '#24362c', '#6b4422', .8);
   ctx.save(); ctx.translate(sb[0] + 4, sb[1] - 16); ctx.transform(1, -.33, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.font = 'bold 2.3px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('PIZZA', 0, -.6); ctx.fillStyle = '#f4c430'; ctx.fillText('FRIDAY', 0, 2.2); ctx.restore();
@@ -6801,7 +6801,8 @@ function hallWatch(fam){
 let hallPreview = null;   // tapping a style in the picker shows it on the building before you confirm
 function hallStyleNow(){ const fam = hallFam(); hallWatch(fam); if (hallPreview && $('hsPopDlg').hidden) hallPreview = null; if (hallPreview && !hsVisit) return hallPreview; return (fam && hallStyles[fam]) || (fam && window.EVStyle && EVStyle.cached(fam)) || 'italian'; }
 /* TEST ONLY: preview hall sizes with play.html?hallsize=1 (75% even), 2 (shorter), 3 (shorter + narrower). Without it the hall is unchanged. */
-const HALL_PREVIEW_SCALE = (() => { const m = /[?&]hallsize=(\d)/.exec(location.search); return ({1: [.75, .75], 2: [1, .65], 3: [.85, .68]})[m && m[1]] || [1, 1]; })();
+const HALL_PREVIEW_SCALE = (() => { const m = /[?&]hallsize=(\d)/.exec(location.search); return ({1: [.75, .75], 2: [1, .65], 3: [.85, .68], 4: [.8, .8], 5: [.88, .88]})[m && m[1]] || [1, 1]; })();
+const HALL_NOPLANTS = /[?&]hallsize=[45]\b/.test(location.search);   // TEST ONLY: 4 and 5 also take out the grape arbor, lemon trees and cypress
 function drawHall(now){
   const st = hallStyleNow(), o = P(BLD.hall.orig[0], BLD.hall.orig[1]);
   ctx.save(); ctx.translate(o[0], o[1]);
