@@ -32,6 +32,7 @@ function notifyAway(title, body){
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearInterval(titleT); document.title = hallName() + ' · EarnVille'; } });
 const fresh = d => d && Date.now() - (d.at || 0) < FRESH;
 const short = email => String(email || '').split('@')[0];
+const nice = email => { const w = short(email).split(/[._\-+0-9]+/).filter(Boolean)[0] || short(email) || 'A friend'; return w.charAt(0).toUpperCase() + w.slice(1); };   // vito.dolci@… → Vito
 
 /* ---------- who I am ---------- */
 const me = {pid: '', name: '', look: null, x: H.SPAWN[0], y: H.SPAWN[1], path: [], phase: 0, walking: false, flip: false, back: false,
@@ -49,7 +50,7 @@ async function boot(){
   $('who').textContent = user.email;
   try { [kids, looks] = await Promise.all([NET.kids(), NET.hallLooks()]); } catch (e) { console.warn(e); kids = []; }
   try { friends = await NET.friends(); } catch (e) { friends = []; }
-  friends.forEach(f => { HOSTNAME[f.uid] = short(f.email) + "'s"; }); HOSTNAME[user.uid] = 'Your family\'s';
+  friends.forEach(f => { HOSTNAME[f.uid] = nice(f.email) + "'s"; }); HOSTNAME[user.uid] = 'Your';
   if (!kids.length) kids = [{id: user.uid.slice(0, 12) + '-guest', name: short(user.email).slice(0, 20) || 'Player', guest: true}];
   const saved = qs.get('kid') || localStorage.getItem('evhall-kid:' + user.uid), pick = kids.find(k => k.id === saved);
   if (kids.length === 1) enterAs(kids[0]);
@@ -108,7 +109,8 @@ const hallName = () => S.hallName(H.style);
 const myHall = () => NET.mock || host === NET.user.uid;
 function applyStyle(st){
   H.setStyle(st || S.DEFAULT); document.body.classList.toggle('polish', H.style === 'polish');
-  $('hallName').textContent = (HOSTNAME[host] || (NET.mock ? 'The' : 'A friend\'s')) + ' ' + hallName();
+  const vn = qs.get('vf') === host && qs.get('vn');   // came from the friend's town: say whose it is by their town's name too
+  $('hallName').textContent = (HOSTNAME[host] === 'Your' ? '🏡 You\'re in your ' : '👋 You\'re in ' + (HOSTNAME[host] || (NET.mock ? 'the' : 'a friend\'s')) + ' ') + hallName() + (vn && HOSTNAME[host] !== 'Your' ? ' · ' + vn : '');
   document.title = hallName() + ' · EarnVille';
   const q = document.querySelector('#quick button:last-child'); if (q) q.textContent = H.style === 'polish' ? 'Na zdrowie! 🥳' : 'Salute! 🥳';
   $('styleBtn').hidden = !myHall();
@@ -349,19 +351,38 @@ function tarantella(hold = 2.2){
 /* walking into the hall: the band plays the hall's song (tarantella or polka) for about 5 seconds.
    Browsers only allow sound after a tap, so if the hall opened by itself it plays on your first tap. */
 const song = hold => H.style === 'polish' ? polka(hold) : tarantella(hold);   // the band plays the hall's own music
+/* Phones and iPads only allow sound once a tap is finished (the finger lifts), and an iPhone or iPad on silent mutes web sounds
+   unless the page asks to play like music. unlockAudio does both, and it runs on every tap until the sound is on. */
+const AC = window.AudioContext || window.webkitAudioContext;
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function silentWav(){   // half a second of silence, made here
+  const n = 4000, b = new ArrayBuffer(44 + n), v = new DataView(b), w = (o, s) => { for (let k = 0; k < s.length; k++) v.setUint8(o + k, s.charCodeAt(k)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+  for (let k = 0; k < n; k++) v.setUint8(44 + k, 128);
+  return URL.createObjectURL(new Blob([b], {type: 'audio/wav'}));
+}
+function unlockAudio(){
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}   // newer iPhones: play even on silent
+  try { actx = actx || new AC(); if (actx.state !== 'running') actx.resume().catch(() => {}); } catch (e) {}
+  if (IOS) try { if (!unlockAudio.el) { const el = unlockAudio.el = new Audio(silentWav()); el.loop = true; el.setAttribute('playsinline', ''); } if (unlockAudio.el.paused) unlockAudio.el.play().catch(() => {}); } catch (e) {}   // older iPhones: a silent sound keeps the music on
+}
+for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, () => { if (!actx || actx.state !== 'running' || (IOS && unlockAudio.el && unlockAudio.el.paused)) unlockAudio(); }, true);
 function welcomeSong(){
   // the band plays the hall's own song: wait (up to 3 seconds) until we know if it's the Italian club or the Polish hall
   const playStyled = (n = 0) => { if (styleSet === undefined && n < 12) { setTimeout(() => playStyled(n + 1), 250); return; } song(); };
-  const play = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const go = () => setTimeout(playStyled, 900); if (actx.state === 'running') go(); else actx.resume().then(go).catch(() => {}); } catch (e) {} };
-  let ok = false; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); ok = actx.state === 'running'; } catch (e) {}
-  if (ok) { play(); return; }
-  // browsers only let a new page make sound after a tap, so say hello with a Come in button (any tap anywhere works too)
+  const start = () => setTimeout(playStyled, 900);
+  let ok = false; try { actx = actx || new AC(); ok = actx.state === 'running'; } catch (e) {}
+  if (ok) { start(); return; }
+  // no sound allowed yet: say hello with a Come in button (a tap anywhere works too), and start the band as soon as sound is on
   let done = false, shown = false;
-  const once = () => { if (done) return; done = true; if (shown && !$('pop').hidden && $('popBody').querySelector('[data-in]')) closePop(); removeEventListener('pointerdown', once, true); removeEventListener('keydown', once, true); play(); };
-  addEventListener('pointerdown', once, true); addEventListener('keydown', once, true);
+  const evs = ['pointerup', 'touchend', 'click', 'keydown'];
+  const check = () => { if (done || !actx || actx.state !== 'running') return; done = true; evs.forEach(e => removeEventListener(e, once, true));
+    if (shown && !$('pop').hidden && $('popBody').querySelector('[data-in]')) closePop(); start(); };
+  const once = () => { if (done) return; unlockAudio(); check(); if (actx) actx.resume().then(check).catch(() => {}); };
+  evs.forEach(e => addEventListener(e, once, true));
   setTimeout(() => { if (done || me.game || !$('pop').hidden) return; shown = true;
     pop(`<div class="bigic">🎶</div><h2>Welcome to the ${hallName()}!</h2><p>The band is ready to play${H.style === 'polish' ? ' a polka' : ' a tarantella'} for you.</p><div class="btns"><button type="button" class="go" data-in="1">Come in</button></div>`,
-      b => { b.querySelector('[data-in]').onclick = () => { closePop(); once(); }; });
+      b => { b.querySelector('[data-in]').onclick = () => { once(); if (!$('pop').hidden && b.querySelector('[data-in]')) closePop(); }; });
   }, 700);
 }
 function startDance(){
@@ -1013,7 +1034,7 @@ async function openFriends(){
   $('frDlg').hidden = false; $('frBody').innerHTML = '<p class="gnote">Loading…</p>';
   let inv = {sent: [], got: []};
   try { [inv, friends] = await Promise.all([NET.invites(), NET.friends()]); } catch (e) { console.warn(e); toast('Friends could not load. Check your internet and try again.', 'warn'); }
-  friends.forEach(f => { HOSTNAME[f.uid] = short(f.email) + "'s"; });
+  friends.forEach(f => { HOSTNAME[f.uid] = nice(f.email) + "'s"; });
   const counts = {}; await Promise.all(friends.map(async f => { counts[f.uid] = (await NET.hallPeek(f.uid)).length; }));
   const status = s => s.status === 'accepted' ? '✓ Said yes' : s.status === 'declined' ? 'Said no' : 'Waiting';
   $('frBody').innerHTML = `
