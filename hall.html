@@ -58,7 +58,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .bdot{background:#fff;color:#1f7a45;border-radius:999px;padding:1px 8px;font-size:12.5px}
 /* dancing */
 .dancebtn{position:absolute;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:7;border:0;border-radius:999px;padding:12px 22px;font:700 18px var(--display);background:#8a4fa3;color:#fff;box-shadow:0 3px 0 #5e2f75,0 8px 20px #0003}
-.dancebtn.on{background:#fff;color:var(--ink);box-shadow:0 3px 0 #0002,0 8px 20px #0003}
+.doorbtn{background:#2f8f5a;box-shadow:0 3px 0 #1d6440,0 8px 20px #0003}.dancebtn.on{background:#fff;color:var(--ink);box-shadow:0 3px 0 #0002,0 8px 20px #0003}
 /* ---------- chat ---------- */
 #chat{position:absolute;left:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));width:340px;height:min(380px,50vh);background:#fff;border-radius:22px;box-shadow:0 10px 34px #0004;z-index:8;display:flex;flex-direction:column;overflow:hidden}
 .chathead{display:flex;align-items:center;gap:6px;padding:9px 9px 7px 12px;background:var(--paper2)}
@@ -307,6 +307,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
   </div>
   <div id="people" hidden><h4>In the hall</h4><ul id="peopleList"></ul></div>
   <button type="button" class="backbtn" id="backBtn" hidden></button>
+  <button type="button" class="dancebtn doorbtn" id="doorBtn" hidden>🚪 Go outside to the town</button>
   <button type="button" class="dancebtn" id="danceBtn" hidden>💃 Dance!</button>
   <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
   <div class="playbar">
@@ -343,5 +344,5 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 <script src="/hall/world.js?v=30"></script>
 <script src="/hall/games.js?v=28"></script>
 <script src="/hall/trophies.js?v=1"></script>
-<script src="/hall/app.js?v=30"></script>
+<script src="/hall/app.js?v=31"></script>
 </body></html>

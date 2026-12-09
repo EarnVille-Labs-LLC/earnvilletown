@@ -263,7 +263,7 @@ function standUp(){
 function stepMe(dt){
   if (!me.path.length) { me.walking = false; return; }
   const [tx, ty] = me.path[0], dx = tx - me.x, dy = ty - me.y, dist = Math.hypot(dx, dy), sp = WALK * dt;
-  me.walking = true; me.phase += Math.min(dist, sp) * STRIDE; if (me.dance) stopDance(); if (!$('danceBtn').hidden && !H.onStage(me.x, me.y)) danceBtn();
+  me.walking = true; me.phase += Math.min(dist, sp) * STRIDE; if (me.dance) stopDance(); if ((!$('danceBtn').hidden && !H.onStage(me.x, me.y)) || !$('doorBtn').hidden) danceBtn();
   if (dist <= sp) { me.x = tx; me.y = ty; me.path.shift(); if (!me.path.length) { me.walking = false; me.back = false; danceBtn(); const f = me.onArrive; me.onArrive = null; if (f) f(); send(true); } }
   else { me.x += dx / dist * sp; me.y += dy / dist * sp; }
   send();
@@ -357,7 +357,10 @@ function startDance(){
   clearTimeout(music); music = setTimeout(() => { if (me.dance) stopDance(); }, len + 150);   // the dance ends with the song; tap Dance to go again
 }
 function stopDance(){ me.dance = false; clearTimeout(music); send(true); danceBtn(); }
+/* standing on the welcome rug by the door: a button to go back outside to the town */
+const nearDoor = () => me.x < 2.9 && me.y > 12.1;
 function danceBtn(){
+  $('doorBtn').hidden = !(nearDoor() && !me.game && !me.walking);
   const on = H.onStage(me.x, me.y) && !me.game;
   $('danceBtn').hidden = !on && !me.dance;
   $('danceBtn').innerHTML = me.dance ? '⏹️ Stop dancing' : '💃 Dance!';
@@ -1025,6 +1028,8 @@ $('bellBtn').onclick = async () => {
   const p = await Notification.requestPermission(); toast(p === 'granted' ? '🔔 You\'ll get a notification when someone invites you or it\'s your turn.' : 'Notifications are off. You can turn them on in your browser settings.', p === 'granted' ? 'good' : 'warn');
 };
 $('styleBtn').onclick = () => pickStyle(false);
+const goOutside = guardQuit(() => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html'; });
+$('doorBtn').onclick = goOutside;
 $('townBtn').onclick = guardQuit(() => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html'; });
 $('kidSwitch').onclick = guardQuit(() => { if (kids.length > 1) { NET.hallLeave(host, me.pid); location.href = location.pathname + '?pick' + (NET.mock ? '&mock=' + encodeURIComponent(qs.get('mock')) : ''); } else toast('Your family has one player. Make another town in EarnVille Town to add a player.'); });
 
