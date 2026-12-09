@@ -548,9 +548,11 @@ cv.addEventListener('pointerup', e => {
   for (const t of H.TABLES) { const p = H.P(t.x, t.y, 25), [tx, ty] = toScreen(p[0], p[1]); if (Math.hypot((sx - tx) / 2, sy - ty) < (t.r + .2) * 32 * SC * .75) { tapTable(t.id); return; } }
   if (playingNow()) { toast('🎲 You\'re playing! To quit, tap 🚪 Leave the table.'); openGame(); return; }
   let [fx, fy] = H.toFloor(X, Y);
+  if (fx < .3 && fy > 11.6 && fy < 15.2) { walkTo(1.5, 13.4); askOutside(); return; }   // the door itself (or the wall right by it)
   if (fx < 0 || fy < 0 || fx > H.W || fy > H.D) { const [sfx, sfy] = H.toFloor(X, Y + H.STAGE.z); if (H.onStage(sfx, sfy)) { fx = sfx; fy = sfy; } else return; }
   if (H.onStage(...H.toFloor(X, Y + H.STAGE.z))) { [fx, fy] = H.toFloor(X, Y + H.STAGE.z); }
   walkTo(fx, fy);
+  if (fx < 2.9 && fy > 12.1) askOutside();   // the welcome rug: ask right away, and keep walking there
 });
 cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12, ...local(e)); }, {passive: false});
 $('zin').onclick = () => zoomBy(1.3); $('zout').onclick = () => zoomBy(1 / 1.3);
@@ -1030,6 +1032,14 @@ $('bellBtn').onclick = async () => {
 $('styleBtn').onclick = () => pickStyle(false);
 const goOutside = guardQuit(() => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html'; });
 $('doorBtn').onclick = goOutside;
+function askOutside(){
+  if (me.game) return;
+  pop(`<div class="bigic">🚪</div><h2>Go outside to the town?</h2><p>You'll leave the ${hallName()} and go back to your town.</p>
+    <div class="btns"><button type="button" class="go" data-o="yes">Yes, go outside</button><button type="button" data-o="no">No, stay inside</button></div>`, b => {
+    b.querySelector('[data-o=yes]').onclick = () => { closePop(); goOutside(); };
+    b.querySelector('[data-o=no]').onclick = () => closePop();
+  });
+}
 $('townBtn').onclick = guardQuit(() => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html'; });
 $('kidSwitch').onclick = guardQuit(() => { if (kids.length > 1) { NET.hallLeave(host, me.pid); location.href = location.pathname + '?pick' + (NET.mock ? '&mock=' + encodeURIComponent(qs.get('mock')) : ''); } else toast('Your family has one player. Make another town in EarnVille Town to add a player.'); });
 
