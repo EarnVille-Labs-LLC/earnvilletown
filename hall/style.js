@@ -8,8 +8,8 @@
 const S = window.EVStyle = {};
 S.DEFAULT = 'italian';
 S.STYLES = {
-  italian: {name: 'Italian Club', hall: 'Dolci Hall', sign: 'CLUB ITALIANO', icon: '🇮🇹', pic: '/hall/style-italian.png', blurb: 'Pizza, bocce and tarantella music'},
-  polish: {name: 'Polish Hall', hall: 'Dolski Hall', sign: 'DOLSKI HALL', icon: '🇵🇱', pic: '/hall/style-polish.png', blurb: 'Pierogi, polka music and dancing'}
+  italian: {name: 'Italian Club', hall: 'Dolci Hall', sign: 'CLUB ITALIANO', icon: '🇮🇹', pic: '/hall/style-italian.png?v=2', blurb: 'Pizza, bocce and tarantella music'},
+  polish: {name: 'Polish Hall', hall: 'Dolski Hall', sign: 'DOLSKI HALL', icon: '🇵🇱', pic: '/hall/style-polish.png?v=2', blurb: 'Pierogi, polka music and dancing'}
 };
 S.valid = st => st === 'italian' || st === 'polish';
 S.hallName = st => S.STYLES[S.valid(st) ? st : S.DEFAULT].hall;

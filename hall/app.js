@@ -124,11 +124,16 @@ function watchStyle(){
 /* pick how your hall looks (the first time, or with 🎨 Hall style) */
 function pickStyle(first){
   if (!myHall()) return;
-  const card = k => { const t = S.STYLES[k]; return `<button type="button" class="stylepick${H.style === k ? ' on' : ''}" data-st="${k}"><img src="${t.pic}" alt=""><b>${t.icon} ${t.name}</b><small>${t.blurb}</small></button>`; };
-  pop(`<div class="bigic">🏛️</div><h2>${first ? 'Pick your hall' : 'Change your hall'}</h2><p>How should your family's hall look? Friends see it when they visit. You can change it any time with 🎨 Hall style.</p>
-    <div class="stylepicks">${card('italian')}${card('polish')}</div>`, b => {
-    for (const x of b.querySelectorAll('[data-st]')) x.onclick = async () => { const st = x.dataset.st; closePop(); applyStyle(st); styleSet = st;
+  let pick = H.style;   // tap back and forth between the two, then confirm
+  const card = k => { const t = S.STYLES[k]; return `<button type="button" class="stylepick" data-st="${k}"><img src="${t.pic}" alt=""><b>${t.icon} ${t.name}</b><small>${t.blurb}</small></button>`; };
+  pop(`<div class="bigic">🏛️</div><h2>${first ? 'Pick your hall' : 'Change your hall'}</h2><p>Tap each one to look, then confirm. Friends see it when they visit, and you can change it any time with 🎨 Hall style.</p>
+    <div class="stylepicks">${card('italian')}${card('polish')}</div><div class="btns"><button type="button" class="go" data-ok="1"></button>${first ? '' : '<button type="button" data-no="1">Cancel</button>'}</div>`, b => {
+    const paint = () => { b.querySelectorAll('[data-st]').forEach(x => x.classList.toggle('on', x.dataset.st === pick)); b.querySelector('[data-ok]').textContent = `✅ Yes, make it the ${S.STYLES[pick].name}`; };
+    for (const x of b.querySelectorAll('[data-st]')) x.onclick = () => { pick = x.dataset.st; paint(); };
+    const no = b.querySelector('[data-no]'); if (no) no.onclick = () => closePop();
+    b.querySelector('[data-ok]').onclick = async () => { const st = pick; closePop(); applyStyle(st); styleSet = st;
       try { await NET.setStyle(st); toast(`${S.STYLES[st].icon} Your hall is now the ${S.STYLES[st].name}!`, 'good'); } catch (e) { toast('That did not save. Check your internet and try again.', 'warn'); } };
+    paint();
   });
 }
 
@@ -345,10 +350,19 @@ function tarantella(hold = 2.2){
    Browsers only allow sound after a tap, so if the hall opened by itself it plays on your first tap. */
 const song = hold => H.style === 'polish' ? polka(hold) : tarantella(hold);   // the band plays the hall's own music
 function welcomeSong(){
-  const play = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const go = () => setTimeout(() => song(), 1500); if (actx.state === 'running') go(); else actx.resume().then(go).catch(() => {}); } catch (e) {} };
-  let ok = false; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); ok = actx.state === 'running' || (navigator.userActivation && navigator.userActivation.hasBeenActive); } catch (e) {}
-  if (ok) play();
-  else { const once = () => { removeEventListener('pointerdown', once, true); removeEventListener('keydown', once, true); play(); }; addEventListener('pointerdown', once, true); addEventListener('keydown', once, true); }
+  // the band plays the hall's own song: wait (up to 3 seconds) until we know if it's the Italian club or the Polish hall
+  const playStyled = (n = 0) => { if (styleSet === undefined && n < 12) { setTimeout(() => playStyled(n + 1), 250); return; } song(); };
+  const play = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const go = () => setTimeout(playStyled, 900); if (actx.state === 'running') go(); else actx.resume().then(go).catch(() => {}); } catch (e) {} };
+  let ok = false; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); ok = actx.state === 'running'; } catch (e) {}
+  if (ok) { play(); return; }
+  // browsers only let a new page make sound after a tap, so say hello with a Come in button (any tap anywhere works too)
+  let done = false, shown = false;
+  const once = () => { if (done) return; done = true; if (shown && !$('pop').hidden && $('popBody').querySelector('[data-in]')) closePop(); removeEventListener('pointerdown', once, true); removeEventListener('keydown', once, true); play(); };
+  addEventListener('pointerdown', once, true); addEventListener('keydown', once, true);
+  setTimeout(() => { if (done || me.game || !$('pop').hidden) return; shown = true;
+    pop(`<div class="bigic">🎶</div><h2>Welcome to the ${hallName()}!</h2><p>The band is ready to play${H.style === 'polish' ? ' a polka' : ' a tarantella'} for you.</p><div class="btns"><button type="button" class="go" data-in="1">Come in</button></div>`,
+      b => { b.querySelector('[data-in]').onclick = () => { closePop(); once(); }; });
+  }, 700);
 }
 function startDance(){
   if (me.game) { toast('Get up from the table first, then come dance!'); return; }
@@ -1030,7 +1044,7 @@ $('bellBtn').onclick = async () => {
   const p = await Notification.requestPermission(); toast(p === 'granted' ? '🔔 You\'ll get a notification when someone invites you or it\'s your turn.' : 'Notifications are off. You can turn them on in your browser settings.', p === 'granted' ? 'good' : 'warn');
 };
 $('styleBtn').onclick = () => pickStyle(false);
-const goOutside = guardQuit(() => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html?from=hall' + (me.pid ? '&town=' + encodeURIComponent(me.pid) : ''); });   // back out the hall's front door, in the same town
+const goOutside = guardQuit(() => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html?from=hall' + (me.pid ? '&town=' + encodeURIComponent(me.pid) : '') + ['vf', 'vt', 'vn', 'vw', 'vm'].map(k => qs.get(k) ? '&' + k + '=' + encodeURIComponent(qs.get(k)) : '').join(''); });   // back out the hall's front door, in the same town
 $('doorBtn').onclick = goOutside;
 function askOutside(){
   if (me.game) return;
@@ -1114,6 +1128,6 @@ if (NET.mock && window.EVTrophy) {
   EVTrophy.record = async (kind, kid, name, hosts, key) => { if (key) { if (seenT.has(key)) return; seenT.add(key); } for (const h of [...new Set(hosts)]) { const all = rd(h), wk = EVTrophy.week(), o = all[kid] && all[kid].wk === wk ? all[kid] : {wk, w: {}}; o.name = name; o.w[kind] = (o.w[kind] || 0) + 1; all[kid] = o; localStorage.setItem(K(h), JSON.stringify(all)); } };
   EVTrophy.listen = (h, cb) => { const fire = () => cb(Object.entries(rd(h)).filter(([, o]) => o.wk === EVTrophy.week()).map(([kid, o]) => ({kid, name: o.name, w: o.w}))); fire(); const t = setInterval(fire, 1500); return () => clearInterval(t); };
 }
-window.__hall = {openTrophies, walkTo, playingNow, updateNow, checkUpdate, upd, me, docs, tableGames: () => tableGames, commit, say, joinTable, watchTable, startNew};   // for testing
+window.__hall = {song: h => song(h), polka: h => polka(h), tarantella: h => tarantella(h), openTrophies, walkTo, playingNow, updateNow, checkUpdate, upd, me, docs, tableGames: () => tableGames, commit, say, joinTable, watchTable, startNew};   // for testing
 boot();
 })();

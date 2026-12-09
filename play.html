@@ -640,7 +640,7 @@ body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
 .saytabs{gap:4px!important;margin:4px 0 8px!important}.saytabs button{padding:4px 9px!important;font-size:13px}
 .saygrid{gap:5px!important;margin-bottom:8px!important;grid-template-rows:repeat(4,50px);align-content:start}.saygrid button{height:50px;display:flex;align-items:center;justify-content:center;line-height:1.15}.saygrid button{padding:7px 5px!important;font-size:13px!important;border-radius:11px!important}
 .hspop:has(.saygrid) .hsbtns button{padding:8px;font-size:14px}
-.hxpicks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}.hxpick{flex:1 1 150px;max-width:220px;border:3px solid #e2d6f3;background:#fff;border-radius:16px;padding:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit}.hxpick img{width:100%;border-radius:10px;background:#4fb6d8}.hxpick b{font-size:16px;color:#2b2b44}.hxpick small{color:#6b6b80;font-size:12px}.hxpick:hover{border-color:#2fa35a}
+.hxpicks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}.hxpick{flex:1 1 150px;max-width:220px;border:3px solid #e2d6f3;background:#fff;border-radius:16px;padding:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit}.hxpick img{width:100%;border-radius:10px;background:#4fb6d8}.hxpick b{font-size:16px;color:#2b2b44}.hxpick small{color:#6b6b80;font-size:12px}.hxpick:hover{border-color:#2fa35a}.hxpick.on{border-color:#2fa35a;box-shadow:0 0 0 3px #2fa35a44;background:#f1fbf4}
 </style></head><body><script>/* the test site shows a ribbon so it is never mistaken for the real game */if(/(^|[.-])test[.-]/.test(location.hostname)){document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function(l){l.href="/icons/test/apple-touch-icon.png"});document.querySelectorAll('link[rel="icon"]').forEach(function(l){l.href="/icons/test/icon-192.png"});document.querySelectorAll('link[rel="manifest"]').forEach(function(l){l.href="/manifest-test.webmanifest"});document.querySelectorAll('meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content="EV Test"});document.addEventListener("DOMContentLoaded",function(){var r=document.createElement("div");r.textContent="🧪 TEST SITE";r.style.cssText="position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483647;background:#7a2fd0;color:#fff;font:800 12px system-ui,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;opacity:.9;letter-spacing:.06em";document.body.appendChild(r);var m=document.createElement("meta");m.name="robots";m.content="noindex";document.head.appendChild(m);});}</script>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2798,7 +2798,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=1"></script>
+<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script>
 <script>
 /* EarnVille accounts. Parents sign up with email and password (Firebase Authentication) and must confirm
    their email. Once signed in, the game boots and saves each town to the parent's account in Firestore,
@@ -6727,7 +6727,7 @@ function hxItalian(){
   // chimney
   box(1.38, .5, 1.52, .64, H, H + 14, '#d9a868'); box(1.35, .47, 1.55, .67, H + 14, H + 16, '#c4622d');
   // ---- yard: flags, grape pergola, bocce court, lemon trees, menu board
-  hxFlag(.06, 1.8, 66, true); hxFlagIt(.12, 1.96, 66);
+  hxFlag(.06, 1.9, 84, true); hxFlagIt(1.96, 1.96, 84);   // the flags on either side of the front
   // pergola with grapevines over a little patio by the side
   for (const [x, y] of [[1.86, .3], [1.86, .95], [1.96, .3], [1.96, .95]]) box(x - .02, y - .02, x + .02, y + .02, 0, 30, '#8a5a35');
   box(1.82, .26, 2.0, .99, 30, 31.5, '#8a5a35'); for (let i = 0; i < 7; i++) { const y = .3 + i * .1; const k = P(1.91, y, 32.5); ctx.fillStyle = '#4f9a3f'; ctx.beginPath(); ctx.arc(k[0], k[1], 2.4, 0, 7); ctx.fill(); if (i % 2) { ctx.fillStyle = '#6a2c70'; ctx.beginPath(); ctx.arc(k[0] + 1, k[1] + 2.5, 1, 0, 7); ctx.fill(); } }
@@ -6783,7 +6783,7 @@ function hxPolish(){
   // chimney on the roof
   box(1.38, .5, 1.52, .64, H, H + 20, '#8f3322'); box(1.36, .48, 1.54, .66, H + 20, H + 22, '#6b2b1f');
   // ---- the yard: flags, a lamp post, a bench, a sign board, flowers
-  hxFlag(.06, 1.8, 66, true); hxFlag(.12, 1.96, 66, false);
+  hxFlag(.06, 1.9, 84, true); hxFlag(1.96, 1.96, 84, false);   // the flags on either side of the front
   const sb = P(1.86, 1.55, 0); line(sb, [sb[0], sb[1] - 9], C('#6b4422'), 1.2); line([sb[0] + 8, sb[1] - 4], [sb[0] + 8, sb[1] - 13], C('#6b4422'), 1.2);
   const bq = [[sb[0] - 2, sb[1] - 10], [sb[0] + 10, sb[1] - 14], [sb[0] + 10, sb[1] - 22], [sb[0] - 2, sb[1] - 18]]; poly(bq, '#24362c', '#6b4422', .8);
   ctx.save(); ctx.translate(sb[0] + 4, sb[1] - 16); ctx.transform(1, -.33, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.font = 'bold 2.3px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('PIEROGI', 0, -.6); ctx.fillStyle = '#f4c430'; ctx.fillText('FRIDAY', 0, 2.2); ctx.restore();
@@ -6798,7 +6798,8 @@ function hallWatch(fam){
   if (!fam || hallWatching[fam] || !window.EVStyle || window.__evDemo) return;
   hallWatching[fam] = 1; EVStyle.watch(fam, st => { hallStyles[fam] = st; });
 }
-function hallStyleNow(){ const fam = hallFam(); hallWatch(fam); return (fam && hallStyles[fam]) || (fam && window.EVStyle && EVStyle.cached(fam)) || 'italian'; }
+let hallPreview = null;   // tapping a style in the picker shows it on the building before you confirm
+function hallStyleNow(){ const fam = hallFam(); hallWatch(fam); if (hallPreview && $('hsPopDlg').hidden) hallPreview = null; if (hallPreview && !hsVisit) return hallPreview; return (fam && hallStyles[fam]) || (fam && window.EVStyle && EVStyle.cached(fam)) || 'italian'; }
 function drawHall(now){
   const st = hallStyleNow(), o = P(BLD.hall.orig[0], BLD.hall.orig[1]);
   ctx.save(); ctx.translate(o[0], o[1]); if (st === 'polish') hxPolish(); else hxItalian(); ctx.restore();
@@ -6806,14 +6807,19 @@ function drawHall(now){
 /* your own hall, never picked yet: the first tap on it asks which one */
 const hallNeedsPick = () => !hsVisit && !window.__evDemo && !!hallMe() && hallStyles[hallMe()] === null;
 function pickHallStyle(after){
-  const ST = window.EVStyle.STYLES, card = k => `<button type="button" class="hxpick" data-hx="${k}"><img src="${ST[k].pic}" alt=""><b>${ST[k].icon} ${ST[k].name}</b><small>${ST[k].blurb}</small></button>`;
-  hsPop(`<div class="hsbig">🏛️</div><h2>Pick your Dolci Hall</h2><p>How should your hall look? Friends see it when they visit, and you can change it later inside the hall with 🎨 Hall style.</p><div class="hxpicks">${card('italian')}${card('polish')}</div>`,
-    () => $('hsPopBody').querySelectorAll('[data-hx]').forEach(b => b.onclick = () => {
-      const st = b.dataset.hx; hallStyles[hallMe()] = st; hsPopClose(); playSound('home'); burst();
-      EVStyle.set(st).catch(() => toast('That did not save. Check your internet and try again.', 'warn'));
-      toast(`${ST[st].icon} Your Dolci Hall is the ${ST[st].name}!`, 'good');
-      if (after) after();
-    }));
+  const ST = window.EVStyle.STYLES; let pick = hallStyleNow();   // tap back and forth between the two, then confirm
+  const card = k => `<button type="button" class="hxpick" data-hx="${k}"><img src="${ST[k].pic}" alt=""><b>${ST[k].icon} ${ST[k].name}</b><small>${ST[k].blurb}</small></button>`;
+  hsPop(`<div class="hsbig">🏛️</div><h2>Pick your Dolci Hall</h2><p>Tap each one to see it on your hall, then confirm. Friends see it when they visit, and you can change it later inside the hall with 🎨 Hall style.</p><div class="hxpicks">${card('italian')}${card('polish')}</div><div class="hsbtns"><button type="button" class="hsgo" data-hxok="1"></button></div>`,
+    () => { const box = $('hsPopBody'), me = hallMe();
+      const paint = () => { box.querySelectorAll('[data-hx]').forEach(x => x.classList.toggle('on', x.dataset.hx === pick)); box.querySelector('[data-hxok]').textContent = `✅ Yes, make it the ${ST[pick].name}`; };
+      box.querySelectorAll('[data-hx]').forEach(b => b.onclick = () => { pick = b.dataset.hx; hallPreview = pick; paint(); playSound('tap'); });   // the building in town changes as you tap
+      box.querySelector('[data-hxok]').onclick = () => {
+        const st = pick; hallStyles[me] = st; hallPreview = null; hsPopClose(); playSound('home'); burst();
+        EVStyle.set(st).catch(() => toast('That did not save. Check your internet and try again.', 'warn'));
+        toast(`${ST[st].icon} Your Dolci Hall is the ${ST[st].name}!`, 'good');
+        if (after) after();
+      };
+      paint(); });
 }
 function goHall(){
   if (window.__evDemo || !hallFam()) { toast('🏛️ Sign in to go inside the Dolci Hall and play with friends.', 'good'); return; }
@@ -6833,13 +6839,25 @@ function backFromHall(){
     doorAnim = {name: 'hall', from: dg.from, to: dg.to, side: dg.side, t0: performance.now(), dur: 750, out: true, open: () => {}};
     focusOn(dg.from[0], dg.from[1], Math.max(cam.zoom, 1.6));
   };
+  const vt = q.get('vt'), vf = q.get('vf');
+  if (vt && vf) {   // the hall was in a friend's town: go back into that town, at the hall's door
+    const t = {fam: vf, uid: vt, name: q.get('vn') || 'their town', who: q.get('vw') || ''}, mine = keyOfUid(vt), me = meUser();
+    if (mine && me && me.uid === vf) t.own = mine;
+    const mode = q.get('vm') === 'watch' ? 'watch' : 'play';
+    const go = (n = 0) => { if (typeof syncOn !== 'undefined' && syncOn && !meUser() && n < 40) { setTimeout(() => go(n + 1), 250); return; }
+      liveJoin(t, mode).then(() => { if (hsVisit) setTimeout(out, 200); }); };
+    setTimeout(go, 500);
+    return true;
+  }
   setTimeout(out, 300);
   return true;
 }
 function goHallNow(){
   const fam = hallFam(), kid = liveMyId();
+  const v = hsVisit && hsVisit.info && hsVisit.info.townUid ? hsVisit.info : null;   // in a friend's town: come back out into it
+  const back = v ? '&vf=' + encodeURIComponent(v.familyUid || '') + '&vt=' + encodeURIComponent(v.townUid) + '&vn=' + encodeURIComponent(v.townName || '') + '&vw=' + encodeURIComponent(v.who || '') + '&vm=' + encodeURIComponent((hsVisit && hsVisit.live) || 'play') : '';
   try { save(); } catch (e) {}
-  location.href = '/hall.html?host=' + encodeURIComponent(fam) + (kid ? '&kid=' + encodeURIComponent(kid) : '');
+  location.href = '/hall.html?host=' + encodeURIComponent(fam) + (kid ? '&kid=' + encodeURIComponent(kid) : '') + back;
 }
 const DRAW = {tower:now => drawTower(now), church:() => drawChurch(), irs:now => drawIRS(now), myhouse:() => drawMyHouse(), bank:() => drawBank(), shop:() => drawShop(), school:now => drawSchool(10, 10, now), hall:now => drawHall(now)};
 
