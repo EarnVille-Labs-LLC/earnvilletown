@@ -1030,7 +1030,7 @@ $('bellBtn').onclick = async () => {
   const p = await Notification.requestPermission(); toast(p === 'granted' ? '🔔 You\'ll get a notification when someone invites you or it\'s your turn.' : 'Notifications are off. You can turn them on in your browser settings.', p === 'granted' ? 'good' : 'warn');
 };
 $('styleBtn').onclick = () => pickStyle(false);
-const goOutside = guardQuit(() => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html'; });
+const goOutside = guardQuit(() => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html?from=hall' + (me.pid ? '&town=' + encodeURIComponent(me.pid) : ''); });   // back out the hall's front door, in the same town
 $('doorBtn').onclick = goOutside;
 function askOutside(){
   if (me.game) return;
@@ -1040,7 +1040,7 @@ function askOutside(){
     b.querySelector('[data-o=no]').onclick = () => closePop();
   });
 }
-$('townBtn').onclick = guardQuit(() => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html'; });
+$('townBtn').onclick = goOutside;
 $('kidSwitch').onclick = guardQuit(() => { if (kids.length > 1) { NET.hallLeave(host, me.pid); location.href = location.pathname + '?pick' + (NET.mock ? '&mock=' + encodeURIComponent(qs.get('mock')) : ''); } else toast('Your family has one player. Make another town in EarnVille Town to add a player.'); });
 
 /* ---------- sign in ---------- */

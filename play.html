@@ -6816,8 +6816,28 @@ function pickHallStyle(after){
     }));
 }
 function goHall(){
+  if (window.__evDemo || !hallFam()) { toast('🏛️ Sign in to go inside the Dolci Hall and play with friends.', 'good'); return; }
+  walkInto('hall');   // walk to the front door and step in (in a friend's town it opens right away)
+}
+/* walked out of the Dolci Hall: open that same town and step out of the hall's front door */
+function backFromHall(){
+  const q = new URLSearchParams(location.search); if (q.get('from') !== 'hall') return false;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  const key = keyOfUid(q.get('town')) || store.cur; if (!key || !store.list[key] || store.list[key].archived) return false;
+  switchTown(key);
+  const out = (n = 0) => {
+    if (!S || !S.map || !S.map.bld || !S.map.bld.hall) return;
+    if (typeof cw === 'undefined' || !cw) { if (n < 20) setTimeout(() => out(n + 1), 150); return; }
+    evMeInit(); const dg = doorGeom('hall');
+    evMe.x = evMe.tx = dg.from[0]; evMe.y = evMe.ty = dg.from[1]; evMe.hideIn = false; S.me = {x: dg.from[0], y: dg.from[1]};
+    doorAnim = {name: 'hall', from: dg.from, to: dg.to, side: dg.side, t0: performance.now(), dur: 750, out: true, open: () => {}};
+    focusOn(dg.from[0], dg.from[1], Math.max(cam.zoom, 1.6));
+  };
+  setTimeout(out, 300);
+  return true;
+}
+function goHallNow(){
   const fam = hallFam(), kid = liveMyId();
-  if (window.__evDemo || !fam) { toast('🏛️ Sign in to go inside the Dolci Hall and play with friends.', 'good'); return; }
   try { save(); } catch (e) {}
   location.href = '/hall.html?host=' + encodeURIComponent(fam) + (kid ? '&kid=' + encodeURIComponent(kid) : '');
 }
@@ -6864,7 +6884,7 @@ function drawCar(c){
 }
 
 /* ---------- Your person walks from your house to where the money goes ---------- */
-const DOOR = {school:[1, 2], myhouse:[1, 2], church:[2, 1], irs:[1, 2], bank:[1, 2], shop:[1, 2], tower:[1, 2], park:[1, 2]};
+const DOOR = {hall:[1, 2], school:[1, 2], myhouse:[1, 2], church:[2, 1], irs:[1, 2], bank:[1, 2], shop:[1, 2], tower:[1, 2], park:[1, 2]};
 const doorPt = name => { const b = S.map.bld[name], d = DOOR[name]; return [b[0] + d[0], b[1] + d[1]]; };
 function nearestRoad(p){
   let best = null, bd = 1e9;
@@ -18605,7 +18625,7 @@ window.addEventListener('resize', fitHud); setTimeout(fitHud, 0); setInterval(fi
 /* Shop: walk your person to the Shopping Center, then go inside. Play: open your house to your stuff. */
 /* Walk in through the front door: the door swings open, you step in and you're inside. Coming out, you step back out. */
 let doorAnim = null;   // {name, from, to, side, t0, dur}
-const DOOR_AT = {myhouse: [1, 1.55, 'y'], bank: [1, 1.55, 'y'], shop: [1, 1.5, 'y'], irs: [1, 1.6, 'y']};   // where each front door really is: [x, the front wall, which side]
+const DOOR_AT = {hall: [1, 1.74, 'y'], myhouse: [1, 1.55, 'y'], bank: [1, 1.55, 'y'], shop: [1, 1.5, 'y'], irs: [1, 1.6, 'y']};   // where each front door really is: [x, the front wall, which side]
 function doorGeom(name){   // stand just in front of the door (from), and the doorway itself (to)
   const b = S.map.bld[name], dd = DOOR[name] || [1, 2], at = DOOR_AT[name] || (dd[0] === 2 ? [2, dd[1], 'x'] : [dd[0], 2, 'y']);
   const side = at[2];
@@ -18639,7 +18659,7 @@ function drawDoorOpen(a, k){   // the front door swings open (and shut behind yo
 }
 window.__evWalkInto = n => walkInto(n);
 function walkInto(name, after){
-  const open = () => { goInside(name); if (after) setTimeout(after, 80); };
+  const open = () => { if (name === 'hall') { goHallNow(); return; } goInside(name); if (after) setTimeout(after, 80); };
   if (hsVisit || !S || !S.map || !S.map.bld || !S.map.bld[name]) { open(); return; }
   closeDrawer(); closePay(); closeJobs(); leaveTucked(); if (inside) closeInside(); if (buildOpen) setBuild(false);
   evMeInit();
@@ -18652,7 +18672,7 @@ function walkInto(name, after){
   evMe.arrive = go;
   const speed = RIDES[curRide()].speed * (Date.now() < sugarUntil ? 1.8 : 1), secs = Math.hypot(evMe.x - tx, evMe.y - ty) / speed;
   setTimeout(() => { if (evMe && evMe.arrive === go) go(); }, Math.min(15000, secs * 1000 + 2500));   // in case something stops the walk
-  toast(name === 'shop' ? `🛍️ Walking to the Shopping Center…` : `🏠 Walking home…`, 'good');
+  toast(name === 'shop' ? `🛍️ Walking to the Shopping Center…` : name === 'hall' ? `🎲 Walking to the Dolci Hall…` : `🏠 Walking home…`, 'good');
 }
 $('shopBtn').onclick = () => walkInto('shop');
 $('playStuffBtn').onclick = () => walkInto('myhouse', () => { const h = $('evPlayH'); if (h) h.scrollIntoView({block: 'start', behavior: 'smooth'}); });
@@ -21210,7 +21230,7 @@ function start(data){
   setChal(!!store.chOpen);
   setKids();
   if (!store.tourDone) setTimeout(firstRun, 700);   // the first time the game opens: make your kid, place the buildings, how to play, then Go to Work
-  else if (!DEMO && !KIDS) setTimeout(openTownPick, 400);   // every other time: My Towns first, so you pick which town to play
+  else if (!DEMO && !KIDS && !backFromHall()) setTimeout(openTownPick, 400);   // every other time: My Towns first, so you pick which town to play (not when you just walked out of the Dolci Hall)
   requestAnimationFrame(t => { last = t; frame(t); });
   initBackup();
   evBootExtras();
