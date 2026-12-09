@@ -6800,9 +6800,13 @@ function hallWatch(fam){
 }
 let hallPreview = null;   // tapping a style in the picker shows it on the building before you confirm
 function hallStyleNow(){ const fam = hallFam(); hallWatch(fam); if (hallPreview && $('hsPopDlg').hidden) hallPreview = null; if (hallPreview && !hsVisit) return hallPreview; return (fam && hallStyles[fam]) || (fam && window.EVStyle && EVStyle.cached(fam)) || 'italian'; }
+/* TEST ONLY: preview hall sizes with play.html?hallsize=1 (75% even), 2 (shorter), 3 (shorter + narrower). Without it the hall is unchanged. */
+const HALL_PREVIEW_SCALE = (() => { const m = /[?&]hallsize=(\d)/.exec(location.search); return ({1: [.75, .75], 2: [1, .65], 3: [.85, .68]})[m && m[1]] || [1, 1]; })();
 function drawHall(now){
   const st = hallStyleNow(), o = P(BLD.hall.orig[0], BLD.hall.orig[1]);
-  ctx.save(); ctx.translate(o[0], o[1]); if (st === 'polish') hxPolish(); else hxItalian();
+  ctx.save(); ctx.translate(o[0], o[1]);
+  { const k = HALL_PREVIEW_SCALE; if (k[0] !== 1 || k[1] !== 1) { const a = P(1, 1, 0); ctx.translate(a[0], a[1]); ctx.scale(k[0], k[1]); ctx.translate(-a[0], -a[1]); } }
+  if (st === 'polish') hxPolish(); else hxItalian();
   const n = hallInside(); if (n) {   // 🟢 people are inside the hall right now
     const p = P(1, 1, 100), t = `${n} inside`, pulse = reduce ? 1 : .75 + .25 * Math.sin(now / 300);
     ctx.font = '800 9px Nunito, sans-serif'; const w = ctx.measureText(t).width + 20;
