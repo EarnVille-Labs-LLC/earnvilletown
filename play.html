@@ -2798,7 +2798,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script>
+<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script><script src="/hall/gameart.js?v=1"></script>
 <script>
 /* EarnVille accounts. Parents sign up with email and password (Firebase Authentication) and must confirm
    their email. Once signed in, the game boots and saves each town to the parent's account in Firestore,
@@ -6802,7 +6802,35 @@ let hallPreview = null;   // tapping a style in the picker shows it on the build
 function hallStyleNow(){ const fam = hallFam(); hallWatch(fam); if (hallPreview && $('hsPopDlg').hidden) hallPreview = null; if (hallPreview && !hsVisit) return hallPreview; return (fam && hallStyles[fam]) || (fam && window.EVStyle && EVStyle.cached(fam)) || 'italian'; }
 function drawHall(now){
   const st = hallStyleNow(), o = P(BLD.hall.orig[0], BLD.hall.orig[1]);
-  ctx.save(); ctx.translate(o[0], o[1]); if (st === 'polish') hxPolish(); else hxItalian(); ctx.restore();
+  ctx.save(); ctx.translate(o[0], o[1]); if (st === 'polish') hxPolish(); else hxItalian();
+  const n = hallInside(); if (n) {   // 🟢 people are inside the hall right now
+    const p = P(1, 1, 100), t = `${n} inside`, pulse = reduce ? 1 : .75 + .25 * Math.sin(now / 300);
+    ctx.font = '800 9px Nunito, sans-serif'; const w = ctx.measureText(t).width + 20;
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2fa35a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(p[0] - w / 2, p[1] - 8, w, 16, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2fa35a'; ctx.globalAlpha = pulse; ctx.beginPath(); ctx.arc(p[0] - w / 2 + 8, p[1], 3.6, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#1f3550'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(t, p[0] - w / 2 + 14, p[1] + .5); ctx.textBaseline = 'alphabetic';
+  }
+  ctx.restore();
+}
+/* who's inside each family's hall right now (checked every 20 seconds for the town you're looking at) */
+const hallIn = {}; let hallInAt = 0, hallInFam = '', hallInTold = '';
+function hallInside(){
+  const fam = hallFam(); if (!fam || window.__evDemo) return 0;
+  if ((fam !== hallInFam || Date.now() - hallInAt > 20000) && !document.hidden) { hallInFam = fam; hallInAt = Date.now(); hallCount(fam); }
+  return (hallIn[fam] || []).length;
+}
+async function hallCount(fam){
+  try {
+    const snap = await fdb().collection('live/' + fam + '/towns/hall/players').get();
+    const list = snap.docs.map(d => d.data()).filter(d => d && Date.now() - (d.at || 0) < 45000);
+    hallIn[fam] = list;
+    // visiting a friend's town and people are in their hall: say so once
+    if (list.length && hsVisit && hsVisit.info && hsVisit.info.familyUid === fam && hallInTold !== fam + hsVisit.info.townUid && S.map.bld.hall) {
+      hallInTold = fam + hsVisit.info.townUid;
+      const names = list.map(d => d.name).filter(Boolean).slice(0, 3).join(', ');
+      toast(`🟢 ${esc(names || list.length + ' people')} ${list.length === 1 ? 'is' : 'are'} in the Dolci Hall! Tap the hall to go in.`, 'good');
+    }
+  } catch (e) {}
 }
 /* your own hall, never picked yet: the first tap on it asks which one */
 const hallNeedsPick = () => !hsVisit && !window.__evDemo && !!hallMe() && hallStyles[hallMe()] === null;
@@ -15696,6 +15724,7 @@ function liveTap(x, y){
   const tk = K(Math.floor(w.x), Math.floor(w.y)), o = occ[tk];
   if (o && o.type === 'play' && S.map.play && (isFarm(S.map.play[tk]) || isCrop(S.map.play[tk]))) return true;
   if (o && o.type === 'play' && S.map.play && S.map.play[tk] != null) { actGo(tk); liveMine.act = (ACT_GO[actKind(S.map.play[tk])] || 'play'); liveMine.actAt = Date.now(); liveSend(true); return true; }
+  { const pk = pick(x, y); if ((pk && pk.type === 'bld' && pk.name === 'hall') || (o && o.type === 'bld' && o.name === 'hall')) { selected = {type: 'bld', name: 'hall'}; renderInfo(); return true; } }   // the Dolci Hall: Go inside
   if (o && o.type === 'bld' && o.name === 'park') { actGoPark(); liveMine.act = 'the park'; liveMine.actAt = Date.now(); liveSend(true); return true; }
   actEnd && actEnd(); evMe.tx = w.x; evMe.ty = w.y; evMe.arrive = null;
   return true;

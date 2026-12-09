@@ -638,7 +638,8 @@ $('playBtn').onclick = () => {
   if (me.game && me.game.s >= 0) { const T = tableGames[me.game.t]; if (T && T.st.phase !== 'over') { openGame(); toast('Finish or leave your game first.'); return; } }
   const free = H.TABLES.filter(t => !tableGames[t.id]);
   pop(`<h2>🎲 Play a game</h2><p>Pick a game. Everyone in the hall gets an invite to come play or watch.</p>
-    <div class="gpick">${GAME_KINDS.map(k => { const g = GAMES[k]; return `<button type="button" data-g="${k}"><span>${g.icon}</span><b>${g.name}</b><small>${g.min === g.max ? g.min + ' players' : g.min + '–' + g.max + ' players'}${g.bots ? ' · computer players can fill in' : ''}</small></button>`; }).join('')}</div>
+    <div class="lwgames">${GAME_KINDS.map(k => { const g = GAMES[k], art = (window.EVGames || []).find(x => x.k === k) || {};   // the same game cards as EarnVille Town's Games screen
+      return `<button type="button" data-g="${k}" style="--gc:${art.c || '#2f8f5a'}"><span class="lwart">${art.art || `<span style="font-size:40px;line-height:1.4">${g.icon}</span>`}</span><b>${g.name}</b><small>${g.min === g.max ? g.min + ' players' : g.min + '–' + g.max + ' players'} · or the computer</small></button>`; }).join('')}</div>
     ${free.length ? '' : '<p class="warn">Every table is busy right now. Watch a game until one opens up!</p>'}
     <div class="btns"><button type="button" data-x>Close</button></div>`, b => {
     b.querySelector('[data-x]').onclick = closePop;
