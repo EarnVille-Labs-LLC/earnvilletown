@@ -6727,6 +6727,8 @@ function hxItalian(){
   // chimney
   box(1.38, .5, 1.52, .64, H, H + 14, '#d9a868'); box(1.35, .47, 1.55, .67, H + 14, H + 16, '#c4622d');
   // ---- yard: flags and the menu board
+  hxBush(.3, 1.86, '#3f9a52'); hxBush(1.7, 1.86, '#3f9a52');   // a little greenery out front: two low bushes at the corners
+  mkPot(.56, 1.9, '#3f8f45', '#d4213d'); mkPot(1.44, 1.9, '#3f8f45', '#ffffff');   // and a flower pot on each side of the steps
   hxFlag(.06, 1.9, 84, true); hxFlagIt(1.96, 1.96, 84);   // the flags on either side of the front
   const sb = P(1.86, 1.55, 0); line(sb, [sb[0], sb[1] - 9], C('#6b4422'), 1.2); line([sb[0] + 8, sb[1] - 4], [sb[0] + 8, sb[1] - 13], C('#6b4422'), 1.2);
   const bq = [[sb[0] - 2, sb[1] - 10], [sb[0] + 10, sb[1] - 14], [sb[0] + 10, sb[1] - 22], [sb[0] - 2, sb[1] - 18]]; poly(bq, '#24362c', '#6b4422', .8);
