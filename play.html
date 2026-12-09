@@ -6797,7 +6797,8 @@ function hallWatch(fam){
   hallWatching[fam] = 1; EVStyle.watch(fam, st => { hallStyles[fam] = st; });
 }
 let hallPreview = null;   // tapping a style in the picker shows it on the building before you confirm
-function hallStyleNow(){ const fam = hallFam(); hallWatch(fam); if (hallPreview && $('hsPopDlg').hidden) hallPreview = null; if (hallPreview && !hsVisit) return hallPreview; return (fam && hallStyles[fam]) || (fam && window.EVStyle && EVStyle.cached(fam)) || 'italian'; }
+const HALL_STYLE_URL = (/[?&]hallstyle=(polish|italian)\b/.exec(location.search) || [])[1] || null;   // TEST ONLY: play.html?demo&hallstyle=polish shows that style
+function hallStyleNow(){ if (HALL_STYLE_URL) return HALL_STYLE_URL; const fam = hallFam(); hallWatch(fam); if (hallPreview && $('hsPopDlg').hidden) hallPreview = null; if (hallPreview && !hsVisit) return hallPreview; return (fam && hallStyles[fam]) || (fam && window.EVStyle && EVStyle.cached(fam)) || 'italian'; }
 const HALL_SCALE = .8;   // the hall is drawn at 80% so it sits in proportion with the other starting buildings
 function drawHall(now){
   const st = hallStyleNow(), o = P(BLD.hall.orig[0], BLD.hall.orig[1]);
