@@ -3302,8 +3302,9 @@ function genMap(seed, homes){
   return m;
 }
 /* Put a building on 4 empty grass squares: its current spot, its usual spot, the nearest free spot, or new land. */
-function placeBld(m, name, homes){
+function placeBld(m, name, homes, biz){
   const taken = new Set();
+  for (const b of biz || []) if (b && b.x != null) taken.add(K(b.x, b.y));   // never on top of a business
   for (const [n, b] of Object.entries(m.bld)) if (n !== name) for (const [dx, dy] of SQ) taken.add(K(b[0] + dx, b[1] + dy));
   for (const k of Object.keys(m.play || {})) taken.add(k);
   for (const h of homes || []) taken.add(K(h.x, h.y));
@@ -3584,7 +3585,7 @@ function migrate(old){
     s.v = 5;
     markPaid(s.wk);   // weeks from before were already paid out
     for (const p of [...(s.past || []), ...(s.future || [])]) markPaid(p.wk);
-    for (const name of NEW_BLD) placeBld(s.map, name, s.homes);
+    for (const name of NEW_BLD) placeBld(s.map, name, s.homes, s.biz);
   }
   if (s.v === 5) {
     // Version 6 starts every town over at $0, keeping the kids' map design, goals and settings
@@ -6680,7 +6681,6 @@ function hxLemon(x, y){ const a = P(x, y, 0); poly([[a[0] - 4, a[1] - 7], [a[0] 
   ctx.fillStyle = C('#3f8f4b'); ctx.beginPath(); ctx.arc(a[0], a[1] - 16, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe14d'; for (const [dx, dy] of [[-3, -17], [2, -19], [3, -14], [-1, -13]]) { ctx.beginPath(); ctx.arc(a[0] + dx, a[1] + dy, 1.1, 0, 7); ctx.fill(); } }
 function hxCypress(x, y){ const a = P(x, y, 0); ctx.fillStyle = C('#6b4422'); ctx.fillRect(a[0] - 1, a[1] - 5, 2, 5); ctx.fillStyle = C('#2f6e3c'); ctx.beginPath(); ctx.ellipse(a[0], a[1] - 22, 5, 18, 0, 0, 7); ctx.fill(); ctx.fillStyle = C('#3c8549'); ctx.beginPath(); ctx.ellipse(a[0] - 1.5, a[1] - 25, 2.5, 12, 0, 0, 7); ctx.fill(); }
 function hxItalian(){
-  if (!HALL_NOPLANTS) hxCypress(1.9, .12);
   const H = 58, wx0 = .2, wx1 = 1.8, wy0 = .28, wy1 = 1.72, wall = '#e9b872', trim = '#fbf3e2', shut = '#2f7a4a';
   box(wx0 - .03, wy0 - .03, wx1 + .03, wy1 + .03, 0, 5, '#c9b89a');
   ctx.save(); ctx.translate(0, -5);
@@ -6726,12 +6726,8 @@ function hxItalian(){
   wallSign(faceRect(Fx, .12, .88, .64, .86), '♪ CLUB ITALIANO ♪', '#1f6e3e', '#ffffff', null, .7);
   // chimney
   box(1.38, .5, 1.52, .64, H, H + 14, '#d9a868'); box(1.35, .47, 1.55, .67, H + 14, H + 16, '#c4622d');
-  // ---- yard: flags, grape pergola, bocce court, lemon trees, menu board
+  // ---- yard: flags and the menu board
   hxFlag(.06, 1.9, 84, true); hxFlagIt(1.96, 1.96, 84);   // the flags on either side of the front
-  // pergola with grapevines over a little patio by the side
-  if (!HALL_NOPLANTS) { for (const [x, y] of [[1.86, .3], [1.86, .95], [1.96, .3], [1.96, .95]]) box(x - .02, y - .02, x + .02, y + .02, 0, 30, '#8a5a35');
-  box(1.82, .26, 2.0, .99, 30, 31.5, '#8a5a35'); for (let i = 0; i < 7; i++) { const y = .3 + i * .1; const k = P(1.91, y, 32.5); ctx.fillStyle = '#4f9a3f'; ctx.beginPath(); ctx.arc(k[0], k[1], 2.4, 0, 7); ctx.fill(); if (i % 2) { ctx.fillStyle = '#6a2c70'; ctx.beginPath(); ctx.arc(k[0] + 1, k[1] + 2.5, 1, 0, 7); ctx.fill(); } }
-  hxLemon(.36, 1.9); hxLemon(1.64, 1.9); }
   const sb = P(1.86, 1.55, 0); line(sb, [sb[0], sb[1] - 9], C('#6b4422'), 1.2); line([sb[0] + 8, sb[1] - 4], [sb[0] + 8, sb[1] - 13], C('#6b4422'), 1.2);
   const bq = [[sb[0] - 2, sb[1] - 10], [sb[0] + 10, sb[1] - 14], [sb[0] + 10, sb[1] - 22], [sb[0] - 2, sb[1] - 18]]; poly(bq, '#24362c', '#6b4422', .8);
   ctx.save(); ctx.translate(sb[0] + 4, sb[1] - 16); ctx.transform(1, -.33, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.font = 'bold 2.3px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('PIZZA', 0, -.6); ctx.fillStyle = '#f4c430'; ctx.fillText('FRIDAY', 0, 2.2); ctx.restore();
@@ -6800,13 +6796,11 @@ function hallWatch(fam){
 }
 let hallPreview = null;   // tapping a style in the picker shows it on the building before you confirm
 function hallStyleNow(){ const fam = hallFam(); hallWatch(fam); if (hallPreview && $('hsPopDlg').hidden) hallPreview = null; if (hallPreview && !hsVisit) return hallPreview; return (fam && hallStyles[fam]) || (fam && window.EVStyle && EVStyle.cached(fam)) || 'italian'; }
-/* TEST ONLY: preview hall sizes with play.html?hallsize=1 (75% even), 2 (shorter), 3 (shorter + narrower). Without it the hall is unchanged. */
-const HALL_PREVIEW_SCALE = (() => { const m = /[?&]hallsize=(\d)/.exec(location.search); return ({1: [.75, .75], 2: [1, .65], 3: [.85, .68], 4: [.8, .8], 5: [.88, .88]})[m && m[1]] || [1, 1]; })();
-const HALL_NOPLANTS = /[?&]hallsize=[45]\b/.test(location.search);   // TEST ONLY: 4 and 5 also take out the grape arbor, lemon trees and cypress
+const HALL_SCALE = .8;   // the hall is drawn at 80% so it sits in proportion with the other starting buildings
 function drawHall(now){
   const st = hallStyleNow(), o = P(BLD.hall.orig[0], BLD.hall.orig[1]);
   ctx.save(); ctx.translate(o[0], o[1]);
-  { const k = HALL_PREVIEW_SCALE; if (k[0] !== 1 || k[1] !== 1) { const a = P(1, 1, 0); ctx.translate(a[0], a[1]); ctx.scale(k[0], k[1]); ctx.translate(-a[0], -a[1]); } }
+  { const a = P(1, 1, 0); ctx.translate(a[0], a[1]); ctx.scale(HALL_SCALE, HALL_SCALE); ctx.translate(-a[0], -a[1]); }
   if (st === 'polish') hxPolish(); else hxItalian();
   const n = hallInside(); if (n) {   // 🟢 people are inside the hall right now
     const p = P(1, 1, 100), t = `${n} inside`, pulse = reduce ? 1 : .75 + .25 * Math.sin(now / 300);
@@ -9549,7 +9543,7 @@ function placeRestForMe(){   // the buildings not placed yet go on good spots ne
   if (!S.map.setup) return;
   const rest = S.map.setup.slice(); for (const n of rest) delete S.map.bld[n];
   delete S.map.setup;
-  for (const n of rest) { placeBld(S.map, n, S.homes || []); const b = S.map.bld[n]; if (b) for (const [a, c] of footprint({type: 'bld', name: n}, b[0], b[1])) delete S.map.trees[K(a, c)]; }
+  for (const n of rest) { placeBld(S.map, n, S.homes || [], S.biz); const b = S.map.bld[n]; if (b) for (const [a, c] of footprint({type: 'bld', name: n}, b[0], b[1])) delete S.map.trees[K(a, c)]; }
   S.map.setupDone = 1; buildOcc(); save(); showSetup(); ui(); playSound('home'); makeRain('home');
   if (S.map.hallNew) { delete S.map.hallNew; save(); toast('🎉 Your Dolci Hall is built! Tap it to pick how it looks and go inside.', 'good'); } else setTimeout(learnPrompt, 600);
 }
@@ -14822,7 +14816,7 @@ window.__evHs = {add: h => { hsInbox.push(h); hsBadge(); }, found: id => foundHi
 function townCopy(s){
   const t = JSON.parse(JSON.stringify(s));
   for (const k of ['road', 'trees', 'play', 'lake', 'bld']) if (!t.map[k]) t.map[k] = {};
-  for (const name of Object.keys(BLD)) if (!Array.isArray(t.map.bld[name])) placeBld(t.map, name, t.homes || []);
+  for (const name of Object.keys(BLD)) if (!Array.isArray(t.map.bld[name])) placeBld(t.map, name, t.homes || [], t.biz);
   for (const k of ['past', 'future', 'homes', 'wishes', 'biz', 'log']) if (!Array.isArray(t[k])) t[k] = [];
   delete t.map.setup;
   return t;
@@ -18677,7 +18671,7 @@ window.addEventListener('resize', fitHud); setTimeout(fitHud, 0); setInterval(fi
 /* Shop: walk your person to the Shopping Center, then go inside. Play: open your house to your stuff. */
 /* Walk in through the front door: the door swings open, you step in and you're inside. Coming out, you step back out. */
 let doorAnim = null;   // {name, from, to, side, t0, dur}
-const DOOR_AT = {hall: [1, 1.74, 'y'], myhouse: [1, 1.55, 'y'], bank: [1, 1.55, 'y'], shop: [1, 1.5, 'y'], irs: [1, 1.6, 'y']};   // where each front door really is: [x, the front wall, which side]
+const DOOR_AT = {hall: [1, 1.59, 'y'], myhouse: [1, 1.55, 'y'], bank: [1, 1.55, 'y'], shop: [1, 1.5, 'y'], irs: [1, 1.6, 'y']};   // where each front door really is: [x, the front wall, which side]
 function doorGeom(name){   // stand just in front of the door (from), and the doorway itself (to)
   const b = S.map.bld[name], dd = DOOR[name] || [1, 2], at = DOOR_AT[name] || (dd[0] === 2 ? [2, dd[1], 'x'] : [dd[0], 2, 'y']);
   const side = at[2];
@@ -21299,7 +21293,7 @@ function prepareStore(){
       for (const k of Object.keys(s.map.road)) if (s.map.road[k] === 5) s.map.road[k] = 1;   // rainbow roads became streets
       for (const name of Object.keys(BLD)) if (!Array.isArray(s.map.bld[name]) && !(Array.isArray(s.map.setup) && s.map.setup.includes(name))) {
         if (name === 'hall' && !window.__evDemo) { s.map.setup = [...(Array.isArray(s.map.setup) ? s.map.setup : []), 'hall']; if (s.map.setup.length === 1) s.map.hallNew = 1; continue; }   // towns from before the hall: the kid places it the next time they play
-        placeBld(s.map, name, s.homes || []); if (name === 'school') s.schoolNew = 1; }
+        placeBld(s.map, name, s.homes || [], s.biz); if (name === 'school') s.schoolNew = 1; }
       for (const k of ['past', 'future', 'homes', 'wishes']) if (!Array.isArray(s[k])) s[k] = [];
       if (!Array.isArray(s.goalDefs)) s.goalDefs = defaultGoals();
       // towns that still have the old, big starting goals (none reached yet) get the easier goal ladder
