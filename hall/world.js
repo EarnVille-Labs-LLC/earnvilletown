@@ -202,8 +202,8 @@ function drawWalls(t){
   // the sign over the stage
   poly(qA(7.6, 12.6, 129, 146, .05), '#1f3550'); poly(qA(7.7, 12.5, 131, 144, .055), '#f4c430');
   if (IT) {
-  onWallA(7.6, 146, () => { text('★  CLUB ITALIANO  ★', 80, 8.5, '700 12px Fredoka, sans-serif', '#1f3550'); });
-  const ep = P(10.1, 0, 118); c.save(); c.translate(ep[0], ep[1]); c.transform(1, .5, 0, 1, 0, 0); c.fillStyle = '#f4c430'; c.beginPath(); c.arc(0, 0, 9, 0, 7); c.fill(); c.fillStyle = '#1f9a4a'; c.beginPath(); c.ellipse(-6, -8, 4, 2, -.6, 0, 7); c.ellipse(6, -8, 4, 2, .6, 0, 7); c.fill(); c.restore();
+  onWallA(7.6, 146, () => { text('★  DOLCI HALL  ★', 80, 8.5, '700 12px Fredoka, sans-serif', '#1f3550'); });
+  const ep = P(10.1, 0, 113); c.save(); c.translate(ep[0], ep[1]); c.transform(1, .5, 0, 1, 0, 0); c.fillStyle = '#f4c430'; c.beginPath(); c.arc(0, 0, 7.5, 0, 7); c.fill(); c.fillStyle = '#1f9a4a'; c.beginPath(); c.ellipse(-6, -8, 4, 2, -.6, 0, 7); c.ellipse(6, -8, 4, 2, .6, 0, 7); c.fill(); c.restore();
   } else {
   onWallA(7.6, 146, () => { text('★  DOLSKI HALL  ★', 80, 8.5, '700 12px Fredoka, sans-serif', '#1f3550'); });
   const ep = P(10.1, 0, 118); c.save(); c.translate(ep[0], ep[1]); c.transform(1, .5, 0, 1, 0, 0); eagle(0, 0, .42); c.restore();
@@ -258,10 +258,10 @@ function drawWalls(t){
   // flags of Poland and America, crossed over the door
   // bunting along the tops of both walls
   if (IT) {
-  for (let i = 0; i < W * 2; i++) { const x = i / 2, a = P(x, .02, 134), b = P(x + .5, .02, 134), m = P(x + .25, .02, 122 + Math.sin(i) * 1); c.fillStyle = ['#1f9a4a', '#ffffff', '#d4213d'][i % 3]; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(m[0], m[1]); c.closePath(); c.fill(); }
+  for (let i = 0; i < W * 2; i++) { const x = i / 2; if (x > 7.3 && x < 12.6) continue; const a = P(x, .02, 134), b = P(x + .5, .02, 134), m = P(x + .25, .02, 122 + Math.sin(i) * 1); c.fillStyle = ['#1f9a4a', '#ffffff', '#d4213d'][i % 3]; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(m[0], m[1]); c.closePath(); c.fill(); }
   for (let i = 0; i < D * 2; i++) { const y = i / 2, a = P(.02, y, 134), b = P(.02, y + .5, 134), m = P(.02, y + .25, 122); c.fillStyle = ['#1f9a4a', '#ffffff', '#d4213d'][i % 3]; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(m[0], m[1]); c.closePath(); c.fill(); }
   } else {
-  for (let i = 0; i < W * 2; i++) { const x = i / 2, a = P(x, .02, 134), b = P(x + .5, .02, 134), m = P(x + .25, .02, 122 + Math.sin(i) * 1); c.fillStyle = i % 2 ? '#ffffff' : '#d4213d'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(m[0], m[1]); c.closePath(); c.fill(); }
+  for (let i = 0; i < W * 2; i++) { const x = i / 2; if (x > 7.3 && x < 12.6) continue; const a = P(x, .02, 134), b = P(x + .5, .02, 134), m = P(x + .25, .02, 122 + Math.sin(i) * 1); c.fillStyle = i % 2 ? '#ffffff' : '#d4213d'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(m[0], m[1]); c.closePath(); c.fill(); }
   for (let i = 0; i < D * 2; i++) { const y = i / 2, a = P(.02, y, 134), b = P(.02, y + .5, 134), m = P(.02, y + .25, 122); c.fillStyle = i % 2 ? '#ffffff' : '#d4213d'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(m[0], m[1]); c.closePath(); c.fill(); }
   }
   c.strokeStyle = '#6b4422'; c.lineWidth = 1; c.beginPath(); const s1 = P(0, 0, 134), s2 = P(W, 0, 134), s3 = P(0, D, 134); c.moveTo(s3[0], s3[1]); c.lineTo(s1[0], s1[1]); c.lineTo(s2[0], s2[1]); c.stroke();
