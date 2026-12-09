@@ -1,4 +1,4 @@
-/* EarnVille Hall: the Polish Hall itself. Same flat isometric look as EarnVille Town (64 × 32 tiles, three shades per box). */
+/* EarnVille Hall: the hall itself, as an Italian club (default) or a Polish hall. Same flat isometric look as EarnVille Town (64 × 32 tiles, three shades per box). */
 (() => {
 'use strict';
 const TW = 64, TH = 32, W = 21, D = 16, WH = 150, SLAB = 18;
@@ -7,6 +7,7 @@ const toFloor = (X, Y) => [(X / 32 + Y / 16) / 2, (Y / 16 - X / 32) / 2];
 const shade = window.shade;
 const DOLCI = new Image(); DOLCI.src = '/hall/dolci-red.png';
 let c = null;   // the canvas context while drawing
+let IT = true;   // which style: the Italian club (the default) or the Polish hall
 function poly(pts, fill, stroke, lw){ c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw || 1; c.stroke(); } }
 function box(x0, y0, x1, y1, z0, z1, col, top = 1.1){
   poly([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], shade(col, .88));
@@ -109,7 +110,7 @@ function drawFloor(){
   poly([P(W, D, 0), P(W, 0, 0), P(W, 0, -SLAB), P(W, D, -SLAB)], '#553a20');
   for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) {
     const dance = x >= DANCE.x0 && x < DANCE.x1 - .1 && y >= 2 && y < DANCE.y1 - .2;
-    let col = dance ? ((x + y) % 2 ? '#f1e3c2' : '#9b6a3c') : ((x * 7 + y * 3) % 3 === 0 ? '#c4925a' : (x + y) % 2 ? '#c99a63' : '#cfa06a');
+    let col = dance ? ((x + y) % 2 ? (IT ? '#e7a478' : '#f1e3c2') : (IT ? '#c8693d' : '#9b6a3c')) : ((x * 7 + y * 3) % 3 === 0 ? '#c4925a' : (x + y) % 2 ? '#c99a63' : '#cfa06a');
     poly(floorQuad(x, y, x + 1, y + 1), col);
     if (!dance) {   // planks
       c.strokeStyle = '#00000014'; c.lineWidth = .8; c.beginPath();
@@ -121,7 +122,11 @@ function drawFloor(){
   poly(floorQuad(DANCE.x0, 2.7, DANCE.x1, DANCE.y1), null, '#6b4a2b', 2);
   // the welcome rug by the door
   poly(floorQuad(.5, 12.4, 2.6, 14.6), '#b5302a'); poly(floorQuad(.65, 12.55, 2.45, 14.45), null, '#f4c430', 1.5);
+  if (IT) {
+  const rp = P(1.55, 13.5); c.save(); c.translate(rp[0], rp[1]); c.scale(1, .5); c.rotate(Math.PI / 4); text('BENVENUTI', 0, 0, '700 9px Fredoka, sans-serif', '#fff'); c.restore();
+  } else {
   const rp = P(1.55, 13.5); c.save(); c.translate(rp[0], rp[1]); c.scale(1, .5); c.rotate(Math.PI / 4); text('WITAMY', 0, 0, '700 9px Fredoka, sans-serif', '#fff'); c.restore();
+  }
   // long rug down the middle
   poly(floorQuad(6.8, 6.9, 13.4, 7.7), '#2f5aa8'); poly(floorQuad(6.9, 7.0, 13.3, 7.6), null, '#ffffff88', 1);
 }
@@ -178,17 +183,31 @@ function drawWalls(t){
 
   // ---- wall A: windows, the stage backdrop, the eagle and the sign
   windowA(1.6, 3.0, 62, 112); windowA(3.9, 5.3, 62, 112);
+  if (IT) {
+  frameA(.35, 1.3, 70, 100, () => onWallA(.35, 100, () => { c.save(); c.scale(30.4 / 64, 30 / 42); c.fillStyle = '#7fb7d8'; c.fillRect(0, 0, 64, 42); c.fillStyle = '#e9eef2'; c.beginPath(); c.moveTo(0, 42); c.lineTo(18, 14); c.lineTo(28, 26); c.lineTo(42, 6); c.lineTo(64, 42); c.fill(); c.fillStyle = '#5c8f4b'; c.fillRect(0, 34, 64, 8); text('DOLOMITI', 32, 38, '700 7px Fredoka, sans-serif', '#fff'); c.restore(); }));
+  } else {
   frameA(.35, 1.3, 70, 100, () => onWallA(.35, 100, () => { c.save(); c.scale(30.4 / 64, 30 / 42); c.fillStyle = '#7fb7d8'; c.fillRect(0, 0, 64, 42); c.fillStyle = '#e9eef2'; c.beginPath(); c.moveTo(0, 42); c.lineTo(18, 14); c.lineTo(28, 26); c.lineTo(42, 6); c.lineTo(64, 42); c.fill(); c.fillStyle = '#5c8f4b'; c.fillRect(0, 34, 64, 8); text('TATRY', 32, 38, '700 7px Fredoka, sans-serif', '#fff'); c.restore(); }));
+  }
   // the Dolci Group logo, in red, over the trophy case
   if (DOLCI.complete && DOLCI.naturalWidth) onWallA(15.45, 104, () => { const w = 1.6 * 32, h = w * 95 / 300; c.fillStyle = '#fffaf0'; window.rrect(c, -4, -3, w + 8, h + 6, 4); c.fill(); c.strokeStyle = '#c9a24a'; c.lineWidth = 1.5; c.stroke(); c.drawImage(DOLCI, 0, 0, w, h); });
   curtainA(STAGE.x0, STAGE.x1, STAGE.z, 128);
   // big white and red stripes behind the band, like the flag
+  if (IT) {
+  poly(qA(8.4, 9.53, 60, 104, .035), '#1f9a4a'); poly(qA(9.53, 10.67, 60, 104, .035), '#ffffff'); poly(qA(10.67, 11.8, 60, 104, .035), '#d4213d');
+  onWallA(8.4, 104, () => { c.fillStyle = '#ffffffdd'; c.fillRect(2, 13, 105, 22); text('FESTA', 54.4, 18, '700 12px Fredoka, sans-serif', '#1f3550'); text('ITALIANA', 54.4, 30, '700 12px Fredoka, sans-serif', '#c8202f'); });
+  } else {
   poly(qA(8.4, 11.8, 60, 104, .035), '#ffffff'); poly(qA(8.4, 11.8, 60, 82, .036), '#d4213d');
   onWallA(8.4, 104, () => { text('POLKA', 54.4, 11, '700 15px Fredoka, sans-serif', '#c8202f'); text('NIGHT', 54.4, 33, '700 15px Fredoka, sans-serif', '#ffffff'); });
+  }
   // the sign over the stage
   poly(qA(7.6, 12.6, 129, 146, .05), '#1f3550'); poly(qA(7.7, 12.5, 131, 144, .055), '#f4c430');
+  if (IT) {
+  onWallA(7.6, 146, () => { text('★  CLUB ITALIANO  ★', 80, 8.5, '700 12px Fredoka, sans-serif', '#1f3550'); });
+  const ep = P(10.1, 0, 118); c.save(); c.translate(ep[0], ep[1]); c.transform(1, .5, 0, 1, 0, 0); c.fillStyle = '#f4c430'; c.beginPath(); c.arc(0, 0, 9, 0, 7); c.fill(); c.fillStyle = '#1f9a4a'; c.beginPath(); c.ellipse(-6, -8, 4, 2, -.6, 0, 7); c.ellipse(6, -8, 4, 2, .6, 0, 7); c.fill(); c.restore();
+  } else {
   onWallA(7.6, 146, () => { text('★  DOLSKI HALL  ★', 80, 8.5, '700 12px Fredoka, sans-serif', '#1f3550'); });
   const ep = P(10.1, 0, 118); c.save(); c.translate(ep[0], ep[1]); c.transform(1, .5, 0, 1, 0, 0); eagle(0, 0, .42); c.restore();
+  }
   const epw = P(6.0, 0, 100); c.save(); c.translate(epw[0], epw[1]); c.transform(1, .5, 0, 1, 0, 0); wycinanka(0, 0, 16, ['#d9381e', '#ffffff', '#1f9a5a', '#f4b400']); c.restore();
   const ep2 = P(14.1, 0, 120); c.save(); c.translate(ep2[0], ep2[1]); c.transform(1, .5, 0, 1, 0, 0); wycinanka(0, 0, 20, ['#1f9a5a', '#f4b400', '#d9381e', '#2f6fd0']); c.restore();
   const ep3 = P(20.5, 0, 122); c.save(); c.translate(ep3[0], ep3[1]); c.transform(1, .5, 0, 1, 0, 0); wycinanka(0, 0, 14, ['#d9381e', '#f4b400', '#2f6fd0']); c.restore();
@@ -204,26 +223,47 @@ function drawWalls(t){
   for (let i = 0; i < 7; i++) { const p = P(.02, 1.8 + i * .55, 84); c.fillStyle = ['#f4b400', '#d9381e', '#9fd6ef', '#1f9a5a', '#f2e6c4', '#ef6c2f', '#e5487f'][i]; c.fillRect(p[0] - 4, p[1] - 9, 8, 9); }
   for (let i = 0; i < 4; i++) { const p = P(.02, 2 + i * 1.05, 66); c.fillStyle = '#9aa7b4'; c.beginPath(); c.ellipse(p[0], p[1] - 5, 9, 6, 0, 0, 7); c.fill(); c.fillStyle = '#6b7a8a'; c.fillRect(p[0] - 9, p[1] - 6, 18, 2); }
   poly(qB(1.2, 5.9, 104, 116, .03), '#c8202f');
+  if (IT) {
+  onWallB(5.9, 116, () => text('CUCINA  ·  KITCHEN', 75, 6, '700 9.5px Fredoka, sans-serif', '#fff'));
+  } else {
   onWallB(5.9, 116, () => text('KUCHNIA  ·  KITCHEN', 75, 6, '700 9.5px Fredoka, sans-serif', '#fff'));
+  }
   // the scalloped awning over the window
   for (let i = 0; i < 10; i++) { const y0 = 1.2 + i * .47; poly([P(.06, y0, 104), P(.06, y0 + .47, 104), P(.06, y0 + .235, 97)], i % 2 ? '#ffffff' : '#c8202f'); }
   // menu board
   poly(qB(6.5, 8.9, 58, 112, .01), '#5c3b1e'); poly(qB(6.6, 8.8, 61, 109, .015), '#24362c');
+  if (IT) {
+  onWallB(8.8, 109, () => { text('MENU', 35, 7, '700 9px Fredoka, sans-serif', '#f4c430'); ['Pizza', 'Spaghetti', 'Lasagna', 'Cannoli', 'Gelato', 'Tiramisù'].forEach((t2, i) => { text(t2, 5, 18 + i * 6.3, '600 5.6px Nunito, sans-serif', '#ffffff', 'left'); text(['$1', '$3', '$4', '$2', '50¢', '$2'][i], 66, 18 + i * 6.3, '700 5.6px Nunito, sans-serif', '#f4c430', 'right'); }); });
+  } else {
   onWallB(8.8, 109, () => { text('MENU', 35, 7, '700 9px Fredoka, sans-serif', '#f4c430'); ['Pierogi', 'Kiełbasa', 'Gołąbki', 'Placki', 'Pączki', 'Babka'].forEach((t2, i) => { text(t2, 5, 18 + i * 6.3, '600 5.6px Nunito, sans-serif', '#ffffff', 'left'); text(['$1', '$3', '$4', '$2', '50¢', '$2'][i], 66, 18 + i * 6.3, '700 5.6px Nunito, sans-serif', '#f4c430', 'right'); }); });
+  }
   // two family photos and a big paper cut
   frameB(9.5, 10.7, 70, 102, () => onWallB(10.7, 102, () => { c.fillStyle = '#e9dcc0'; c.fillRect(0, 0, 38, 32); for (let i = 0; i < 4; i++) { c.fillStyle = ['#8a5a35', '#3d2712', '#b5652b', '#5a3a22'][i]; c.beginPath(); c.arc(6 + i * 9, 13, 3.4, 0, 7); c.fill(); c.fillRect(3 + i * 9, 17, 6, 10); } text('1952', 19, 29, '700 4.6px Nunito, sans-serif', '#6b4422'); }));
   frameB(11.1, 12.0, 78, 102, () => onWallB(12.0, 102, () => { c.fillStyle = '#f4dfe9'; c.fillRect(0, 0, 29, 24); c.fillStyle = '#fff'; c.beginPath(); c.arc(14, 9, 5, 0, 7); c.fill(); c.fillStyle = '#c8202f'; c.fillRect(8, 14, 12, 8); }));
   const wp = P(0, 8.0, 128); c.save(); c.translate(wp[0], wp[1]); c.transform(1, -.5, 0, 1, 0, 0); wycinanka(0, 0, 15, ['#2f6fd0', '#f4b400', '#d9381e', '#1f9a5a']); c.restore();
+  if (IT) {
+  const wp2 = P(0, 3.6, 128); c.save(); c.translate(wp2[0], wp2[1]); c.transform(1, -.5, 0, 1, 0, 0); wycinanka(0, 0, 13, ['#1f9a4a', '#ffffff', '#d4213d']); c.restore();
+  } else {
   const wp2 = P(0, 3.6, 128); c.save(); c.translate(wp2[0], wp2[1]); c.transform(1, -.5, 0, 1, 0, 0); eagle(0, 0, .5); c.restore();
+  }
   // the door: double doors with an EXIT sign
   poly(qB(12.5, 14.7, 0, 92, .005), '#5c3b1e'); poly(qB(12.62, 13.58, 2, 88, .01), '#8a5a35'); poly(qB(13.62, 14.58, 2, 88, .01), '#8a5a35');
   for (const y0 of [12.75, 13.75]) { poly(qB(y0, y0 + .7, 50, 80, .015), '#9fd6ef'); poly(qB(y0, y0 + .7, 12, 42, .015), '#7a4d2c'); }
   for (const y0 of [13.45, 13.75]) { const p = P(.03, y0, 46); c.fillStyle = '#f4c430'; c.beginPath(); c.arc(p[0], p[1], 2.2, 0, 7); c.fill(); }
+  if (IT) {
+  poly(qB(13.1, 14.1, 98, 107, .02), '#1f9a5a'); onWallB(14.1, 107, () => text('USCITA', 16, 4.5, '700 5.5px Fredoka, sans-serif', '#fff'));
+  } else {
   poly(qB(13.1, 14.1, 98, 107, .02), '#1f9a5a'); onWallB(14.1, 107, () => text('WYJŚCIE', 16, 4.5, '700 5.5px Fredoka, sans-serif', '#fff'));
+  }
   // flags of Poland and America, crossed over the door
   // bunting along the tops of both walls
+  if (IT) {
+  for (let i = 0; i < W * 2; i++) { const x = i / 2, a = P(x, .02, 134), b = P(x + .5, .02, 134), m = P(x + .25, .02, 122 + Math.sin(i) * 1); c.fillStyle = ['#1f9a4a', '#ffffff', '#d4213d'][i % 3]; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(m[0], m[1]); c.closePath(); c.fill(); }
+  for (let i = 0; i < D * 2; i++) { const y = i / 2, a = P(.02, y, 134), b = P(.02, y + .5, 134), m = P(.02, y + .25, 122); c.fillStyle = ['#1f9a4a', '#ffffff', '#d4213d'][i % 3]; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(m[0], m[1]); c.closePath(); c.fill(); }
+  } else {
   for (let i = 0; i < W * 2; i++) { const x = i / 2, a = P(x, .02, 134), b = P(x + .5, .02, 134), m = P(x + .25, .02, 122 + Math.sin(i) * 1); c.fillStyle = i % 2 ? '#ffffff' : '#d4213d'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(m[0], m[1]); c.closePath(); c.fill(); }
   for (let i = 0; i < D * 2; i++) { const y = i / 2, a = P(.02, y, 134), b = P(.02, y + .5, 134), m = P(.02, y + .25, 122); c.fillStyle = i % 2 ? '#ffffff' : '#d4213d'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(m[0], m[1]); c.closePath(); c.fill(); }
+  }
   c.strokeStyle = '#6b4422'; c.lineWidth = 1; c.beginPath(); const s1 = P(0, 0, 134), s2 = P(W, 0, 134), s3 = P(0, D, 134); c.moveTo(s3[0], s3[1]); c.lineTo(s1[0], s1[1]); c.lineTo(s2[0], s2[1]); c.stroke();
 }
 
@@ -248,7 +288,7 @@ thing(8.8, 1.6, () => { box(7.8, .7, 8.6, 1.5, STAGE.z, STAGE.z + 14, '#8a5a35')
   c.fillStyle = '#fff'; for (let i = 0; i < 5; i++) c.fillRect(-14, -9 + i * 4.4, 8, 2.6); c.fillStyle = '#f4c430'; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(12, -8 + i * 3.6, 1.2, 0, 7); c.fill(); }
   c.restore(); });
 // drum kit with POLKA on the bass drum
-thing(10.6, 1.5, () => { const p = P(10.1, .95, STAGE.z + 14); c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(p[0], p[1], 15, 15, 0, 0, 7); c.fill(); c.strokeStyle = '#c8202f'; c.lineWidth = 3; c.stroke(); text('POLKA', p[0], p[1], '700 6px Fredoka, sans-serif', '#c8202f');
+thing(10.6, 1.5, () => { const p = P(10.1, .95, STAGE.z + 14); c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(p[0], p[1], 15, 15, 0, 0, 7); c.fill(); c.strokeStyle = '#c8202f'; c.lineWidth = 3; c.stroke(); if (IT) text('ITALIA', p[0], p[1], '700 5.5px Fredoka, sans-serif', '#1f9a4a'); else text('POLKA', p[0], p[1], '700 6px Fredoka, sans-serif', '#c8202f');
   cyl(9.6, .6, STAGE.z, STAGE.z + 22, .22, '#c8202f'); cyl(10.6, .6, STAGE.z, STAGE.z + 20, .25, '#c8202f');
   for (const [x, y] of [[9.55, 1.4], [10.75, 1.3]]) { const a = P(x, y, STAGE.z), b = P(x, y, STAGE.z + 36); c.strokeStyle = '#9aa7b4'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.fillStyle = '#f4c430'; c.beginPath(); c.ellipse(b[0], b[1], 11, 3.5, 0, 0, 7); c.fill(); } });
 // big upright bass
@@ -258,13 +298,27 @@ thing(10.1, 2.2, () => { const a = P(10.1, 2.1, STAGE.z), b = P(10.1, 2.1, STAGE
 // flags on poles
 function flag(x, y, us){ thing(x + .3, y + .3, () => { const a = P(x, y, 0), b = P(x, y, 118); c.fillStyle = '#6b4422'; c.beginPath(); c.ellipse(a[0], a[1], 7, 3.5, 0, 0, 7); c.fill(); c.strokeStyle = '#c9a24a'; c.lineWidth = 2; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.fillStyle = '#f4c430'; c.beginPath(); c.arc(b[0], b[1] - 2, 3, 0, 7); c.fill();
   c.save(); c.translate(b[0] + 1, b[1] + 4); const wave = Math.sin(performance.now() / 600 + x) * 2;
-  if (!us) { c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(14, wave, 30, 0); c.lineTo(30, 10); c.quadraticCurveTo(14, 10 + wave, 0, 10); c.fill(); c.fillStyle = '#d4213d'; c.beginPath(); c.moveTo(0, 10); c.quadraticCurveTo(14, 10 + wave, 30, 10); c.lineTo(30, 20); c.quadraticCurveTo(14, 20 + wave, 0, 20); c.fill(); }
+  if (!us && IT) { ['#1f9a4a', '#ffffff', '#d4213d'].forEach((col, k) => { c.fillStyle = col; c.fillRect(k * 10, wave * (k - 1) * .3, 10.3, 20); }); } else if (!us) { c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(14, wave, 30, 0); c.lineTo(30, 10); c.quadraticCurveTo(14, 10 + wave, 0, 10); c.fill(); c.fillStyle = '#d4213d'; c.beginPath(); c.moveTo(0, 10); c.quadraticCurveTo(14, 10 + wave, 30, 10); c.lineTo(30, 20); c.quadraticCurveTo(14, 20 + wave, 0, 20); c.fill(); }
   else { for (let i = 0; i < 7; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#c8202f'; c.fillRect(0, i * 20 / 7, 30, 20 / 7 + .3); } c.fillStyle = '#2f4ea0'; c.fillRect(0, 0, 13, 11); c.fillStyle = '#fff'; for (let i = 0; i < 6; i++) c.fillRect(2 + (i % 3) * 4, 2 + Math.floor(i / 3) * 4.5, 1.2, 1.2); }
   c.restore(); }); }
 flag(6.5, .55, false); flag(13.7, .55, true);
 // buffet table with the food
 thing(5.6, 1.25, () => {
   box(1.4, .25, 5.6, 1.25, 0, 26, '#ffffff', 1.0);
+  if (IT) {
+  for (let i = 0; i < 14; i++) { const x0 = 1.4 + i * 4.2 / 14; poly([P(x0, 1.26, 26), P(x0 + .3, 1.26, 26), P(x0 + .15, 1.26, 20)], ['#1f9a4a', '#ffffff', '#d4213d'][i % 3]); }
+  // a whole pizza
+  { const p = P(2.0, .75, 27); c.fillStyle = '#d99a4e'; c.beginPath(); c.ellipse(p[0], p[1], 14, 7, 0, 0, 7); c.fill(); c.fillStyle = '#d64a2a'; c.beginPath(); c.ellipse(p[0], p[1], 11.5, 5.6, 0, 0, 7); c.fill(); c.fillStyle = '#f6dc7a'; c.beginPath(); c.ellipse(p[0] - 1, p[1] - .5, 9, 4.2, 0, 0, 7); c.fill();
+    c.fillStyle = '#a8261c'; for (const [dx, dy] of [[-5, -1], [3, -2], [5, 2], [-2, 2.5], [0, -.5], [-7, 1.5]]) { c.beginPath(); c.ellipse(p[0] + dx, p[1] + dy, 1.8, 1, 0, 0, 7); c.fill(); } c.fillStyle = '#2f8f4b'; for (const [dx, dy] of [[-3, 0], [2, 1]]) { c.beginPath(); c.ellipse(p[0] + dx, p[1] + dy, 1.4, .7, .5, 0, 7); c.fill(); } }
+  // a big bowl of spaghetti
+  { ellipseAt(2.95, .75, 26.5, .36, .28, '#e8eef4'); const p = P(2.95, .75, 29); c.strokeStyle = '#f1cf7a'; c.lineWidth = 1; for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(p[0] + Math.sin(i) * 3, p[1] + Math.cos(i * 2) * 1.2, 6 - i * .3, 2.5, i, 0, 5); c.stroke(); } c.fillStyle = '#c63a22'; c.beginPath(); c.ellipse(p[0], p[1] - 1, 4, 1.8, 0, 0, 7); c.fill(); c.fillStyle = '#7a3b22'; c.beginPath(); c.arc(p[0] - 2, p[1] - 2, 1.3, 0, 7); c.arc(p[0] + 2, p[1] - 1.6, 1.3, 0, 7); c.fill(); }
+  // cannoli
+  { ellipseAt(3.85, .75, 26.5, .34, .28, '#e8eef4'); for (let i = 0; i < 4; i++) { const p = P(3.72 + (i % 2) * .2, .66 + Math.floor(i / 2) * .16, 28.5); c.fillStyle = '#c98b3c'; window.rrect(c, p[0] - 5, p[1] - 1.8, 10, 3.6, 1.8); c.fill(); c.fillStyle = '#fff6e6'; c.beginPath(); c.arc(p[0] - 5, p[1], 1.9, 0, 7); c.arc(p[0] + 5, p[1], 1.9, 0, 7); c.fill(); c.fillStyle = '#2f8f4b'; c.beginPath(); c.arc(p[0] - 5.6, p[1], .6, 0, 7); c.arc(p[0] + 5.6, p[1], .6, 0, 7); c.fill(); } }
+  // tiramisu
+  { const p = P(4.65, .7, 26.5); c.fillStyle = '#f3e3c7'; c.fillRect(p[0] - 9, p[1] - 8, 18, 8); c.fillStyle = '#8a5a35'; c.fillRect(p[0] - 9, p[1] - 5, 18, 1.6); c.fillRect(p[0] - 9, p[1] - 2, 18, 1.6); c.fillStyle = '#6b4422'; c.beginPath(); c.ellipse(p[0], p[1] - 8, 9, 2.6, 0, 0, 7); c.fill(); }
+  // espresso machine
+  { box(5.12, .38, 5.48, .72, 26, 40, '#c0c7cf'); box(5.1, .36, 5.5, .74, 40, 42, '#9aa7b4'); const p = P(5.3, .72, 31); c.fillStyle = '#2b2b2b'; c.fillRect(p[0] - 3, p[1] - 4, 6, 2); c.fillStyle = '#fff'; c.fillRect(p[0] - 1.5, p[1] + 1, 3, 3); c.fillStyle = '#6b3a1e'; c.fillRect(p[0] - 1.2, p[1] + 1.4, 2.4, 1.2); }
+  } else {
   for (let i = 0; i < 14; i++) { const x0 = 1.4 + i * 4.2 / 14; poly([P(x0, 1.26, 26), P(x0 + .3, 1.26, 26), P(x0 + .15, 1.26, 20)], i % 2 ? '#d4213d' : '#ffffff'); }
   // pierogi on a platter
   ellipseAt(2.0, .75, 26.5, .38, .3, '#e8eef4'); for (let i = 0; i < 7; i++) { const p = P(1.82 + (i % 3) * .15, .6 + Math.floor(i / 3) * .13, 28); c.fillStyle = '#f2dba4'; c.beginPath(); c.arc(p[0], p[1], 3.4, Math.PI, 0); c.closePath(); c.fill(); c.strokeStyle = '#d9b56e'; c.lineWidth = .6; c.stroke(); }
@@ -276,6 +330,7 @@ thing(5.6, 1.25, () => {
   const bp = P(4.65, .7, 26.5); c.fillStyle = '#b5652b'; c.beginPath(); c.ellipse(bp[0], bp[1] - 6, 10, 5, 0, 0, 7); c.fill(); c.fillRect(bp[0] - 10, bp[1] - 6, 20, 6); c.beginPath(); c.ellipse(bp[0], bp[1], 10, 5, 0, 0, Math.PI); c.fill(); c.fillStyle = '#fff6e6'; c.beginPath(); c.ellipse(bp[0], bp[1] - 7, 9, 4, 0, 0, 7); c.fill(); c.fillStyle = '#b5652b'; c.beginPath(); c.ellipse(bp[0], bp[1] - 7, 2.5, 1.3, 0, 0, 7); c.fill();
   // coffee urn
   cyl(5.3, .55, 26, 46, .14, '#c0c7cf'); const cp = P(5.3, .55, 48); c.fillStyle = '#2b2b2b'; c.beginPath(); c.arc(cp[0], cp[1] - 1, 2.5, 0, 7); c.fill();
+  }
 });
 // the bar counter along the kitchen wall, with stools
 thing(1.35, 6.1, () => { box(.25, 1.0, 1.35, 6.1, 0, 30, '#8a5a35'); box(.2, .95, 1.42, 6.15, 30, 33, '#5c3b1e', 1.2);
@@ -320,6 +375,8 @@ for (const [x, y] of [[20.5, 3.0], [20.35, 15.35]]) thing(x, y, () => { cyl(x, y
 thing(.65, 11.25, () => { const a = P(.65, 11.25, 0), b = P(.65, 11.25, 80); c.strokeStyle = '#5c3b1e'; c.lineWidth = 3; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); c.fillStyle = '#5c3b1e'; c.beginPath(); c.ellipse(a[0], a[1], 8, 4, 0, 0, 7); c.fill();
   c.fillStyle = '#2f5aa8'; window.rrect(c, b[0] - 11, b[1] + 6, 10, 26, 4); c.fill(); c.fillStyle = '#c8202f'; window.rrect(c, b[0] + 1, b[1] + 4, 10, 30, 4); c.fill(); c.fillStyle = '#f4c430'; c.beginPath(); c.arc(b[0] + 6, b[1] + 2, 5, Math.PI, 0); c.fill(); });
 
+// bocce balls on the terracotta court (Italian club only)
+thing(10.5, 5.2, () => { if (!IT) return; for (const [x, y, col] of [[8.4, 3.8, '#d4213d'], [8.9, 4.4, '#d4213d'], [11.6, 3.6, '#1f9a4a'], [12.1, 4.9, '#1f9a4a'], [10.2, 4.3, '#ffffff']]) { const p = P(x, y, 0); c.fillStyle = '#0000002a'; c.beginPath(); c.ellipse(p[0], p[1], 5, 2.5, 0, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(p[0], p[1] - (col === '#ffffff' ? 2.5 : 4), col === '#ffffff' ? 2.5 : 4.2, 0, 7); c.fill(); c.fillStyle = '#ffffff66'; c.beginPath(); c.arc(p[0] - 1.2, p[1] - 5.2, 1.2, 0, 7); c.fill(); } });
 /* ---------- Tables and chairs ---------- */
 function chair(x, y, dx, dy, part){
   const z = 15, r = .22;
@@ -372,6 +429,7 @@ function drawLight(x, y){
 
 /* ---------- Draw everything ---------- */
 window.HALL = {W, D, WH, SLAB, TW, TH, P, toFloor, TABLES, STAGE, path, onStage, SPAWN: [2.2, 13.5],
+  get style(){ return IT ? 'italian' : 'polish'; }, setStyle(st){ IT = st !== 'polish'; },
   bounds(){ const xs = [P(0, D)[0] - 20, P(W, 0)[0] + 20], ys = [P(0, 0, WH + 30)[1], P(W, D, -SLAB)[1] + 10]; return {x0: xs[0], x1: xs[1], y0: ys[0], y1: ys[1]}; },
   free(x, y){ return free(...cellOf(x, y)); },
   /* people: [{x, y, draw()}], tableGames: {T1: {kind, ...}} */

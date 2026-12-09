@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Dolski Hall · EarnVille</title>
-<meta name="description" content="The Dolski Hall: walk around with your EarnVille friends, chat, and play Chess, Checkers, Euchre and Texas Hold'em at the card tables.">
+<title>Dolci Hall · EarnVille</title>
+<meta name="description" content="The Dolci Hall: walk around with your EarnVille friends, chat, and play Chess, Checkers, Euchre and Texas Hold'em at the card tables.">
 <meta name="theme-color" content="#4fb6d8">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -281,22 +281,26 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 #frBody .row button:not(.go){border:0;background:var(--paper2);border-radius:999px;padding:8px 14px;font:700 14px var(--display)}
 #frBody .rb{display:flex;gap:6px}
 .inv{display:flex;gap:6px}.inv input{flex:1;min-width:0;font:inherit;font-size:16px;padding:10px 12px;border:2px solid var(--line);border-radius:999px}
+.flagbar{background:linear-gradient(90deg,#1f9a4a 33.3%,#fff 33.3% 66.6%,#d4213d 66.6%)!important}body.polish .flagbar{background:linear-gradient(#fff 50%,#d4213d 50%)!important}
+.stylepicks{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:10px}.stylepick{flex:1 1 180px;max-width:240px;border:3px solid #e2d6f3;background:#fff;border-radius:16px;padding:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:inherit}.stylepick img{width:100%;border-radius:10px;background:#4fb6d8}.stylepick b{font-size:17px;color:#2b2b44}.stylepick small{color:#6b6b80;font-size:13px}.stylepick.on{border-color:#2fa35a;box-shadow:0 0 0 3px #2fa35a33}.stylepick:hover{border-color:#2fa35a}
 </style></head><body><script>/* the test site shows a ribbon so it is never mistaken for the real game */if(/(^|[.-])test[.-]/.test(location.hostname)){document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function(l){l.href="/icons/test/apple-touch-icon.png"});document.querySelectorAll('link[rel="icon"]').forEach(function(l){l.href="/icons/test/icon-192.png"});document.querySelectorAll('link[rel="manifest"]').forEach(function(l){l.href="/manifest-test.webmanifest"});document.querySelectorAll('meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content="EV Test"});document.addEventListener("DOMContentLoaded",function(){var r=document.createElement("div");r.textContent="🧪 TEST SITE";r.style.cssText="position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483647;background:#7a2fd0;color:#fff;font:800 12px system-ui,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;opacity:.9;letter-spacing:.06em";document.body.appendChild(r);var m=document.createElement("meta");m.name="robots";m.content="noindex";document.head.appendChild(m);});}</script>
 <div id="gate">
-  <div class="gcard" id="scr-load"><div class="logo"><span class="flagbar"></span>Dolski Hall</div><div class="spin"></div><p class="sub">Opening the Dolski Hall…</p></div>
-  <div class="gcard" id="scr-sign" hidden><div class="logo"><span class="flagbar"></span>Dolski Hall</div>
-    <p class="sub">Sign in with your EarnVille account to walk into the Dolski Hall with your friends.</p>
+  <div class="gcard" id="scr-load"><div class="logo"><span class="flagbar"></span>Dolci Hall</div><div class="spin"></div><p class="sub">Opening the hall…</p></div>
+  <div class="gcard" id="scr-sign" hidden><div class="logo"><span class="flagbar"></span>Dolci Hall</div>
+    <p class="sub">Sign in with your EarnVille account to walk into the Dolci Hall with your friends.</p>
     <form id="signForm"><input id="signEmail" type="email" placeholder="Parent's email" autocomplete="email" required><input id="signPass" type="password" placeholder="Password" autocomplete="current-password" required><button class="go" type="submit">Sign in</button><p class="msg" id="signMsg"></p></form>
     <p class="sub">New to EarnVille? <a href="/play.html">Make an account in EarnVille Town</a>, then come back.</p></div>
-  <div class="gcard" id="scr-verify" hidden><div class="logo"><span class="flagbar"></span>Dolski Hall</div><p>We sent a link to <b id="verifyEmail"></b>. Tap it to check your email, then come back.</p><div class="btns"><button class="go" type="button" id="verifyDone">I did it</button><button type="button" id="verifyAgain">Send again</button></div><p class="msg" id="verifyMsg"></p></div>
+  <div class="gcard" id="scr-verify" hidden><div class="logo"><span class="flagbar"></span>Dolci Hall</div><p>We sent a link to <b id="verifyEmail"></b>. Tap it to check your email, then come back.</p><div class="btns"><button class="go" type="button" id="verifyDone">I did it</button><button type="button" id="verifyAgain">Send again</button></div><p class="msg" id="verifyMsg"></p></div>
   <div class="gcard" id="scr-kids" hidden><div class="logo"><span class="flagbar"></span>Who's playing?</div><p class="sub" id="who"></p><div class="kidlist" id="kidList"></div></div>
 </div>
 
 <div id="app" hidden>
-  <div id="stage"><canvas id="cv" aria-label="The Dolski Hall. Tap the floor to walk there, tap a table to see its game."></canvas></div>
+  <div id="stage"><canvas id="cv" aria-label="The Dolci Hall. Tap the floor to walk there, tap a table to see its game."></canvas></div>
   <div class="topbar">
-    <div class="brand"><span class="flagbar"></span><b id="hallName">Dolski Hall</b></div>
+    <div class="brand"><span class="flagbar"></span><b id="hallName">Dolci Hall</b></div>
     <div class="spacer"></div>
+    <button type="button" class="pill" id="townBtn" title="Back to EarnVille Town">🏙️ Town</button>
+    <button type="button" class="pill" id="styleBtn" title="Change how your hall looks" hidden>🎨 Hall style</button>
     <button type="button" class="pill" id="kidSwitch" title="Switch player">🔁 Switch player</button>
     <button type="button" class="pill" id="bellBtn" title="Notifications">🔔</button>
     <button type="button" class="pill" id="peopleBtn">👥 <span id="count">1</span> here</button>
@@ -334,10 +338,10 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script src="/hall/net.js?v=28"></script>
+<script src="/hall/style.js?v=1"></script><script src="/hall/net.js?v=30"></script>
 <script src="/hall/person.js?v=28"></script>
-<script src="/hall/world.js?v=29"></script>
+<script src="/hall/world.js?v=30"></script>
 <script src="/hall/games.js?v=28"></script>
 <script src="/hall/trophies.js?v=1"></script>
-<script src="/hall/app.js?v=29"></script>
+<script src="/hall/app.js?v=30"></script>
 </body></html>

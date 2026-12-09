@@ -42,6 +42,9 @@ if (MOCK) {
   NET.hallWrite = async (host, pid, doc) => { const h = readHall(host); h[pid] = JSON.parse(JSON.stringify(doc)); put(hallKey(host), h); };
   NET.hallLeave = async (host, pid) => { const h = readHall(host); delete h[pid]; put(hallKey(host), h); };
   NET.hallPeek = async host => Object.values(readHall(host)).filter(NET.fresh);
+  NET.getStyle = async host => { const v = get('style:' + host); return v || null; };
+  NET.watchStyle = (host, cb) => { const on = e => { if (e.data === 'style:' + host) cb(get('style:' + host) || null); }; ch.addEventListener('message', on); cb(get('style:' + host) || null); return () => ch.removeEventListener('message', on); };
+  NET.setStyle = async st => put('style:' + HOST, st);   // in practice mode everyone shares one hall, so anyone may pick
   return;
 }
 
@@ -113,5 +116,8 @@ NET.hostFor = () => NET.user.uid;
 NET.hallListen = (host, cb, onErr) => hallCol(host).onSnapshot(snap => { const out = {}; snap.docs.forEach(d => { out[d.id] = d.data(); }); cb(out); }, e => { console.warn('hall', e); onErr && onErr(e); });
 NET.hallWrite = (host, pid, doc) => hallCol(host).doc(pid).set(doc);
 NET.hallLeave = (host, pid) => hallCol(host).doc(pid).delete().catch(() => {});
+NET.getStyle = host => window.EVStyle.get(host);
+NET.watchStyle = (host, cb) => window.EVStyle.watch(host, cb);
+NET.setStyle = st => window.EVStyle.set(st);
 NET.hallPeek = async host => { try { const s = await hallCol(host).get(); return s.docs.map(d => d.data()).filter(NET.fresh); } catch (e) { return []; } };
 })();

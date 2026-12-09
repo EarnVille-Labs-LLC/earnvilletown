@@ -1,4 +1,4 @@
-/* EarnVille Hall: the game. Walk around the Dolski Hall with your friends, chat, and play games at the card tables. */
+/* EarnVille Hall: the game. Walk around the Dolci Hall with your friends, chat, and play games at the card tables. */
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
@@ -26,10 +26,10 @@ function chime(kind = 'pop'){
 let titleT = 0;
 function notifyAway(title, body){
   if (!document.hidden) return;
-  clearInterval(titleT); let on = false; titleT = setInterval(() => { document.title = (on = !on) ? '🔔 ' + title : 'Dolski Hall · EarnVille'; }, 1000);
+  clearInterval(titleT); let on = false; titleT = setInterval(() => { document.title = (on = !on) ? '🔔 ' + title : hallName() + ' · EarnVille'; }, 1000);
   try { if (window.Notification && Notification.permission === 'granted') new Notification(title, {body, icon: '/icons/icon-192.png', tag: 'evhall'}); } catch (e) {}
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearInterval(titleT); document.title = 'Dolski Hall · EarnVille'; } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { clearInterval(titleT); document.title = hallName() + ' · EarnVille'; } });
 const fresh = d => d && Date.now() - (d.at || 0) < FRESH;
 const short = email => String(email || '').split('@')[0];
 
@@ -51,9 +51,9 @@ async function boot(){
   try { friends = await NET.friends(); } catch (e) { friends = []; }
   friends.forEach(f => { HOSTNAME[f.uid] = short(f.email) + "'s"; }); HOSTNAME[user.uid] = 'Your family\'s';
   if (!kids.length) kids = [{id: user.uid.slice(0, 12) + '-guest', name: short(user.email).slice(0, 20) || 'Player', guest: true}];
-  const saved = localStorage.getItem('evhall-kid:' + user.uid), pick = kids.find(k => k.id === saved);
+  const saved = qs.get('kid') || localStorage.getItem('evhall-kid:' + user.uid), pick = kids.find(k => k.id === saved);
   if (kids.length === 1) enterAs(kids[0]);
-  else if (pick && qs.get('pick') == null) enterAs(pick);
+  else if (pick && qs.get('pick') == null) enterAs(pick);   // ?kid= comes from tapping Go inside in EarnVille Town
   else pickKid();
 }
 function show(id){ for (const s of ['load', 'sign', 'verify', 'kids']) $('scr-' + s).hidden = s !== id; $('gate').hidden = !id; }
@@ -78,10 +78,12 @@ async function enterAs(k){
   if (innerWidth < 700) { cam.zoom = 2.2; centerOn(me.x, me.y); }
   localStorage.setItem('evhall-kid:' + NET.user.uid, k.id);
   $('gate').hidden = true; $('app').hidden = false;
-  if (!looks[k.id]) { looks[k.id] = me.look; NET.saveHallLook(k.id, me.look); setTimeout(() => { toast(`👋 Welcome to the Dolski Hall, ${esc(me.name)}! Tap <b>Me</b> to change how you look.`, 'good'); }, 900); }
+  if (!looks[k.id]) { looks[k.id] = me.look; NET.saveHallLook(k.id, me.look); setTimeout(() => { toast(`👋 Welcome to the ${hallName()}, ${esc(me.name)}! Tap <b>Me</b> to change how you look.`, 'good'); }, 900); }
   // go to the hall where friends are; if nobody is around, your own
   let best = NET.hostFor(), most = 0;
-  if (!NET.mock) for (const f of friends) { const list = await NET.hallPeek(f.uid); const n = list.length; if (n > most) { most = n; best = f.uid; } }
+  const want = qs.get('host'), wanted = want && !NET.mock && (want === NET.user.uid || friends.some(f => f.uid === want));   // the hall you walked into from a town
+  if (wanted) { best = want; most = 1e9; }
+  if (!NET.mock && !wanted) for (const f of friends) { const list = await NET.hallPeek(f.uid); const n = list.length; if (n > most) { most = n; best = f.uid; } }
   const back = resumeAfterUpdate(k.id, best);
   joinHall(back ? back.host : best);
   if (back) restoreAfterUpdate(back); else welcomeSong();
@@ -94,11 +96,42 @@ function joinHall(h){
   if (hallUnsub) { try { hallUnsub(); } catch (e) {} NET.hallLeave(host, me.pid); }
   host = h; docs = {}; view = {}; seenAct = {}; seenMsg = {}; firstLoad = true; me.game = null; me.score = null; me.act = null; me.path = []; me.x = H.SPAWN[0] + Math.random() * .6; me.y = H.SPAWN[1] - Math.random() * .6;
   closeGame();
-  $('hallName').textContent = (HOSTNAME[h] || (NET.mock ? 'The' : 'A friend\'s')) + ' Dolski Hall';
+  watchStyle();
   watchTrophies();
   hallUnsub = NET.hallListen(host, gotDocs, e => { toast('The hall could not load' + (e && e.code ? ` (${String(e.code).replace(/^.*\//, '')})` : '') + '. Check your internet and try again.', 'warn'); });
   send(true);
 }
+/* ---------- the hall's style: Italian club (default) or Polish hall ---------- */
+let styleUnsub = null, styleSet = undefined;
+const S = window.EVStyle;
+const hallName = () => S.hallName(H.style);
+const myHall = () => NET.mock || host === NET.user.uid;
+function applyStyle(st){
+  H.setStyle(st || S.DEFAULT); document.body.classList.toggle('polish', H.style === 'polish');
+  $('hallName').textContent = (HOSTNAME[host] || (NET.mock ? 'The' : 'A friend\'s')) + ' ' + hallName();
+  document.title = hallName() + ' · EarnVille';
+  const q = document.querySelector('#quick button:last-child'); if (q) q.textContent = H.style === 'polish' ? 'Na zdrowie! 🥳' : 'Salute! 🥳';
+  $('styleBtn').hidden = !myHall();
+}
+function watchStyle(){
+  if (styleUnsub) { try { styleUnsub(); } catch (e) {} }
+  styleSet = undefined;
+  applyStyle(S.cached ? S.cached(host) : null);
+  const h = host;
+  styleUnsub = NET.watchStyle(host, st => { if (h !== host) return; const first = styleSet === undefined; styleSet = st; applyStyle(st);
+    if (first && st === null && myHall() && !NET.mock) setTimeout(() => pickStyle(true), 1200); });   // your own hall, never picked: choose now
+}
+/* pick how your hall looks (the first time, or with 🎨 Hall style) */
+function pickStyle(first){
+  if (!myHall()) return;
+  const card = k => { const t = S.STYLES[k]; return `<button type="button" class="stylepick${H.style === k ? ' on' : ''}" data-st="${k}"><img src="${t.pic}" alt=""><b>${t.icon} ${t.name}</b><small>${t.blurb}</small></button>`; };
+  pop(`<div class="bigic">🏛️</div><h2>${first ? 'Pick your hall' : 'Change your hall'}</h2><p>How should your family's hall look? Friends see it when they visit. You can change it any time with 🎨 Hall style.</p>
+    <div class="stylepicks">${card('italian')}${card('polish')}</div>`, b => {
+    for (const x of b.querySelectorAll('[data-st]')) x.onclick = async () => { const st = x.dataset.st; closePop(); applyStyle(st); styleSet = st;
+      try { await NET.setStyle(st); toast(`${S.STYLES[st].icon} Your hall is now the ${S.STYLES[st].name}!`, 'good'); } catch (e) { toast('That did not save. Check your internet and try again.', 'warn'); } };
+  });
+}
+
 /* every 30 seconds: are more friends in another hall? */
 async function lookAround(){
   if (NET.mock || !friends.length) return;
@@ -277,10 +310,42 @@ function polka(hold = 2.2){
     return end + q * hold;
   } catch (e) { return 0; }
 }
-/* walking into the hall: the band plays the polka for about 5 seconds.
+/* 🇮🇹 a little tarantella: fast 6/8 in A minor, accordion, mandolin-ish plucks, bass and a tambourine */
+function tarantella(hold = 2.2){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume();
+    const A = actx, q = 60 / 138 / 3 * 1.5, t0 = A.currentTime + .35;   // quick eighth notes, six to a bar
+    const out = A.createGain(); out.gain.value = .9; out.connect(A.destination);
+    const f = n => 440 * Math.pow(2, (n - 69) / 12);
+    const acc = (n, at, len, vol = .05) => {
+      const lp = A.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.connect(out);
+      const g = A.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .015); g.gain.setValueAtTime(vol, at + len * .7); g.gain.linearRampToValueAtTime(0, at + len); g.connect(lp);
+      for (const det of [-8, 8]) { const o = A.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f(n); o.detune.value = det; o.connect(g); o.start(at); o.stop(at + len + .02); }
+    };
+    const pluck = (n, at, vol = .045) => { const o = A.createOscillator(), g = A.createGain(); o.type = 'triangle'; o.frequency.value = f(n); g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(.001, at + q * 1.2); o.connect(g); g.connect(out); o.start(at); o.stop(at + q * 1.3); };
+    const bass = (n, at) => { const o = A.createOscillator(), g = A.createGain(); o.type = 'triangle'; o.frequency.value = f(n); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.2, at + .015); g.gain.exponentialRampToValueAtTime(.001, at + q * 2.4); o.connect(g); g.connect(out); o.start(at); o.stop(at + q * 2.5); };
+    const noise = A.createBuffer(1, A.sampleRate * .2, A.sampleRate); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const tamb = (at, v) => { const b = A.createBufferSource(), hp = A.createBiquadFilter(), g = A.createGain(); b.buffer = noise; hp.type = 'highpass'; hp.frequency.value = 6500; g.gain.setValueAtTime(v, at); g.gain.exponentialRampToValueAtTime(.001, at + .09); b.connect(hp); hp.connect(g); g.connect(out); b.start(at); b.stop(at + .1); };
+    // 4 bars: Am, E7, E7, Am. Bass on 1 and 4, chord plucks in between, tambourine on every eighth.
+    const bars = [{bass: [45, 52], chord: [57, 60, 64]}, {bass: [40, 47], chord: [56, 59, 62]}, {bass: [40, 44], chord: [56, 59, 62]}, {bass: [45, 52], chord: [57, 60, 64]}];
+    const tune = [[64, -1, .9],   // [note, eighth, length in eighths]
+      [69, 0, 1], [69, 2, 1], [72, 3, 1], [71, 4, 1], [69, 5, 1],
+      [68, 6, 1], [68, 8, 1], [71, 9, 1], [69, 10, 1], [68, 11, 1],
+      [64, 12, 1], [68, 13, 1], [71, 14, 1], [74, 15, 1], [72, 16, 1], [71, 17, 1],
+      [72, 18, 1], [71, 19, 1], [68, 20, 1], [69, 21, 1.8]];
+    bars.forEach((bar, k) => { for (let e = 0; e < 6; e++) { const at = t0 + (k * 6 + e) * q;
+      tamb(at, e % 3 === 0 ? .06 : .025);
+      if (e % 3 === 0) bass(bar.bass[e / 3], at); else bar.chord.forEach(n => pluck(n, at, .018)); } });
+    for (const [n, e, len] of tune) { acc(n, t0 + e * q, len * q * .9, .045); pluck(n + 12, t0 + e * q, .02); }
+    const end = t0 + 24 * q; bass(33, end); tamb(end, .08); acc(57, end, q * hold, .03); acc(60, end, q * hold, .03); acc(64, end, q * hold, .03); acc(69, end, q * hold, .05);
+    return end + q * hold;
+  } catch (e) { return 0; }
+}
+/* walking into the hall: the band plays the hall's song (tarantella or polka) for about 5 seconds.
    Browsers only allow sound after a tap, so if the hall opened by itself it plays on your first tap. */
+const song = hold => H.style === 'polish' ? polka(hold) : tarantella(hold);   // the band plays the hall's own music
 function welcomeSong(){
-  const play = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const go = () => setTimeout(() => polka(), 1500); if (actx.state === 'running') go(); else actx.resume().then(go).catch(() => {}); } catch (e) {} };
+  const play = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const go = () => setTimeout(() => song(), 1500); if (actx.state === 'running') go(); else actx.resume().then(go).catch(() => {}); } catch (e) {} };
   let ok = false; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); ok = actx.state === 'running' || (navigator.userActivation && navigator.userActivation.hasBeenActive); } catch (e) {}
   if (ok) play();
   else { const once = () => { removeEventListener('pointerdown', once, true); removeEventListener('keydown', once, true); play(); }; addEventListener('pointerdown', once, true); addEventListener('keydown', once, true); }
@@ -288,7 +353,7 @@ function welcomeSong(){
 function startDance(){
   if (me.game) { toast('Get up from the table first, then come dance!'); return; }
   me.dance = true; me.path = []; send(true); danceBtn();
-  const end = polka(), len = end && actx ? (end - actx.currentTime) * 1000 : 3800;
+  const end = song(), len = end && actx ? (end - actx.currentTime) * 1000 : 3800;
   clearTimeout(music); music = setTimeout(() => { if (me.dance) stopDance(); }, len + 150);   // the dance ends with the song; tap Dance to go again
 }
 function stopDance(){ me.dance = false; clearTimeout(music); send(true); danceBtn(); }
@@ -578,7 +643,7 @@ function startNew(kind){
 }
 function gotInvite(id, d){
   const a = d.act, gm = GAMES[a.kind]; if (!gm) return;
-  chime('invite'); notifyAway(`${gm.icon} ${d.name} wants to play ${gm.name}!`, 'Come to the Dolski Hall to join or watch.');
+  chime('invite'); notifyAway(`${gm.icon} ${d.name} wants to play ${gm.name}!`, `Come to the ${hallName()} to join or watch.`);
   if (me.game && me.game.s >= 0) { const T = tableGames[me.game.t]; if (T && !['wait', 'over'].includes(T.st.phase)) { toast(`${gm.icon} ${esc(d.name)} started ${gm.name}.`); return; } }
   pop(`<div class="bigic">${gm.icon}</div><h2>${esc(d.name)} wants to play ${gm.name}!</h2><p>${esc(gm.blurb)}</p>
     <div class="btns"><button type="button" class="go" data-i="join">🙋 Join the game</button><button type="button" class="alt" data-i="watch">👀 Sit and watch</button><button type="button" data-i="no">No thanks</button></div>`, b => {
@@ -932,7 +997,7 @@ async function openFriends(){
   const counts = {}; await Promise.all(friends.map(async f => { counts[f.uid] = (await NET.hallPeek(f.uid)).length; }));
   const status = s => s.status === 'accepted' ? '✓ Said yes' : s.status === 'declined' ? 'Said no' : 'Waiting';
   $('frBody').innerHTML = `
-    ${inv.got.length ? `<section class="hi"><h4>📨 Invites for you</h4>${inv.got.map(g => `<div class="row"><span><b>${esc(g.fromEmail)}</b> wants to be friends (play together in EarnVille Town and the Dolski Hall)</span><span class="rb"><button type="button" class="go" data-yes="${esc(g.id)}">Yes</button><button type="button" data-no="${esc(g.id)}">No thanks</button></span></div>`).join('')}</section>` : ''}
+    ${inv.got.length ? `<section class="hi"><h4>📨 Invites for you</h4>${inv.got.map(g => `<div class="row"><span><b>${esc(g.fromEmail)}</b> wants to be friends (play together in EarnVille Town and the Dolci Hall)</span><span class="rb"><button type="button" class="go" data-yes="${esc(g.id)}">Yes</button><button type="button" data-no="${esc(g.id)}">No thanks</button></span></div>`).join('')}</section>` : ''}
     ${NET.mock ? '' : `<section><h4>🏛️ Halls</h4>
       <div class="row"><span><b>Your family's hall</b>${host === NET.user.uid ? ' <i>· you are here</i>' : ''}</span>${host !== NET.user.uid ? '<button type="button" class="go" data-hall="me">Go</button>' : ''}</div>
       ${friends.map(f => `<div class="row"><span><b>${esc(short(f.email))}'s hall</b> <small>${counts[f.uid] ? `${counts[f.uid]} here now` : 'empty'}</small>${host === f.uid ? ' <i>· you are here</i>' : ''}</span>${host !== f.uid ? `<button type="button" class="${counts[f.uid] ? 'go' : ''}" data-hall="${esc(f.uid)}">Go</button>` : ''}</div>`).join('')}</section>`}
@@ -959,6 +1024,8 @@ $('bellBtn').onclick = async () => {
   if (!window.Notification) { toast('This browser can\'t show notifications.', 'warn'); return; }
   const p = await Notification.requestPermission(); toast(p === 'granted' ? '🔔 You\'ll get a notification when someone invites you or it\'s your turn.' : 'Notifications are off. You can turn them on in your browser settings.', p === 'granted' ? 'good' : 'warn');
 };
+$('styleBtn').onclick = () => pickStyle(false);
+$('townBtn').onclick = guardQuit(() => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html'; });
 $('kidSwitch').onclick = guardQuit(() => { if (kids.length > 1) { NET.hallLeave(host, me.pid); location.href = location.pathname + '?pick' + (NET.mock ? '&mock=' + encodeURIComponent(qs.get('mock')) : ''); } else toast('Your family has one player. Make another town in EarnVille Town to add a player.'); });
 
 /* ---------- sign in ---------- */

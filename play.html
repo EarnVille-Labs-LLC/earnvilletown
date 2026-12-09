@@ -640,6 +640,7 @@ body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
 .saytabs{gap:4px!important;margin:4px 0 8px!important}.saytabs button{padding:4px 9px!important;font-size:13px}
 .saygrid{gap:5px!important;margin-bottom:8px!important;grid-template-rows:repeat(4,50px);align-content:start}.saygrid button{height:50px;display:flex;align-items:center;justify-content:center;line-height:1.15}.saygrid button{padding:7px 5px!important;font-size:13px!important;border-radius:11px!important}
 .hspop:has(.saygrid) .hsbtns button{padding:8px;font-size:14px}
+.hxpicks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}.hxpick{flex:1 1 150px;max-width:220px;border:3px solid #e2d6f3;background:#fff;border-radius:16px;padding:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit}.hxpick img{width:100%;border-radius:10px;background:#4fb6d8}.hxpick b{font-size:16px;color:#2b2b44}.hxpick small{color:#6b6b80;font-size:12px}.hxpick:hover{border-color:#2fa35a}
 </style></head><body><script>/* the test site shows a ribbon so it is never mistaken for the real game */if(/(^|[.-])test[.-]/.test(location.hostname)){document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function(l){l.href="/icons/test/apple-touch-icon.png"});document.querySelectorAll('link[rel="icon"]').forEach(function(l){l.href="/icons/test/icon-192.png"});document.querySelectorAll('link[rel="manifest"]').forEach(function(l){l.href="/manifest-test.webmanifest"});document.querySelectorAll('meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content="EV Test"});document.addEventListener("DOMContentLoaded",function(){var r=document.createElement("div");r.textContent="🧪 TEST SITE";r.style.cssText="position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483647;background:#7a2fd0;color:#fff;font:800 12px system-ui,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;opacity:.9;letter-spacing:.06em";document.body.appendChild(r);var m=document.createElement("meta");m.name="robots";m.content="noindex";document.head.appendChild(m);});}</script>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2797,7 +2798,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/trophies.js?v=1"></script>
+<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=1"></script>
 <script>
 /* EarnVille accounts. Parents sign up with email and password (Firebase Authentication) and must confirm
    their email. Once signed in, the game boots and saves each town to the parent's account in Firestore,
@@ -3194,7 +3195,8 @@ const BLD = {
   myhouse:{name:'My House',           orig:[7, 4],  h:80},
   bank:   {name:'Bank',               orig:[10, 7], h:75},
   school: {name:'School',             orig:[10, 10], h:85},
-  shop:   {name:'Shopping Center',    orig:[7, 10], h:45}
+  shop:   {name:'Shopping Center',    orig:[7, 10], h:45},
+  hall:   {name:'Dolci Hall',         orig:[4, 7],  h:95}   // games with friends inside (hall.html)
 };
 const NEW_BLD = ['myhouse', 'bank', 'shop'];
 const SQ = [[0,0],[1,0],[0,1],[1,1]];
@@ -4867,7 +4869,8 @@ const BLD_TREES = {
   myhouse:[[.12,.15,.85,1,'#3d9853'],[1.88,.18,.8,0,'#4fa64a']],
   bank:   [[.12,.12,.7,0,'#5bb04f']],
   shop:   [],
-  school: [[.1,.15,.8,0,'#4fa64a'],[1.85,.2,.75,1,'#3d9853']]
+  school: [[.1,.15,.8,0,'#4fa64a'],[1.85,.2,.75,1,'#3d9853']],
+  hall:   []
 };
 function inPlace(name, fn){
   const b = S.map.bld[name], o = BLD[name].orig, d = P(b[0] - o[0], b[1] - o[1]);
@@ -6660,7 +6663,165 @@ function drawShop(){
   mkPot(7.3, 11.78, '#3f8f45', '#e5487f'); mkPot(8.7, 11.78, '#3f8f45', '#f4b400'); mkBench(7.62, 11.82); mkCart(8.3, 11.7); mkCart(8.44, 11.74); mkLamp(7.2, 11.95, 22);
   return H + 34;
 }
-const DRAW = {tower:now => drawTower(now), church:() => drawChurch(), irs:now => drawIRS(now), myhouse:() => drawMyHouse(), bank:() => drawBank(), shop:() => drawShop(), school:now => drawSchool(10, 10, now)};
+
+/* 🏛️ The Dolci Hall: Chess, Checkers, Euchre and Texas Hold'em with friends inside (hall.html).
+   Each family picks how it looks: the Italian club (the default) or the Polish hall. Friends see the family's choice. */
+function hxFlag(x, y, h, us){ const a = P(x, y, 0), b = P(x, y, h); line(a, b, C('#c9a24a'), 1.6); ctx.fillStyle = '#f4c430'; ctx.beginPath(); ctx.arc(b[0], b[1] - 1, 1.8, 0, 7); ctx.fill();
+  if (!us) { ctx.fillStyle = '#fff'; ctx.fillRect(b[0] + 1, b[1] + 1, 16, 5); ctx.fillStyle = '#d4213d'; ctx.fillRect(b[0] + 1, b[1] + 6, 16, 5); }
+  else { for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#c8202f'; ctx.fillRect(b[0] + 1, b[1] + 1 + i * 10 / 6, 16, 10 / 6 + .2); } ctx.fillStyle = '#2f4ea0'; ctx.fillRect(b[0] + 1, b[1] + 1, 7, 5.5); } }
+function hxBush(x, y, col = '#4fae5c'){ const a = P(x, y, 0); ctx.fillStyle = C(col); ctx.beginPath(); ctx.ellipse(a[0], a[1] - 4, 8, 6, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#e5487f'; ctx.beginPath(); ctx.arc(a[0] - 3, a[1] - 6, 1.6, 0, 7); ctx.arc(a[0] + 3, a[1] - 3, 1.6, 0, 7); ctx.fill(); }
+function hxEagle(q){ const m = lerp(lerp(q[0], q[1], .5), lerp(q[3], q[2], .5), .5), r = Math.abs(q[3][1] - q[0][1]) * .5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(m[0], m[1], r * 1.15, 0, 7); ctx.fill(); ctx.fillStyle = '#c8202f'; ctx.beginPath(); ctx.arc(m[0], m[1], r, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(m[0], m[1] + r * .1, r * .22, r * .45, 0, 0, 7); ctx.fill(); for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(m[0] + k * r * .15, m[1] - r * .15); ctx.quadraticCurveTo(m[0] + k * r * .7, m[1] - r * .7, m[0] + k * r * .75, m[1] + r * .1); ctx.lineTo(m[0] + k * r * .2, m[1] + r * .2); ctx.fill(); } ctx.beginPath(); ctx.arc(m[0], m[1] - r * .45, r * .17, 0, 7); ctx.fill(); }
+function hxBunt(a, b, n, z0){ for (let i = 0; i < n; i++) { const p0 = lerp(a, b, i / n), p1 = lerp(a, b, (i + 1) / n), m = lerp(p0, p1, .5); poly([p0, p1, [m[0], m[1] + 5]], i % 2 ? '#ffffff' : '#d4213d'); } line(a, b, C('#6b4422'), .6); }
+function hxFlagIt(x, y, h){ const a = P(x, y, 0), b = P(x, y, h); line(a, b, C('#c9a24a'), 1.6); ctx.fillStyle = '#f4c430'; ctx.beginPath(); ctx.arc(b[0], b[1] - 1, 1.8, 0, 7); ctx.fill();
+  ['#1f8a4c', '#ffffff', '#d4213d'].forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(b[0] + 1 + i * 16 / 3, b[1] + 1, 16 / 3 + .2, 10); }); }
+function hxBuntIt(a, b, n){ const cs = ['#1f8a4c', '#ffffff', '#d4213d']; for (let i = 0; i < n; i++) { const p0 = lerp(a, b, i / n), p1 = lerp(a, b, (i + 1) / n), m = lerp(p0, p1, .5); poly([p0, p1, [m[0], m[1] + 5]], cs[i % 3]); } line(a, b, C('#6b4422'), .6); }
+function hxLemon(x, y){ const a = P(x, y, 0); poly([[a[0] - 4, a[1] - 7], [a[0] + 4, a[1] - 7], [a[0] + 3, a[1]], [a[0] - 3, a[1]]], C('#c4622d')); ctx.fillStyle = C('#6b4422'); ctx.fillRect(a[0] - .7, a[1] - 13, 1.4, 6);
+  ctx.fillStyle = C('#3f8f4b'); ctx.beginPath(); ctx.arc(a[0], a[1] - 16, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#ffe14d'; for (const [dx, dy] of [[-3, -17], [2, -19], [3, -14], [-1, -13]]) { ctx.beginPath(); ctx.arc(a[0] + dx, a[1] + dy, 1.1, 0, 7); ctx.fill(); } }
+function hxCypress(x, y){ const a = P(x, y, 0); ctx.fillStyle = C('#6b4422'); ctx.fillRect(a[0] - 1, a[1] - 5, 2, 5); ctx.fillStyle = C('#2f6e3c'); ctx.beginPath(); ctx.ellipse(a[0], a[1] - 22, 5, 18, 0, 0, 7); ctx.fill(); ctx.fillStyle = C('#3c8549'); ctx.beginPath(); ctx.ellipse(a[0] - 1.5, a[1] - 25, 2.5, 12, 0, 0, 7); ctx.fill(); }
+function hxItalian(){
+  hxCypress(1.9, .12);
+  const H = 58, wx0 = .2, wx1 = 1.8, wy0 = .28, wy1 = 1.72, wall = '#e9b872', trim = '#fbf3e2', shut = '#2f7a4a';
+  box(wx0 - .03, wy0 - .03, wx1 + .03, wy1 + .03, 0, 5, '#c9b89a');
+  ctx.save(); ctx.translate(0, -5);
+  const g = gabled(wx0, wx1, wy0, wy1, H - 5, 14, .14, wall, '#c4622d', false);
+  ctx.restore();
+  const Fy = g.Fy.map(p => [p[0], p[1] - 5]), Fx = g.Fx.map(p => [p[0], p[1] - 5]);
+  // terracotta roof tile ridges on the visible roof slope
+  { const E = H - 6, Z = H - 5 + 14, xc = 1, y0 = wy0 - .14, y1 = wy1 + .14, x1 = wx1 + .14; for (let i = 1; i < 9; i++) { const t = i / 9; line(P(xc, y0 + (y1 - y0) * t, Z), P(x1, y0 + (y1 - y0) * t, E), C('#9e4a20'), .6); } }
+  // corner stones and the floor band
+  for (let r = 0; r < 12; r += 2) { poly(faceRect(Fy, 0, .04, r / 12, (r + 1) / 12), C('#d9c7a5')); poly(faceRect(Fy, .96, 1, r / 12, (r + 1) / 12), C('#d9c7a5')); poly(faceRect(Fx, .96, 1, r / 12, (r + 1) / 12), C('#c7b593')); }
+  poly(faceRect(Fy, 0, 1, .5, .53), C(trim)); poly(faceRect(Fx, 0, 1, .5, .53), C('#e4dac6'));
+  // arched window with green shutters
+  const win = (F, u0, u1, v0, v1) => { const w = u1 - u0; poly(faceRect(F, u0 - w * .45, u0 - .005, v0, v1), C(shut)); poly(faceRect(F, u1 + .005, u1 + w * .45, v0, v1), C(shut));
+    for (const [a, b] of [[u0 - w * .45, u0 - .005], [u1 + .005, u1 + w * .45]]) for (let k = 1; k < 4; k++) line(lerp(lerp(F[0], F[1], a), lerp(F[3], F[2], a), v0 + (v1 - v0) * k / 4), lerp(lerp(F[0], F[1], b), lerp(F[3], F[2], b), v0 + (v1 - v0) * k / 4), C('#1f5a35'), .4);
+    poly(faceRect(F, u0 - .012, u1 + .012, v0 - .02, v1 + .02), C(trim)); poly(faceRect(F, u0, u1, v0, v1), C('#bfe2f3'));
+    const top = faceRect(F, u0, u1, v1, v1 + .04); const m = lerp(top[3], top[2], .5); ctx.fillStyle = C(trim); ctx.beginPath(); ctx.moveTo(top[0][0], top[0][1]); ctx.quadraticCurveTo(m[0], m[1] - 4, top[1][0], top[1][1]); ctx.fill();
+    const um = (u0 + u1) / 2; line(lerp(lerp(F[0], F[1], um), lerp(F[3], F[2], um), v0), lerp(lerp(F[0], F[1], um), lerp(F[3], F[2], um), v1), C(trim), .7); };
+  const geran = (F, u0, u1, v) => { poly(faceRect(F, u0 - .01, u1 + .01, v - .035, v), C('#c4622d')); for (let i = 0; i < 5; i++) { const k = lerp(lerp(F[0], F[1], u0 + (u1 - u0) * i / 4), lerp(F[3], F[2], u0 + (u1 - u0) * i / 4), v + .01); ctx.fillStyle = i % 2 ? '#3f8f4b' : '#d4213d'; ctx.beginPath(); ctx.arc(k[0], k[1] - .4, 1.3, 0, 7); ctx.fill(); } };
+  // ---- front: arched doorway, tricolore awning, lanterns
+  poly(faceRect(Fy, .37, .63, 0, .38), C(trim)); poly(faceRect(Fy, .39, .61, 0, .34), C('#5a3a1e'));
+  { const t = faceRect(Fy, .39, .61, .34, .38), m = lerp(t[3], t[2], .5); ctx.fillStyle = C('#5a3a1e'); ctx.beginPath(); ctx.moveTo(t[0][0], t[0][1]); ctx.quadraticCurveTo(m[0], m[1] - 5, t[1][0], t[1][1]); ctx.fill(); }
+  line(lerp(Fy[0], Fy[1], .5), lerp(lerp(Fy[0], Fy[1], .5), lerp(Fy[3], Fy[2], .5), .36), C('#2e1d0e'), .8);
+  for (const u of [.465, .535]) { const k = lerp(lerp(Fy[0], Fy[1], u), lerp(Fy[3], Fy[2], u), .16); ctx.fillStyle = '#f4c430'; ctx.beginPath(); ctx.arc(k[0], k[1], .9, 0, 7); ctx.fill(); }
+  box(.62, 1.75, 1.38, 1.86, 0, 2.5, '#d8cbb3'); box(.68, 1.86, 1.32, 1.95, 0, 1.2, '#d8cbb3');
+  const aw = faceRect(Fy, .3, .7, .41, .48), cs = ['#1f8a4c', '#ffffff', '#d4213d'];
+  for (let i = 0; i < 9; i++) poly(faceRect(aw, i / 9, (i + 1) / 9, 0, 1), cs[Math.floor(i / 3)]);
+  for (let i = 0; i < 9; i++) { const a = lerp(aw[0], aw[1], i / 9), b = lerp(aw[0], aw[1], (i + 1) / 9), m = lerp(a, b, .5); poly([a, b, [m[0], m[1] + 2.2]], cs[Math.floor(i / 3)]); }
+  for (const u of [.3, .7]) { const k = lerp(lerp(Fy[0], Fy[1], u), lerp(Fy[3], Fy[2], u), .26); ctx.fillStyle = '#2b2b2b'; ctx.fillRect(k[0] - 1.3, k[1] - 3.5, 2.6, 4.5); ctx.fillStyle = '#ffd36b'; ctx.fillRect(k[0] - .8, k[1] - 2.8, 1.6, 3); }
+  for (const [u0, u1] of [[.12, .24], [.76, .88]]) { win(Fy, u0, u1, .1, .36); geran(Fy, u0, u1, .1); }
+  wallSign(faceRect(Fy, .12, .88, .555, .665), 'DOLCI HALL', '#fbf3e2', '#1f6e3e', '#9e4a20', .82);
+  // second floor: middle balcony with railing, side arched windows
+  for (const [u0, u1] of [[.13, .25], [.75, .87]]) win(Fy, u0, u1, .72, .9);
+  win(Fy, .44, .56, .72, .92);
+  { const bx0 = .82, bx1 = 1.18, z = 53; box(bx0, wy1, bx1, wy1 + .08, z - 5, z - 3, '#d9c7a5'); for (let i = 0; i <= 8; i++) { const x = bx0 + (bx1 - bx0) * i / 8; line(P(x, wy1 + .08, z - 3), P(x, wy1 + .08, z + 4), C('#2b2b2b'), .6); } line(P(bx0, wy1 + .08, z + 4), P(bx1, wy1 + .08, z + 4), C('#2b2b2b'), .9);
+    for (let i = 0; i < 4; i++) { const k = P(bx0 + .05 + i * .09, wy1 + .09, z + 4.5); ctx.fillStyle = i % 2 ? '#d4213d' : '#3f8f4b'; ctx.beginPath(); ctx.arc(k[0], k[1], 1.5, 0, 7); ctx.fill(); } }
+  // round window with the club crest up in the peak
+  { const pk = P(1, wy1, H + 4); ctx.fillStyle = C(trim); ctx.beginPath(); ctx.arc(pk[0], pk[1], 5.5, 0, 7); ctx.fill(); ['#1f8a4c', '#ffffff', '#d4213d'].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(pk[0], pk[1]); ctx.arc(pk[0], pk[1], 4.3, Math.PI * (.5 + i * 2 / 3), Math.PI * (.5 + (i + 1) * 2 / 3)); ctx.fill(); }); }
+  hxBuntIt(P(wx0, wy1 + .02, H - 1), P(1, wy1 + .02, H + 13), 9); hxBuntIt(P(1, wy1 + .02, H + 13), P(wx1, wy1 + .02, H - 1), 9);
+  // ---- side wall: windows below, a big green banner above
+  for (const c of [0, 1, 2]) { win(Fx, .12 + c * .3, .24 + c * .3, .1, .36); geran(Fx, .12 + c * .3, .24 + c * .3, .1); }
+  const ban = faceRect(Fx, .06, .94, .6, .9); poly(ban, '#1f6e3e', '#ffffff', 1.2);
+  for (const [u0, u1, c] of [[.06, .09, '#ffffff'], [.91, .94, '#d4213d']]) poly(faceRect(Fx, u0, u1, .6, .9), c);
+  wallSign(faceRect(Fx, .12, .88, .64, .86), '♪ CLUB ITALIANO ♪', '#1f6e3e', '#ffffff', null, .7);
+  // chimney
+  box(1.38, .5, 1.52, .64, H, H + 14, '#d9a868'); box(1.35, .47, 1.55, .67, H + 14, H + 16, '#c4622d');
+  // ---- yard: flags, grape pergola, bocce court, lemon trees, menu board
+  hxFlag(.06, 1.8, 66, true); hxFlagIt(.12, 1.96, 66);
+  // pergola with grapevines over a little patio by the side
+  for (const [x, y] of [[1.86, .3], [1.86, .95], [1.96, .3], [1.96, .95]]) box(x - .02, y - .02, x + .02, y + .02, 0, 30, '#8a5a35');
+  box(1.82, .26, 2.0, .99, 30, 31.5, '#8a5a35'); for (let i = 0; i < 7; i++) { const y = .3 + i * .1; const k = P(1.91, y, 32.5); ctx.fillStyle = '#4f9a3f'; ctx.beginPath(); ctx.arc(k[0], k[1], 2.4, 0, 7); ctx.fill(); if (i % 2) { ctx.fillStyle = '#6a2c70'; ctx.beginPath(); ctx.arc(k[0] + 1, k[1] + 2.5, 1, 0, 7); ctx.fill(); } }
+  hxLemon(.36, 1.9); hxLemon(1.64, 1.9);
+  const sb = P(1.86, 1.55, 0); line(sb, [sb[0], sb[1] - 9], C('#6b4422'), 1.2); line([sb[0] + 8, sb[1] - 4], [sb[0] + 8, sb[1] - 13], C('#6b4422'), 1.2);
+  const bq = [[sb[0] - 2, sb[1] - 10], [sb[0] + 10, sb[1] - 14], [sb[0] + 10, sb[1] - 22], [sb[0] - 2, sb[1] - 18]]; poly(bq, '#24362c', '#6b4422', .8);
+  ctx.save(); ctx.translate(sb[0] + 4, sb[1] - 16); ctx.transform(1, -.33, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.font = 'bold 2.3px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('PIZZA', 0, -.6); ctx.fillStyle = '#f4c430'; ctx.fillText('FRIDAY', 0, 2.2); ctx.restore();
+};
+
+function hxPolish(){
+  const H = 58, wx0 = .2, wx1 = 1.8, wy0 = .28, wy1 = 1.72;
+  // stone base all around
+  box(wx0 - .03, wy0 - .03, wx1 + .03, wy1 + .03, 0, 5, '#b9b2a6');
+  ctx.save(); ctx.translate(0, -5);
+  const g = gabled(wx0, wx1, wy0, wy1, H - 5, 22, .12, '#b5452f', '#33404f', false);
+  ctx.restore();
+  const Fy = g.Fy.map(p => [p[0], p[1] - 5]), Fx = g.Fx.map(p => [p[0], p[1] - 5]);
+  // bricks: mortar lines on both walls
+  for (let r = 1; r < 12; r++) { line(lerp(Fy[0], Fy[3], r / 12), lerp(Fy[1], Fy[2], r / 12), C('#933524'), .45); line(lerp(Fx[0], Fx[3], r / 12), lerp(Fx[1], Fx[2], r / 12), C('#7d2c1d'), .45); }
+  // white stone corners (quoins)
+  for (let r = 0; r < 12; r += 2) { poly(faceRect(Fy, 0, .045, r / 12, (r + 1) / 12), C('#efe6d4')); poly(faceRect(Fy, .955, 1, r / 12, (r + 1) / 12), C('#efe6d4')); poly(faceRect(Fx, .955, 1, r / 12, (r + 1) / 12), C('#d9cfbb')); }
+  // the band between the two floors
+  poly(faceRect(Fy, 0, 1, .5, .54), C('#efe6d4')); poly(faceRect(Fx, 0, 1, .5, .54), C('#d9cfbb'));
+  // ---- the front (gable end, facing the road)
+  // double doors with a window over them, steps, and the striped awning
+  poly(faceRect(Fy, .37, .63, 0, .36), C('#efe6d4'));
+  poly(faceRect(Fy, .39, .61, 0, .33), C('#6b4422')); line(lerp(...faceRect(Fy, .5, .5, 0, 0).slice(0, 1), lerp(Fy[0], Fy[1], .5), 0), lerp(lerp(Fy[0], Fy[1], .5), lerp(Fy[3], Fy[2], .5), .33), C('#3d2712'), .8);
+  for (const u of [.42, .52]) poly(faceRect(Fy, u, u + .06, .12, .27), C('#9fd6ef'));
+  poly(faceRect(Fy, .41, .59, .34, .4), C('#9fd6ef'), C('#efe6d4'), .8);
+  for (const u of [.465, .535]) { const k = lerp(lerp(Fy[0], Fy[1], u), lerp(Fy[3], Fy[2], u), .16); ctx.fillStyle = '#f4c430'; ctx.beginPath(); ctx.arc(k[0], k[1], .9, 0, 7); ctx.fill(); }
+  box(.62, 1.75, 1.38, 1.86, 0, 2.5, '#c9c2b6'); box(.68, 1.86, 1.32, 1.95, 0, 1.2, '#c9c2b6');
+  const aw = faceRect(Fy, .33, .67, .4, .47); for (let i = 0; i < 8; i++) poly(faceRect(aw, i / 8, (i + 1) / 8, 0, 1), i % 2 ? '#ffffff' : '#d4213d');
+  for (let i = 0; i < 8; i++) { const a = lerp(aw[0], aw[1], i / 8), b = lerp(aw[0], aw[1], (i + 1) / 8), m = lerp(a, b, .5); poly([a, b, [m[0], m[1] + 2.2]], i % 2 ? '#ffffff' : '#d4213d'); }
+  // lanterns by the door
+  for (const u of [.31, .69]) { const k = lerp(lerp(Fy[0], Fy[1], u), lerp(Fy[3], Fy[2], u), .25); ctx.fillStyle = '#2b2b2b'; ctx.fillRect(k[0] - 1.3, k[1] - 3.5, 2.6, 4.5); ctx.fillStyle = '#ffd36b'; ctx.fillRect(k[0] - .8, k[1] - 2.8, 1.6, 3); }
+  // first-floor windows with flower boxes
+  const win = (F, u0, u1, v0, v1, arch) => { poly(faceRect(F, u0 - .015, u1 + .015, v0 - .02, v1 + .02), C('#efe6d4')); poly(faceRect(F, u0, u1, v0, v1), C('#cfe9f5')); poly(faceRect(F, u0, u1, (v0 + v1) / 2 + .02, v1), C('#bfe2f3'));
+    const um = (u0 + u1) / 2; line(lerp(lerp(F[0], F[1], um), lerp(F[3], F[2], um), v0), lerp(lerp(F[0], F[1], um), lerp(F[3], F[2], um), v1), C('#efe6d4'), .7); line(lerp(lerp(F[0], F[1], u0), lerp(F[3], F[2], u0), (v0 + v1) / 2), lerp(lerp(F[0], F[1], u1), lerp(F[3], F[2], u1), (v0 + v1) / 2), C('#efe6d4'), .7);
+    if (arch) { const t = faceRect(F, u0 - .015, u1 + .015, v1 + .02, v1 + .06); poly(t, C('#efe6d4')); } };
+  const flowers = (F, u0, u1, v) => { const q = faceRect(F, u0 - .01, u1 + .01, v - .035, v); poly(q, C('#6b4422')); for (let i = 0; i < 5; i++) { const k = lerp(lerp(F[0], F[1], u0 + (u1 - u0) * i / 4), lerp(F[3], F[2], u0 + (u1 - u0) * i / 4), v + .01); ctx.fillStyle = ['#e5487f', '#f4b400', '#d4213d', '#ffffff', '#e5487f'][i]; ctx.beginPath(); ctx.arc(k[0], k[1] - .4, 1.2, 0, 7); ctx.fill(); } };
+  for (const [u0, u1] of [[.1, .26], [.74, .9]]) { win(Fy, u0, u1, .1, .38); flowers(Fy, u0, u1, .1); }
+  // the DOLCI HALL sign between the floors
+  wallSign(faceRect(Fy, .12, .88, .56, .68), 'DOLCI HALL', '#fff6dc', '#c8202f', '#7a4a2c', .82);
+  // second-floor windows with arched tops
+  for (const [u0, u1] of [[.12, .27], [.425, .575], [.73, .88]]) win(Fy, u0, u1, .72, .92, true);
+  // the round eagle window up in the peak, and bunting along the roof edge
+  const pk = P(1, wy1, H + 9); hxEagle([[pk[0] - 6, pk[1] - 5], [pk[0] + 6, pk[1] - 5], [pk[0] + 6, pk[1] + 5], [pk[0] - 6, pk[1] + 5]]);
+  hxBunt(P(wx0, wy1 + .02, H - 1), P(1, wy1 + .02, H + 21), 7); hxBunt(P(1, wy1 + .02, H + 21), P(wx1, wy1 + .02, H - 1), 7);
+  // ---- the side wall: windows on both floors and a big POLKA MUSIC banner
+  for (const c of [0, 1, 2]) { win(Fx, .1 + c * .3, .26 + c * .3, .1, .38); flowers(Fx, .1 + c * .3, .26 + c * .3, .1); }
+  const ban = faceRect(Fx, .08, .92, .6, .9); poly(ban, '#d4213d', '#ffffff', 1.2); poly(faceRect(ban, .03, .97, .1, .9), null, '#ffffff', .5);
+  wallSign(faceRect(Fx, .12, .88, .64, .86), '♪ POLKA MUSIC ♪', '#d4213d', '#ffffff', null, .74);
+  // chimney on the roof
+  box(1.38, .5, 1.52, .64, H, H + 20, '#8f3322'); box(1.36, .48, 1.54, .66, H + 20, H + 22, '#6b2b1f');
+  // ---- the yard: flags, a lamp post, a bench, a sign board, flowers
+  hxFlag(.06, 1.8, 66, true); hxFlag(.12, 1.96, 66, false);
+  const sb = P(1.86, 1.55, 0); line(sb, [sb[0], sb[1] - 9], C('#6b4422'), 1.2); line([sb[0] + 8, sb[1] - 4], [sb[0] + 8, sb[1] - 13], C('#6b4422'), 1.2);
+  const bq = [[sb[0] - 2, sb[1] - 10], [sb[0] + 10, sb[1] - 14], [sb[0] + 10, sb[1] - 22], [sb[0] - 2, sb[1] - 18]]; poly(bq, '#24362c', '#6b4422', .8);
+  ctx.save(); ctx.translate(sb[0] + 4, sb[1] - 16); ctx.transform(1, -.33, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.font = 'bold 2.3px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('PIEROGI', 0, -.6); ctx.fillStyle = '#f4c430'; ctx.fillText('FRIDAY', 0, 2.2); ctx.restore();
+  hxBush(.38, 1.9); hxBush(1.62, 1.9); hxBush(1.92, 1.1); hxBush(1.92, .5, '#3f8f4b');
+};
+
+
+const hallStyles = {}, hallWatching = {};   // family → 'italian' | 'polish' | null (never picked); undefined while loading
+const hallMe = () => { try { return firebase.auth().currentUser.uid; } catch (e) { return ''; } };
+const hallFam = () => (hsVisit && hsVisit.info && hsVisit.info.familyUid) || hallMe();
+function hallWatch(fam){
+  if (!fam || hallWatching[fam] || !window.EVStyle || window.__evDemo) return;
+  hallWatching[fam] = 1; EVStyle.watch(fam, st => { hallStyles[fam] = st; });
+}
+function hallStyleNow(){ const fam = hallFam(); hallWatch(fam); return (fam && hallStyles[fam]) || (fam && window.EVStyle && EVStyle.cached(fam)) || 'italian'; }
+function drawHall(now){
+  const st = hallStyleNow(), o = P(BLD.hall.orig[0], BLD.hall.orig[1]);
+  ctx.save(); ctx.translate(o[0], o[1]); if (st === 'polish') hxPolish(); else hxItalian(); ctx.restore();
+}
+/* your own hall, never picked yet: the first tap on it asks which one */
+const hallNeedsPick = () => !hsVisit && !window.__evDemo && !!hallMe() && hallStyles[hallMe()] === null;
+function pickHallStyle(after){
+  const ST = window.EVStyle.STYLES, card = k => `<button type="button" class="hxpick" data-hx="${k}"><img src="${ST[k].pic}" alt=""><b>${ST[k].icon} ${ST[k].name}</b><small>${ST[k].blurb}</small></button>`;
+  hsPop(`<div class="hsbig">🏛️</div><h2>Pick your Dolci Hall</h2><p>How should your hall look? Friends see it when they visit, and you can change it later inside the hall with 🎨 Hall style.</p><div class="hxpicks">${card('italian')}${card('polish')}</div>`,
+    () => $('hsPopBody').querySelectorAll('[data-hx]').forEach(b => b.onclick = () => {
+      const st = b.dataset.hx; hallStyles[hallMe()] = st; hsPopClose(); playSound('home'); burst();
+      EVStyle.set(st).catch(() => toast('That did not save. Check your internet and try again.', 'warn'));
+      toast(`${ST[st].icon} Your Dolci Hall is the ${ST[st].name}!`, 'good');
+      if (after) after();
+    }));
+}
+function goHall(){
+  const fam = hallFam(), kid = liveMyId();
+  if (window.__evDemo || !fam) { toast('🏛️ Sign in to go inside the Dolci Hall and play with friends.', 'good'); return; }
+  try { save(); } catch (e) {}
+  location.href = '/hall.html?host=' + encodeURIComponent(fam) + (kid ? '&kid=' + encodeURIComponent(kid) : '');
+}
+const DRAW = {tower:now => drawTower(now), church:() => drawChurch(), irs:now => drawIRS(now), myhouse:() => drawMyHouse(), bank:() => drawBank(), shop:() => drawShop(), school:now => drawSchool(10, 10, now), hall:now => drawHall(now)};
 
 /* ---------- Cars on whatever roads exist ---------- */
 let cars = [];
@@ -9222,13 +9383,14 @@ function endStroke(){
 /* Tapping the town (build tools closed): show what's there. Moving only happens with Build, then Move. */
 /* A new town starts empty: place each starting building where you want it, one at a time. */
 let firstMe = false;   // the first-time Make your kid step is showing
-const SETUP_ORDER = ['myhouse', 'bank', 'shop', 'church', 'irs', 'school'];   // the park is already in place when a town starts
+const SETUP_ORDER = ['myhouse', 'bank', 'shop', 'church', 'irs', 'school', 'hall'];   // the park is already in place when a town starts
 const inSetup = name => !!(S && S.map && Array.isArray(S.map.setup) && S.map.setup.includes(name));
 const setupName = () => (S && S.map && Array.isArray(S.map.setup) && S.map.setup[0]) || null;
 function showSetup(){
   const n = setupName();
   $('setupBar').hidden = !n || tourI >= 0 || !$('codeDlg').hidden || firstMe;
   if (!n) return;
+  if (S.map.hallNew && n === 'hall') { $('setupText').innerHTML = `<b>🏛️ New! Tap anywhere in the yellow to place your Dolci Hall</b><small>Play Chess, Checkers, Euchre and Texas Hold'em with friends inside</small>`; return; }
   const done = SETUP_ORDER.length - S.map.setup.length;
   $('setupText').innerHTML = `<b>👆 Tap anywhere in the yellow to place your ${n === 'myhouse' ? 'house' : esc(BLD[n].name)}</b><small>${done + 1} of ${SETUP_ORDER.length}</small>`;
 }
@@ -9308,7 +9470,7 @@ function setupTap(x, y){
   S.map.bld[n] = [t[0], t[1]];
   S.map.setup.shift();
   playSound('home'); burst();
-  if (!S.map.setup.length) { delete S.map.setup; S.map.setupDone = 1; makeRain('home'); setTimeout(learnPrompt, 900); }
+  if (!S.map.setup.length) { delete S.map.setup; S.map.setupDone = 1; makeRain('home'); if (S.map.hallNew) { delete S.map.hallNew; setTimeout(() => toast('🎉 Your Dolci Hall is built! Tap it to pick how it looks and go inside.', 'good'), 600); } else setTimeout(learnPrompt, 900); }
   buildOcc(); save(); showSetup(); ui();
   return true;
 }
@@ -9317,7 +9479,8 @@ function placeRestForMe(){   // the buildings not placed yet go on good spots ne
   const rest = S.map.setup.slice(); for (const n of rest) delete S.map.bld[n];
   delete S.map.setup;
   for (const n of rest) { placeBld(S.map, n, S.homes || []); const b = S.map.bld[n]; if (b) for (const [a, c] of footprint({type: 'bld', name: n}, b[0], b[1])) delete S.map.trees[K(a, c)]; }
-  S.map.setupDone = 1; buildOcc(); save(); showSetup(); ui(); playSound('home'); makeRain('home'); setTimeout(learnPrompt, 600);
+  S.map.setupDone = 1; buildOcc(); save(); showSetup(); ui(); playSound('home'); makeRain('home');
+  if (S.map.hallNew) { delete S.map.hallNew; save(); toast('🎉 Your Dolci Hall is built! Tap it to pick how it looks and go inside.', 'good'); } else setTimeout(learnPrompt, 600);
 }
 $('setupSkip').onclick = placeRestForMe;
 
@@ -10346,7 +10509,8 @@ function drawSpark(){
 }
 function renderInfo(){
   const el = $('infoCard');
-  const popName = selected && selected.type === 'bld' && BLD_POP[selected.name] && !buildOpen && !hsVisit ? selected.name : null;
+  const popName = selected && selected.type === 'bld' && BLD_POP[selected.name] && !buildOpen && (!hsVisit || selected.name === 'hall') ? selected.name : null;
+  if (popName === 'hall' && hallNeedsPick()) { selected = null; showBldPop(null); el.hidden = true; pickHallStyle(() => { selected = {type: 'bld', name: 'hall'}; renderInfo(); }); return; }
   showBldPop(popName);
   if (popName) { el.hidden = true; return; }
   if (!selected || KIDS) { el.hidden = true; return; }
@@ -10451,6 +10615,7 @@ const BLD_POP = {
   school: {e: '🏫', t: 'Your school! Soon your study quizzes from EarnVille Study will show up in here.', b: '📚 Coming soon', go: () => toast('🏫 The school opens soon. Your study quizzes will show up here!', 'good')},
   bank: {e: '🏦', t: 'Your money is kept safe here. Move money between accounts. Savings earns interest every Sunday!'},
   church: {e: '⛪', t: () => `Your church giving goes here. Church Account has ${fmt(BUY_KINDS.church.left() || 0, true)} to build things that help people.`, b: '⛪ Build for your church', go: () => openBuy('church')},
+  hall: {e: '🎲', t: () => `Play Chess, Checkers, Euchre and Texas Hold'em with your friends. ${hsVisit ? 'This is your friend\'s hall.' : (window.EVStyle ? EVStyle.STYLES[hallStyleNow()].blurb + '!' : '')}`, go: () => goHall()},
   irs: {e: '🏛️', t: () => `Your taxes go here. They pay for roads, parks and schools. Tax Account has ${fmt(BUY_KINDS.tax.left() || 0, true)} to build town things.`, b: '🏛️ Invest in your town', go: () => openBuy('tax')}};
 let bldPopName = null, bldPopRaf = 0;
 function showBldPop(name){
@@ -18655,7 +18820,7 @@ function firstMeDone(){
   save();
   if (setupName()) { showSetup(); return; }
   if (ask) {   // the town is already built: start playing, or move the starting buildings yourself
-    hsPop(`<div class="hsbig">🏙️</div><h2>Your town is built!</h2><p>Your house, the bank, the shops, the church, City Hall and the school are all ready. Start playing, or put them where you want first.</p><div class="hsbtns ssch"><button type="button" class="hsgo" data-ss="play">🏙️ Start playing!</button><button type="button" class="hsalt" data-ss="arrange">🏗️ Arrange my buildings</button></div><p class="sssmall">You can move buildings any time with Build, then Move.</p>`,
+    hsPop(`<div class="hsbig">🏙️</div><h2>Your town is built!</h2><p>Your house, the bank, the shops, the church, City Hall, the school and the Dolci Hall are all ready. Start playing, or put them where you want first.</p><div class="hsbtns ssch"><button type="button" class="hsgo" data-ss="play">🏙️ Start playing!</button><button type="button" class="hsalt" data-ss="arrange">🏗️ Arrange my buildings</button></div><p class="sssmall">You can move buildings any time with Build, then Move.</p>`,
       () => { $('hsPopBody').querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { hsPopClose();
         if (b.dataset.ss === 'arrange') { S.map.setup = SETUP_ORDER.slice(); buildOcc(); save(); ui(); showSetup(); }
         else { S.map.setupDone = 1; save(); playSound('home'); makeRain('home'); setTimeout(learnPrompt, 600); } }); });
@@ -21060,7 +21225,9 @@ function prepareStore(){
       if (!s.map || !s.map.land || !Object.keys(s.map.land).length) s.map = genMap(s.seed || 1, s.homes || []);
       for (const k of ['road', 'trees', 'play', 'lake', 'bld']) if (!s.map[k]) s.map[k] = {};
       for (const k of Object.keys(s.map.road)) if (s.map.road[k] === 5) s.map.road[k] = 1;   // rainbow roads became streets
-      for (const name of Object.keys(BLD)) if (!Array.isArray(s.map.bld[name]) && !(Array.isArray(s.map.setup) && s.map.setup.includes(name))) { placeBld(s.map, name, s.homes || []); if (name === 'school') s.schoolNew = 1; }
+      for (const name of Object.keys(BLD)) if (!Array.isArray(s.map.bld[name]) && !(Array.isArray(s.map.setup) && s.map.setup.includes(name))) {
+        if (name === 'hall' && !window.__evDemo) { s.map.setup = [...(Array.isArray(s.map.setup) ? s.map.setup : []), 'hall']; if (s.map.setup.length === 1) s.map.hallNew = 1; continue; }   // towns from before the hall: the kid places it the next time they play
+        placeBld(s.map, name, s.homes || []); if (name === 'school') s.schoolNew = 1; }
       for (const k of ['past', 'future', 'homes', 'wishes']) if (!Array.isArray(s[k])) s[k] = [];
       if (!Array.isArray(s.goalDefs)) s.goalDefs = defaultGoals();
       // towns that still have the old, big starting goals (none reached yet) get the easier goal ladder
