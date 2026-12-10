@@ -917,6 +917,18 @@ body.evvisit .hstab{display:none}
 .sdhome{background:#1f9a5a;color:#fff;box-shadow:inset 0 -4px 0 #137a44}.sdmore{background:#eef2f6;color:#1f3550}
 .poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
+.kidsheet{width:min(520px,100%)}.kidsheet .kpar{background:#eef6ff;border:2px solid #cfe3f2;border-radius:14px;padding:10px 12px;font-size:14px;color:#2a4560;margin:0}
+.kidrow{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;background:#fff;border:2px solid #e3e8ee;border-radius:14px;padding:8px}
+.kidrow input,.kidrow select{font:700 15px Nunito,system-ui,sans-serif;border:2px solid #d5dde6;border-radius:10px;padding:8px;min-width:0;background:#fff;color:#17283a}
+.kidrow .kx{border:0;background:#fde8e8;color:#a32020;border-radius:10px;width:36px;height:36px;font-weight:900;cursor:pointer}
+.kidage{grid-column:1/-1;font-size:12.5px;font-weight:700;color:#5a6670;padding-left:4px}.kidage b{color:#1f7a45}.kidage b.y{color:#8a6500}
+.kidadd{border:2px dashed #9fc3e3;background:#f5faff;color:#2f6fd0;border-radius:14px;padding:10px;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer}
+.kidtown{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:#fff;border:2px solid #e3e8ee;border-radius:14px;padding:8px 10px;font-weight:800;color:#17283a}
+.kidtown select{font:700 14px Nunito,system-ui,sans-serif;border:2px solid #d5dde6;border-radius:10px;padding:7px}
+.kidbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.kidbtns button{border:0;border-radius:12px;padding:11px 18px;font:800 16px Nunito,system-ui,sans-serif;cursor:pointer}.kidbtns .go{background:#1f9a5a;color:#fff}.kidbtns .sec{background:#eef3f8;color:#1f3550}
+.kiderr{color:#d9381e;font-weight:700;font-size:13px;margin:0;min-height:16px}
+#townList li.kidh{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#eef6ff;border:0;margin-top:8px;padding:8px 10px;border-radius:12px;font-weight:800;color:#1f3550}#townList li.kidh small{display:block;font-weight:700;color:#5a6670;font-size:12px}
+#townList li.kidh button{border:0;border-radius:10px;padding:7px 10px;background:#1f9a5a;color:#fff;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 #townDlg .tsec-arch{background:#f7f5ef;border-color:#e2dccb}#townDlg .tsec-arch summary{cursor:pointer;font-weight:800;font-size:16px;color:#5a4a20;list-style:none}#townDlg .tsec-arch summary::before{content:'▸ ';}#townDlg .tsec-arch[open] summary::before{content:'▾ '}#townDlg.first .tsec-arch{display:none}
 .tarch{font-size:13px!important;padding:8px 10px!important}
 .archq{display:block;margin:12px 0 6px;font-weight:800;font-size:16px;color:#1f3550}.archq b{font-size:22px;color:#6a3fb0}
@@ -2444,6 +2456,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <div id="newTownDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="ntTitle">
   <form class="sheet ntsheet" id="newTownForm">
     <div class="sheet-head"><h2 id="ntTitle">✨ Start a new town</h2><button id="ntClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
+    <label class="ntl" for="newKid" id="newKidL" hidden>Whose town is it?</label>
+    <select id="newKid" class="txt" hidden></select>
     <label class="ntl" for="newTownName">1 · Name your town</label>
     <input id="newTownName" class="txt" maxlength="24" placeholder="Town name, like Maya's Town" aria-label="Town name" autocomplete="off" enterkeyhint="next">
     <button class="solid ntgo" type="submit">Next ▸</button>
@@ -2453,6 +2467,10 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     <ol class="ntnext"><li>Make your person: boy or girl, hair, clothes and a hat</li><li>Place your buildings on the map</li><li>Start earning with Go to Work</li></ol>
     <p class="note" style="margin:0">Your town starts today and follows the real calendar. Your other towns stay just as they are.</p>
   </form>
+</div>
+
+<div id="kidsDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="kidsTitle">
+  <div class="sheet kidsheet"><div class="sheet-head"><h2 id="kidsTitle">👪 Who's playing?</h2><button id="kidsClose" class="x evdonebtn" type="button" aria-label="Close" hidden>Done ✓</button></div><div id="kidsBody"></div></div>
 </div>
 
 <div id="townDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
@@ -2472,6 +2490,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     <div class="tsec tsec-new">
       <h3>✨ Create a Town</h3>
       <button id="newTownOpen" class="solid" type="button">✨ Create a new town</button>
+      <button id="kidsEdit" class="ghost" type="button" style="margin-top:8px">👪 Kids &amp; ages</button>
     </div>
     <section class="tsec tsec-app" id="townApp" hidden>
       <h3>📲 Play as an app</h3>
@@ -12160,6 +12179,89 @@ async function initBackup(){
   window.addEventListener('pagehide', flushPushes);
 }
 
+/* ---------- 👪 Kids: the parent adds each child (name, birth month and year). Each child has their own towns.
+   The age decides chat later: under 13 uses ready-made messages only. Saved in the account (prefs/kids) and on each town (s.kid). */
+let kidsList = null, kidsLoaded = false;
+const kidsRef = () => { try { return cloudDb && cloudUid ? cloudDb.doc('data/users/' + cloudUid + '/prefs/kids') : null; } catch (e) { return null; } };
+async function kidsLoad(){
+  if (kidsLoaded) return kidsList;
+  try { const r = kidsRef(); if (r) { const g = await r.get(); if (g.exists && Array.isArray(g.data().list)) kidsList = g.data().list; } } catch (e) {}
+  if (!kidsList) try { const l = JSON.parse(localStorage.getItem('ev-kids') || 'null'); if (Array.isArray(l)) kidsList = l; } catch (e) {}
+  kidsLoaded = true; return kidsList;
+}
+function kidsSave(){
+  try { localStorage.setItem('ev-kids', JSON.stringify(kidsList || [])); } catch (e) {}
+  try { const r = kidsRef(); if (r) r.set({list: kidsList || [], at: Date.now()}).catch(() => {}); } catch (e) {}
+}
+const kidAge = k => { if (!k || !k.born) return null; const [y, m] = String(k.born).split('-').map(Number); const d = new Date(); let a = d.getFullYear() - y; if (d.getMonth() + 1 < (m || 1)) a--; return a; };
+const kidTeen = k => (kidAge(k) || 0) >= 13;
+const kidChatTxt = k => kidTeen(k) ? '<b class="y">typed chat with friends (parent can turn off)</b>' : '<b>ready-made messages only</b>';
+const kidById = id => (kidsList || []).find(k => k.id === id) || null;
+const MONTHS_L = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+let kidsDraft = [], kidsThen = null;
+function kidsSetup(then, edit){
+  kidsThen = then || null;
+  kidsDraft = (kidsList && kidsList.length ? kidsList : [{id: 'k' + Date.now().toString(36), name: '', born: ''}]).map(k => ({...k}));
+  $('kidsClose').hidden = !edit; kidsStep1();
+  $('kidsDlg').hidden = false;
+}
+function kidsStep1(err){
+  const yNow = new Date().getFullYear(), years = []; for (let y = yNow - 3; y >= yNow - 18; y--) years.push(y);
+  const row = (k, i) => { const [y, m] = String(k.born || '').split('-');
+    return `<div class="kidrow" data-k="${i}"><input data-f="name" maxlength="20" placeholder="Child's first name" value="${esc(k.name || '')}" autocomplete="off">
+      <select data-f="m" aria-label="Birth month"><option value="">Month</option>${MONTHS_L.map((n, j) => `<option value="${j + 1}"${+m === j + 1 ? ' selected' : ''}>${n.slice(0, 3)}</option>`).join('')}</select>
+      <select data-f="y" aria-label="Birth year"><option value="">Year</option>${years.map(v => `<option${+y === v ? ' selected' : ''}>${v}</option>`).join('')}</select>
+      <button type="button" class="kx" data-x="${i}" aria-label="Remove"${kidsDraft.length < 2 ? ' hidden' : ''}>✕</button>
+      <span class="kidage">${k.born ? `Age ${kidAge(k)} · ${kidChatTxt(k)}` : 'Pick the birth month and year'}</span></div>`; };
+  $('kidsTitle').textContent = "👪 Who's playing?";
+  $('kidsBody').innerHTML = `<p class="kpar">👋 <b>For parents:</b> add each child who will play. Each child gets their own towns.<br>We use the birth month and year to keep chat safe: <b>kids under 13 can only send ready-made messages</b>. Nothing else is shared.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${kidsDraft.map(row).join('')}</div>
+    <button type="button" class="kidadd" id="kidAdd" style="margin-top:8px;width:100%">➕ Add another child</button>
+    <p class="kiderr" id="kidErr">${err || ''}</p>
+    <div class="kidbtns">${$('kidsClose').hidden ? '' : '<button type="button" class="sec" id="kidCancel">Cancel</button>'}<button type="button" class="go" id="kidNext">Next ▸</button></div>`;
+  const B = $('kidsBody');
+  const pull = () => B.querySelectorAll('.kidrow').forEach(r => { const k = kidsDraft[+r.dataset.k], m = r.querySelector('[data-f=m]').value, y = r.querySelector('[data-f=y]').value;
+    k.name = r.querySelector('[data-f=name]').value.trim().slice(0, 20); k.born = m && y ? `${y}-${String(m).padStart(2, '0')}` : ''; });
+  B.querySelectorAll('select').forEach(x => x.onchange = () => { pull(); const r = x.closest('.kidrow'), k = kidsDraft[+r.dataset.k]; r.querySelector('.kidage').innerHTML = k.born ? `Age ${kidAge(k)} · ${kidChatTxt(k)}` : 'Pick the birth month and year'; });
+  $('kidAdd').onclick = () => { pull(); kidsDraft.push({id: 'k' + Date.now().toString(36) + kidsDraft.length, name: '', born: ''}); kidsStep1(); setTimeout(() => { const ins = B.querySelectorAll('[data-f=name]'); ins[ins.length - 1].focus(); }, 30); };
+  B.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { pull(); kidsDraft.splice(+b.dataset.x, 1); kidsStep1(); });
+  if ($('kidCancel')) $('kidCancel').onclick = () => { $('kidsDlg').hidden = true; };
+  $('kidNext').onclick = () => { pull();
+    const bad = kidsDraft.find(k => !k.name || !k.born);
+    if (bad) { kidsStep1(!bad.name ? '✏️ Type a name for each child.' : '📅 Pick a birth month and year for each child.'); return; }
+    const towns = Object.entries(store.list).filter(([, t]) => !t.archived);
+    if (towns.length && (kidsDraft.length > 1 || towns.some(([, t]) => !t.kid || !kidsDraft.some(k => k.id === t.kid.id)))) { kidsStep2(towns); return; }
+    kidsFinish({}); };
+}
+function kidsStep2(towns){   // whose town is each one?
+  $('kidsTitle').textContent = '🏘️ Whose towns are these?';
+  const guess = t => { if (t.kid && kidsDraft.some(k => k.id === t.kid.id)) return t.kid.id; const k = kidsDraft.find(k => new RegExp('\\b' + k.name.replace(/[^a-z0-9]/gi, '') + '\\b', 'i').test(t.name || '')); return k ? k.id : kidsDraft.length === 1 ? kidsDraft[0].id : ''; };
+  $('kidsBody').innerHTML = `<p class="kpar">Pick which child plays in each town. A town for grown-ups or the whole family can be <b>Grown-up / family</b>.</p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${towns.map(([id, t]) => `<label class="kidtown">🏡 ${esc(t.name || 'Town')}<select data-t="${esc(id)}">${kidsDraft.map(k => `<option value="${k.id}"${guess(t) === k.id ? ' selected' : ''}>${esc(k.name)}</option>`).join('')}<option value="adult"${guess(t) ? '' : ' selected'}>Grown-up / family</option></select></label>`).join('')}</div>
+    <div class="kidbtns" style="margin-top:12px"><button type="button" class="sec" id="kidBack">◂ Back</button><button type="button" class="go" id="kidDone">✅ Save</button></div>`;
+  $('kidBack').onclick = () => kidsStep1();
+  $('kidDone').onclick = () => { const pick = {}; $('kidsBody').querySelectorAll('[data-t]').forEach(x => pick[x.dataset.t] = x.value); kidsFinish(pick); };
+}
+function kidsFinish(pick){
+  kidsList = kidsDraft.map(k => ({id: k.id, name: k.name, born: k.born})); kidsSave();
+  for (const [id, t] of Object.entries(store.list)) {
+    const kid = pick[id] === 'adult' ? null : pick[id] ? kidById(pick[id]) : t.kid ? kidById(t.kid.id) : kidsList.length === 1 ? kidsList[0] : null;
+    const was = JSON.stringify(t.kid || null); t.kid = kid ? {...kid} : null; if (pick[id] === 'adult') t.kid = {id: 'adult', name: 'Grown-up', born: ''};
+    if (JSON.stringify(t.kid || null) !== was) { t.savedAt = Date.now(); try { queuePush(t.uid); } catch (e) {} }
+  }
+  save(); $('kidsDlg').hidden = true; evStat('Kids · set up');
+  toast(`👪 Saved! ${kidsList.map(k => `${k.name} (${kidAge(k)})`).join(', ')}`, 'good');
+  const then = kidsThen; kidsThen = null; if (then) then();
+}
+$('kidsClose').onclick = () => { $('kidsDlg').hidden = true; };
+$('kidsEdit').onclick = async () => { await kidsLoad(); closeDlg(); kidsSetup(() => openDlg(), true); };
+async function kidsGate(then){   // first time after signing in: the parent adds the kids, then the game goes on
+  if (typeof KIDS !== 'undefined' && KIDS) { then(); return; }
+  if (DEMO) { then(); return; }
+  await kidsLoad();
+  if (kidsList && kidsList.length) { then(); return; }
+  kidsSetup(then);
+}
 /* ---------- Towns dialog ---------- */
 function openDlg(){
   if (KIDS) return;
@@ -12168,15 +12270,19 @@ function openDlg(){
   $('personSel').value = S.person || 'boy';
   const t = today();
   $('startDate').value = todayISO();
-  const entries = Object.entries(store.list).filter(([, s]) => !s.archived);
-  $('townList').innerHTML = entries.map(([id, s]) =>
-    `<li class="${id === store.cur ? 'cur' : ''}"><div><div class="tn">${esc(s.name)}</div><div class="ts">${weekRange(s, s.week)} · ${s.homes.length} ${s.homes.length === 1 ? 'home' : 'homes'}</div></div><div class="tact">${id === store.cur && !$('townDlg').classList.contains('pick') ? '<span class="pill">Playing</span>' : `<button class="solid" type="button" data-id="${id}">▶ Play</button>`}<button class="ghost tarch" type="button" data-del="${id}">📦 Archive</button></div></li>`).join('');
+  let entries = Object.entries(store.list).filter(([, s]) => !s.archived);
+  const groups = kidsList && kidsList.length ? [...kidsList.map(k => ({k, list: entries.filter(([, s]) => s.kid && s.kid.id === k.id)})), {k: null, list: entries.filter(([, s]) => !s.kid || !kidById(s.kid.id))}] : null;
+  if (groups) entries = groups.flatMap(g => g.list);
+  const kidHead = g => g.k ? `<li class="kidh"><span>${esc(g.k.name)}'s towns<small>Age ${kidAge(g.k)} · ${kidTeen(g.k) ? 'typed chat with friends' : 'ready-made messages only'}</small></span><button type="button" data-newfor="${g.k.id}">✨ New town</button></li>` : g.list.length ? `<li class="kidh"><span>Grown-up / family towns</span></li>` : '';
+  $('townList').innerHTML = (groups ? groups : [{k: null, list: entries, plain: 1}]).map(g => (g.plain ? '' : kidHead(g)) + g.list.map(([id, s]) =>
+    `<li class="${id === store.cur ? 'cur' : ''}"><div><div class="tn">${esc(s.name)}</div><div class="ts">${weekRange(s, s.week)} · ${s.homes.length} ${s.homes.length === 1 ? 'home' : 'homes'}</div></div><div class="tact">${id === store.cur && !$('townDlg').classList.contains('pick') ? '<span class="pill">Playing</span>' : `<button class="solid" type="button" data-id="${id}">▶ Play</button>`}<button class="ghost tarch" type="button" data-del="${id}">📦 Archive</button></div></li>`).join('')).join('');
   { const arch = Object.entries(store.list).filter(([, s]) => s.archived);
     $('townArch').hidden = !arch.length; $('archCount').textContent = arch.length;
     $('archList').innerHTML = arch.map(([id, s]) => `<li><div><div class="tn">${esc(s.name)}</div><div class="ts">Archived ${new Date(s.archived).toLocaleDateString()} · ${(s.homes || []).length} homes</div></div><div class="tact"><button class="solid" type="button" data-un="${id}">↩️ Bring back</button></div></li>`).join('');
     $('archList').querySelectorAll('[data-un]').forEach(b => b.onclick = () => unarchiveTown(b.dataset.un)); }
   $('townList').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { switchTown(b.dataset.id); closeDlg(); });
   $('townList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => askDelete(b.dataset.del));
+  $('townList').querySelectorAll('[data-newfor]').forEach(b => b.onclick = () => { newTownFor = b.dataset.newfor; $('newTownOpen').click(); });
   findLostTowns();
   const tr = (store.trash || []).filter(x => x.t && !keyOfUid(x.t.uid));
   $('townTrash').hidden = !tr.length;
@@ -12297,16 +12403,18 @@ document.addEventListener('visibilitychange', () => {
   } catch (e) {}
 });
 window.__evLock = {state: () => ({...openLock, unsub: !!openLock.unsub}), dev: olDev};   // test hook
-function openTownPick(n = 0){
+function openTownPick(n = 0, gated){
   if (window.__evUpdReload || hsVisit) return;   // coming back from an update, or visiting a friend: stay where you were
   if (typeof syncOn !== 'undefined' && syncOn && !syncReady && n < 25) { setTimeout(() => openTownPick(n + 1), 200); return; }   // wait for the account's towns
+  if (!gated) { kidsGate(() => openTownPick(n, true)); return; }   // the first time: the parent adds the kids
   $('townDlg').classList.add('pick'); openDlg(); $('dlgTitle').textContent = '🏡 Pick a town to play';
 }
 $('townAppBtn').onclick = () => { if (window.evShowA2hs) window.evShowA2hs(); };   // the first time, you have to name your town
 function townWho(){ let em = ''; try { em = firebase.auth().currentUser.email || ''; } catch (e) {} $('townWho').innerHTML = em ? `Logged in with <b>${esc(em)}</b><br><button type="button" class="townout" id="townOut">🚪 Sign out</button>` : '';
   if ($('townOut')) $('townOut').onclick = () => { const b = $('townOut'); b.disabled = true; b.textContent = 'Signing out…'; if (window.evSignOut) window.evSignOut(); }; }
 /* 🏡 the very first time: the My Town screen, name your town, then it opens */
-function openFirstTown(){
+function openFirstTown(gated){
+  if (!gated) { kidsGate(() => openFirstTown(true)); return; }
   openDlg(); $('townDlg').classList.add('first'); $('firstName').value = ''; $('firstErr').textContent = '';
   $('townDlg').hidden = false; setTimeout(() => $('firstName').focus(), 60);
 }
@@ -12314,7 +12422,7 @@ $('firstForm').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('firstName').value.trim();
   if (!name) { $('firstErr').textContent = '✏️ Type a name for your town first.'; $('firstName').focus(); return; }
-  S.name = name.slice(0, 24); store.named = true; save(); ui();
+  S.name = name.slice(0, 24); store.named = true; if (kidsList && kidsList.length && !S.kid) S.kid = {...kidsList[0]}; save(); ui();
   $('townDlg').classList.remove('first'); closeDlg();
   toast(`🏡 Welcome to ${S.name}!`, 'good'); playSound('stars');
   setTimeout(firstRun, 500);
@@ -12429,8 +12537,14 @@ function openLearn(kind){
 document.addEventListener('click', e => { const b = e.target.closest('[data-learn]'); if (b) openLearn(b.dataset.learn); });
 $('lnClose').onclick = () => { $('learnDlg').hidden = true; };
 $('learnDlg').addEventListener('click', e => { if (e.target === $('learnDlg')) $('learnDlg').hidden = true; });
+let newTownFor = null;
 $('newTownOpen').onclick = () => {
   closeDlg(); $('newTownName').value = ''; setNewPerson('boy');
+  { const has = kidsList && kidsList.length, sel = $('newKid'); sel.hidden = $('newKidL').hidden = !has;
+    if (has) { const cur = newTownFor || (S && S.kid && S.kid.id) || kidsList[0].id;
+      sel.innerHTML = kidsList.map(k => `<option value="${k.id}"${k.id === cur ? ' selected' : ''}>${esc(k.name)} (age ${kidAge(k)})</option>`).join('') + `<option value="adult"${cur === 'adult' ? ' selected' : ''}>Grown-up / family</option>`;
+      const k = kidById(sel.value); $('newTownName').placeholder = k ? `Town name, like ${k.name}'s Town` : 'Town name'; }
+    newTownFor = null; }
   $('newTownDlg').hidden = false; setTimeout(() => $('newTownName').focus(), 50);
 };
 function setNewPerson(v){ $('newPerson').value = v; document.querySelectorAll('[data-np]').forEach(b => b.setAttribute('aria-pressed', b.dataset.np === v ? 'true' : 'false')); }
@@ -12444,6 +12558,7 @@ $('newTownForm').addEventListener('submit', e => {
   const picked = todayISO();   // every new town starts today
   const id = 't' + Date.now().toString(36);
   store.list[id] = newState(name, null, null, null, $('newPerson').value, picked);
+  { const kv = $('newKid').hidden ? '' : $('newKid').value, k = kidById(kv); if (k) store.list[id].kid = {...k}; else if (kv === 'adult') store.list[id].kid = {id: 'adult', name: 'Grown-up', born: ''}; }
   store.list[id].map.askSetup = 1;   // a new town comes already built; after making your person you can choose to arrange the buildings yourself
   const sd = parseISO(picked);
   $('newTownName').value = '';
