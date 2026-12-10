@@ -672,7 +672,7 @@ $('playBtn').onclick = () => {
   });
 };
 function startNew(kind){
-  const gm = GAMES[kind], free = H.TABLES.filter(t => !tableGames[t.id] && (gm.max <= t.seats.length || kind === 'holdem'));
+  const gm = GAMES[kind], free = H.TABLES.filter(t => !tableGames[t.id] && (gm.max <= t.seats.length || kind === 'holdem' || gm.flex));
   if (!free.length) { toast('Every table is busy. Watch a game until one opens up!', 'warn'); return; }
   free.sort((a, b) => ((a.kind === gm.prefer ? 0 : 1) - (b.kind === gm.prefer ? 0 : 1)) || Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
   const t = free[0], gid = me.pid.slice(0, 10) + '-' + Date.now().toString(36);
@@ -837,7 +837,7 @@ function renderGame(){
 }
 /* Size the game to the window ONCE: each game has room set aside for its tallest moment (measured: the bidding buttons, a full poker table,
    the chess trays and tips…), so the game never grows or shrinks while you play. It only changes when you resize the window. */
-const GAME_H = {chess: 845, checkers: 700, tictac: 500, euchre: 660, holdem: 790};
+const GAME_H = {chess: 845, checkers: 700, tictac: 500, euchre: 660, holdem: 790, four: 620, eights: 640, fish: 660, war: 560, match: 700, trivia: 600, bingo: 760, bocce: 720};
 function fitGame(){
   const body = $('gameBody'), inner = $('gfit'); if (!inner || $('game').hidden || !me.game) return;
   const T = tableGames[me.game.t], kind = T ? T.kind : '';

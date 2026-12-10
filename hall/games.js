@@ -738,7 +738,7 @@ window.openSeat = st => {
   const gm = G[st.kind];
   if (st.phase === 'over') return -1;
   if (st.kind === 'holdem' && st.phase !== 'wait' && !hOpts(st).late) return -1;   // the table chose: nobody joins after it starts
-  for (let i = 0; i < st.seats.length; i++) if (!st.seats[i]) { if (gm.max === 2 && st.phase !== 'wait') return -1; return i; }
+  for (let i = 0; i < st.seats.length; i++) if (!st.seats[i]) { if ((gm.max === 2 || gm.noLate) && st.phase !== 'wait') return -1; return i; }
   if (gm.bots) for (let i = 0; i < st.seats.length; i++) if (st.seats[i] && st.seats[i].bot) return i;   // a person can take a computer player's seat
   return -1;
 };
@@ -760,6 +760,7 @@ window.startGame = (st, withBots) => {
 window.leaveGame = (s, seat) => {
   const nm = s.seats[seat] ? s.seats[seat].name : 'Someone';
   if (s.phase === 'wait' || s.phase === 'over') s.seats[seat] = null;
+  else if (G[s.kind] && G[s.kind].leave) G[s.kind].leave(s, seat, nm);   // the newer games (hall/games2.js) say what happens themselves
   else if (s.kind === 'euchre') s.seats[seat] = {bot: true, name: 'Bot for ' + nm};
   else if (s.kind === 'holdem') { if (s.cards[seat] && !s.folded[seat]) { if (s.turn === seat && ['pre', 'flop', 'turn', 'river'].includes(s.phase)) hAct(s, seat, 'fold'); else s.folded[seat] = true; } s.seats[seat] = Object.assign({}, s.seats[seat], {leaving: true});
     if (['pre', 'flop', 'turn', 'river'].includes(s.phase) && hDone(s)) hAdvance(s); }
