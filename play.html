@@ -21284,6 +21284,10 @@ function start(data){
   initBackup();
   evBootExtras();
 }
+/* TEST ONLY: play.html?resethall takes the Dolci Hall out of your towns once, so you see the "place your Dolci Hall" step like an existing player.
+   The link cleans itself up right away, so reloading doesn't take the hall away again. */
+const RESET_HALL = (() => { if (!/[?&]resethall\b/.test(location.search)) return false; try { const u = new URL(location.href); u.searchParams.delete('resethall'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {} return true; })();
+const hallResetDone = new Set();
 /* Bring every saved town up to date (used when the game opens and after restoring a backup) */
 function prepareStore(){
   let repaired = false;
@@ -21294,6 +21298,11 @@ function prepareStore(){
       if (!s.map || !s.map.land || !Object.keys(s.map.land).length) s.map = genMap(s.seed || 1, s.homes || []);
       for (const k of ['road', 'trees', 'play', 'lake', 'bld']) if (!s.map[k]) s.map[k] = {};
       for (const k of Object.keys(s.map.road)) if (s.map.road[k] === 5) s.map.road[k] = 1;   // rainbow roads became streets
+      if (RESET_HALL && !window.__evDemo && !hallResetDone.has(s.uid)) {   // TEST ONLY (see RESET_HALL)
+        hallResetDone.add(s.uid); delete s.map.bld.hall; delete s.map.hallNew;
+        if (Array.isArray(s.map.setup)) { s.map.setup = s.map.setup.filter(n => n !== 'hall'); if (!s.map.setup.length) delete s.map.setup; }
+        s.savedAt = Date.now(); try { queuePush(s.uid); } catch (e) {}
+      }
       for (const name of Object.keys(BLD)) if (!Array.isArray(s.map.bld[name]) && !(Array.isArray(s.map.setup) && s.map.setup.includes(name))) {
         if (name === 'hall' && !window.__evDemo) { s.map.setup = [...(Array.isArray(s.map.setup) ? s.map.setup : []), 'hall']; if (s.map.setup.length === 1) s.map.hallNew = 1; continue; }   // towns from before the hall: the kid places it the next time they play
         placeBld(s.map, name, s.homes || [], s.biz); if (name === 'school') s.schoolNew = 1; }
