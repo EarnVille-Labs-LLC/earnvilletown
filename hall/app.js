@@ -654,13 +654,17 @@ function pop(html, wire){ $('popBody').innerHTML = html; $('pop').hidden = false
 function closePop(){ $('pop').hidden = true; }
 $('pop').addEventListener('click', e => { if (e.target === $('pop')) closePop(); });
 
+/* the big game cards with pictures: the same ones as EarnVille Town's Games screen. Used by Play a game and by tapping an empty table */
+function gameCards(){
+  return `<div class="lwgames">${GAME_KINDS.map(k => { const g = GAMES[k], art = (window.EVGames || []).find(x => x.k === k) || {};
+    return `<button type="button" data-g="${k}" style="--gc:${art.c || '#2f8f5a'}"><span class="lwart">${art.art || `<span style="font-size:40px;line-height:1.4">${g.icon}</span>`}</span><b>${g.name}</b><small>${g.min === g.max ? g.min + ' players' : g.min + '–' + g.max + ' players'} · or the computer</small></button>`; }).join('')}</div>`;
+}
 /* ---------- play a game: pick a game, then invite everyone ---------- */
 $('playBtn').onclick = () => {
   if (me.game && me.game.s >= 0) { const T = tableGames[me.game.t]; if (T && T.st.phase !== 'over') { openGame(); toast('Finish or leave your game first.'); return; } }
   const free = H.TABLES.filter(t => !tableGames[t.id]);
   pop(`<h2>🎲 Play a game</h2><p>Pick a game. Everyone in the hall gets an invite to come play or watch.</p>
-    <div class="lwgames">${GAME_KINDS.map(k => { const g = GAMES[k], art = (window.EVGames || []).find(x => x.k === k) || {};   // the same game cards as EarnVille Town's Games screen
-      return `<button type="button" data-g="${k}" style="--gc:${art.c || '#2f8f5a'}"><span class="lwart">${art.art || `<span style="font-size:40px;line-height:1.4">${g.icon}</span>`}</span><b>${g.name}</b><small>${g.min === g.max ? g.min + ' players' : g.min + '–' + g.max + ' players'} · or the computer</small></button>`; }).join('')}</div>
+    ${gameCards()}
     ${free.length ? '' : '<p class="warn">Every table is busy right now. Watch a game until one opens up!</p>'}
     <div class="btns"><button type="button" data-x>Close</button></div>`, b => {
     b.querySelector('[data-x]').onclick = closePop;
@@ -704,7 +708,7 @@ function renderTableCard(tid){
   const t = H.TABLES.find(x => x.id === tid), T = tableGames[tid];
   if (!T) {
     $('tblBody').innerHTML = `<h2>Empty table</h2><p>Nobody is playing here. Start a game and everyone in the hall gets an invite!</p>
-      <div class="gpick small">${GAME_KINDS.map(k => `<button type="button" data-g="${k}"><span>${GAMES[k].icon}</span><b>${GAMES[k].name}</b></button>`).join('')}</div><div class="btns"><button type="button" data-x>Close</button></div>`;
+      ${gameCards()}<div class="btns"><button type="button" data-x>Close</button></div>`;
     $('tblBody').querySelectorAll('[data-g]').forEach(b => b.onclick = () => { $('tblDlg').hidden = true; startNewAt(b.dataset.g, t); });
   } else {
     const gm = GAMES[T.kind], st = T.st, open = openSeat(st), mineHere = me.game && me.game.g === T.gid;
