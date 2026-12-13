@@ -20280,9 +20280,10 @@ function evMapObjs(objs, dt, now){
   else objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
   mySpeech(objs, me);
   if (drive && drive.phase === 'back') objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
-  if (owns('robot') && !hsVisit) objs.push([me.rob.x + me.rob.y + .02, () => { const r = me.rob, mow = r.task && r.task.stage === 'mow', front = (r.mdx || .7) + (r.mdy || .7) > 0;
+  const racingNow = !!(kd && kd.race);   // racing: nothing follows you (no robot, dog, teddy bear or kite)
+  if (owns('robot') && !hsVisit && !racingNow) objs.push([me.rob.x + me.rob.y + .02, () => { const r = me.rob, mow = r.task && r.task.stage === 'mow', front = (r.mdx || .7) + (r.mdy || .7) > 0;
     if (mow && !front) drawRobotMower(r, now); drawRobot(r, now); if (mow && front) drawRobotMower(r, now); }]);
-  if (owns('dog') && me.dog && !hsVisit) objs.push([me.dog.x + me.dog.y + .02, () => drawDog(me.dog, now)]);
+  if (owns('dog') && me.dog && !hsVisit && !racingNow) objs.push([me.dog.x + me.dog.y + .02, () => drawDog(me.dog, now)]);
   liveOthers(objs, now);
 }
 function drawMe(me, now){
@@ -22135,6 +22136,7 @@ function drawStickers(now){
 }
 /* things that go with you in town: kite, bear, cookie speed */
 function drawCompanions(me, now){
+  if (me === evMe && kd && kd.race) return;   // racing: no kite or teddy bear
   if (cleanT && cleanT.held.length) { const g = P(me.x, me.y, 26); ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(cleanT.held.map(h => h.e).join(''), g[0], g[1]); }
   if (mowT && ownsOK('rider')) { const g = P(me.x, me.y, 0);
     ctx.fillStyle = C('#2f9a3a'); ctx.fillRect(g[0] - 7, g[1] - 7, 14, 6); ctx.fillStyle = C('#f4b400'); ctx.fillRect(g[0] - 3, g[1] - 11, 6, 4);
