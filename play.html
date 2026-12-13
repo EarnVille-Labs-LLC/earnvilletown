@@ -18121,7 +18121,11 @@ document.body.classList.add('nosb');
   const web = document.createElement('button'); web.type = 'button'; web.hidden = true; web.className = 'menuadm';
   web.innerHTML = '<span>🌐</span><b>Website town</b><small>Show this town on the home page</small>';
   web.onclick = () => { store.demoUid = S.uid; save(); demoPublish(true); };
-  setInterval(() => { btn.hidden = !isOwner(); adm.hidden = !isOwner(); }, 1500);   // (the website now shows a sample town, so no Website town button)
+  const addM = document.createElement('button'); addM.type = 'button'; addM.hidden = true; addM.className = 'menuadm';
+  addM.innerHTML = '<span>🧪</span><b>Add money</b><small>Any amount, any account</small>';
+  { const g = document.querySelector('#menuDlg .menugrid'); if (g) g.insertBefore(addM, adm); }
+  addM.onclick = () => { $('menuDlg').hidden = true; if (!hsVisit) ownPop(); else toast('Go back to your own town to add money.', 'warn'); };
+  setInterval(() => { btn.hidden = !isOwner(); adm.hidden = !isOwner(); addM.hidden = !isOwner(); }, 1500);   // (the website now shows a sample town, so no Website town button)
   // the owner asked for a new split on their towns: Checking 10%, Investments 40% (Church 10, Taxes 15, Savings 25). Done once per town.
   setInterval(() => {
     if (!isOwner() || hsVisit || !store || !store.list) return;
