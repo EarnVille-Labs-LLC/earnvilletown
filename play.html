@@ -5737,10 +5737,14 @@ function tpCoasters(){
 }
 /* guests walk from the entrance along park paths: a ride counts only if a path (or the entrance) is right next to it */
 let tpReachCache = {sig: '', set: null};
+/* 🟫 a path can go under tall coaster track (Hill, Tall Hill, Sky Hill): S.map.tpUnder marks those squares */
+const tpTallTrack = v => isTP(v) && ['hill', 'tall', 'sky'].includes(tpOf(v).k);
+const tpUnderPath = (k, s = S) => !!(s.map && s.map.tpUnder && s.map.tpUnder[k] && tpTallTrack(s.map.play[k]));
+const tpIsWalkPath = (k, s = S) => { const v = s.map && s.map.play && s.map.play[k]; return (isTP(v) && tpOf(v).k === 'path') || tpUnderPath(k, s); };
 function tpReach(town){
   const s = town || S, P2 = (s.map && s.map.play) || {}, keys = Object.keys(P2).filter(k => isTP(P2[k]));
-  const sig = keys.map(k => k + ':' + P2[k]).join('|'); if (s === S && sig === tpReachCache.sig) return tpReachCache.set;
-  const isPath = k => isTP(P2[k]) && tpOf(P2[k]).k === 'path', walk = new Set(), q = [];
+  const sig = keys.map(k => k + ':' + P2[k]).join('|') + '#' + Object.keys((s.map && s.map.tpUnder) || {}).join('|'); if (s === S && sig === tpReachCache.sig) return tpReachCache.set;
+  const isPath = k => tpIsWalkPath(k, s), walk = new Set(), q = [];
   for (const k of keys) if (tpOf(P2[k]).k === 'gate') { walk.add(k); q.push(k); }
   while (q.length) { const [x, y] = unK(q.pop()); for (const [dx, dy] of TP_DIRS) { const n = K(x + dx, y + dy); if (isPath(n) && !walk.has(n)) { walk.add(n); q.push(n); } } }
   const ok = new Set(walk);
@@ -5754,7 +5758,7 @@ let tpLinesCache = {set: null, sig: '', val: null};
 function tpLines(town){
   const s = town || S, P2 = (s.map && s.map.play) || {}, reach = tpReach(s);
   const isRide = v => isTP(v) && (tpOf(v).cat === 'ride' || tpOf(v).k === 'station'), isQ = v => isTP(v) && tpOf(v).k === 'queue';
-  const sig = Object.keys(P2).filter(k => isTP(P2[k])).map(k => k + ':' + P2[k]).join('|');
+  const sig = Object.keys(P2).filter(k => isTP(P2[k])).map(k => k + ':' + P2[k]).join('|') + '#' + Object.keys((s.map && s.map.tpUnder) || {}).join('|');
   if (s === S && tpLinesCache.set === reach && tpLinesCache.sig === sig) return tpLinesCache.val;
   const byRide = {}, byQueue = {}, near = {}, rides = Object.keys(P2).filter(k => isRide(P2[k])).sort();
   for (const r of rides) { const [x, y] = unK(r); near[r] = TP_DIRS.map(([dx, dy]) => K(x + dx, y + dy)).filter(q => isQ(P2[q])); }
@@ -5795,7 +5799,7 @@ function tpQueueFrame(q, thumb){
   let d = [1, 0];
   if (!thumb) { const r = tpLines().byQueue[q] || TP_DIRS.map(([dx, dy]) => K(x + dx, y + dy)).find(n => tpIsRideish(P2[n])); if (r) { const [rx, ry] = unK(r); d = [rx - x, ry - y]; } }
   let n = [-d[1], d[0]];
-  if (!thumb) { const walk = k => isTP(P2[k]) && (tpOf(P2[k]).k === 'path' || tpOf(P2[k]).k === 'gate');
+  if (!thumb) { const walk = k => isTP(P2[k]) && (tpIsWalkPath(k) || tpOf(P2[k]).k === 'gate');
     if (walk(K(x + n[0], y + n[1])) && !walk(K(x - n[0], y - n[1]))) n = [-n[0], -n[1]]; }   // the first lane starts next to the sidewalk
   return {d, n, at: (a, c) => [x + .5 + d[0] * (a - .5) + n[0] * (c - .5), y + .5 + d[1] * (a - .5) + n[1] * (c - .5)]};
 }
@@ -6360,7 +6364,7 @@ function tpGuestTick(dt, now){
   const G = tpGuests, P2 = S.map.play;
   if (now - G.statsAt > 2000) {   // who's coming, and where they can walk
     G.statsAt = now; const st = tpStats(), reach = tpReach(), walk = new Set(), stops = {};
-    for (const [k, v] of Object.entries(P2)) if (isTP(v) && (tpOf(v).k === 'path' || tpOf(v).k === 'gate') && reach.has(k)) walk.add(k);
+    for (const [k, v] of Object.entries(P2)) if (isTP(v) && (tpIsWalkPath(k) || tpOf(v).k === 'gate') && reach.has(k)) walk.add(k);
     const L = tpLines();
     for (const [k, v] of Object.entries(P2)) if (isTP(v) && reach.has(k) && (tpOf(v).cat === 'snack' || tpOf(v).k === 'exit' || tpOf(v).k === 'bench' || (tpOf(v).k === 'queue' && L.byQueue[k] && !tpIsBroken(L.byQueue[k])))) {
       const rk = tpOf(v).k === 'queue' ? L.byQueue[k] : k, rp = tpOf(P2[rk]);
@@ -8256,7 +8260,8 @@ function drawFrame(now){
     const nearRoad = isRoad(x + 1, y) || isRoad(x - 1, y) || isRoad(x, y + 1) || isRoad(x, y - 1);
     if (nearRoad) { const walk = C('#cfd6d6'); poly(pts, walk, walk, 1); poly(tileDiamond(x, y, .07), C(col)); }
     else { const c = C(col); poly(pts, c, c, 1); }
-    if (o && o.type === 'play' && isTP(M.play[k]) && (tpOf(M.play[k]).k === 'path' || tpOf(M.play[k]).k === 'queue')) tpPathGround(x, y);   // 🎢 park sidewalks are flat, part of the ground
+    if (o && o.type === 'play' && isTP(M.play[k]) && (tpOf(M.play[k]).k === 'path' || tpOf(M.play[k]).k === 'queue')) tpPathGround(x, y);   // 🎢
+    else if (o && o.type === 'play' && tpUnderPath(k)) { poly(tileDiamond(x, y, .01), C('#dcc9a3')); tpPathGround(x, y); }   // a path going under tall coaster track park sidewalks are flat, part of the ground
     if (!o && !M.trees[k] && !penNow[k] && !hsVisit) grassTile(x, y, k, now);
     // little flowers: lots in spring, some in summer, fallen leaves in fall, none under the snow
     const fa = 1 - SW[0], fmax = .3 + SW[1] * .4 + SW[2] * .25 + SW[3] * .35;
@@ -10294,7 +10299,14 @@ function applyTool(x, y, first){
     case 'tpark': {   // 🎢 theme park: paid from Investments
       if (first) tpSnapServed();
       const p = TP[tpPick];
-      if (p.cat === 'coaster' && o && o.type === 'play' && isTrack(M.play[k])) {   // Hill on flat track raises it; Track on a hill lowers it
+      if (p.k === 'path' && o && o.type === 'play' && isTrack(M.play[k])) {   // 🟫 a path under the coaster, if the track is up high
+        if (!tpTallTrack(M.play[k])) { if (first) toast('🟫 Paths can only go under high track: a Hill, Tall Hill or Sky Hill. Tap this track with a Hill piece to raise it first!', 'warn'); return false; }
+        M.tpUnder = M.tpUnder || {}; if (M.tpUnder[k]) return false;
+        if (!tpSpend(p.cost)) { if (!strokeNote) { strokeNote = true; toast(`💸 You only have ${fmt(tpMoney(), true)} in Investment Cash and Investments.`, 'warn'); } return false; }
+        M.tpUnder[k] = 1; if (first) { playSound('cash'); toast('🟫 Path built under the coaster! Guests can walk right under it. 🎢', 'good'); } return true;
+      }
+      if (p.cat === 'coaster' && o && o.type === 'play' && isTrack(M.play[k])) {
+        if (M.tpUnder && M.tpUnder[k] && !['hill', 'tall', 'sky'].includes(p.k)) { if (first) toast('🟫 There\'s a path under this track, so it has to stay high (a Hill, Tall Hill or Sky Hill). Bulldoze it to take the path away first.', 'warn'); return false; }   // Hill on flat track raises it; Track on a hill lowers it
         const cur = tpOf(M.play[k]); if (cur.k === 'station' || cur.k === p.k || p.k === 'station') return false;
         const diff = r2(p.cost - cur.cost); if (diff > 0 && !tpSpend(diff)) { if (first) toast(`💸 You only have ${fmt(tpMoney(), true)} in Investment Cash and Investments.`, 'warn'); return false; }
         if (first && p.k === 'loop') { const [x0, y0] = unK(k), n = TP_DIRS.filter(([dx, dy]) => isTrack(M.play[K(x0 + dx, y0 + dy)])); if (!(n.length === 2 && n[0][0] === -n[1][0] && n[0][1] === -n[1][1])) toast('➰ A loop needs straight track: track on both sides, in a line.', 'warn'); }
@@ -10303,7 +10315,7 @@ function applyTool(x, y, first){
       if (!land || road || lake || fence || o) { if (first) toast('Theme park things go on empty grass.', 'warn'); return false; }
       if ((p.k === 'gate' || p.k === 'exit') && Object.values(M.play).some(v => isTP(v) && tpOf(v).k === p.k)) { if (first) toast(`Your park already has ${p.k === 'gate' ? 'an entrance' : 'an exit'}. Use ✋ Move to put it somewhere else.`, 'warn'); return false; }
       if (!tpSpend(p.cost)) { if (!strokeNote) { strokeNote = true; toast(`💸 The ${p.name} costs ${fmt(p.cost, true)}, but you only have ${fmt(tpMoney(), true)} in Investment Cash and Investments. Save up to build more!`, 'warn'); } return false; }
-      delete M.trees[k]; M.play[k] = TP_BASE + tpPick; buildOcc();
+      delete M.trees[k]; if (M.tpUnder) delete M.tpUnder[k]; M.play[k] = TP_BASE + tpPick; buildOcc();
       if (first) playSound('cash');
       if (first && p.k === 'gate') toast('🎟️ Your park entrance is built! Now drag 🟫 Park Paths from it to your rides, so guests can get to them. Tap the entrance (with Build closed) to set the ticket price.', 'good');
       if (first && p.cat === 'snack' && !tpReach().has(k)) toast(`🚧 Connect the ${p.name.toLowerCase()} to the entrance with 🟫 Park Paths so guests can get to it!`, 'warn');
@@ -10320,6 +10332,8 @@ function applyTool(x, y, first){
       if (road) { delete M.road[k]; return true; }
       if (lake) { delete M.lake[k]; return true; }
       if (M.trees[k]) { delete M.trees[k]; return true; }
+      if (M.play[k] && M.tpUnder && M.tpUnder[k]) { const ok = tpTallTrack(M.play[k]); delete M.tpUnder[k];
+        if (ok) { const back = r2(tpOf(M.play[k]).cost / 2); S.cash = r2(S.cash + back); if (back >= .05) popText(x + .5, y + .5, 30, '+' + fmt(back, true), '#138552'); M.play[k] = TP_BASE + TPK.path; buildOcc(); return true; } }   // the track goes, the path under it stays
       if (M.play[k]) { if (isTP(M.play[k])) { const back = r2(tpOf(M.play[k]).cost / 2); S.cash = r2(S.cash + back); if (back >= .05) popText(x + .5, y + .5, 30, '+' + fmt(back, true), '#138552'); }   // sold for half price, into Investment Cash
         delete M.play[k]; if (M.frot) delete M.frot[k]; buildOcc(); return true; }
       if (land && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => M.land[K(x + dx, y + dy)])) {   // land in the middle stays, so there are no holes in the town
