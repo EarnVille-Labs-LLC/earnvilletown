@@ -19261,22 +19261,24 @@ function kdPath(a, b, used){
   return out;
 }
 /* the track: the way you drive from each checkpoint to the next, as dots every ¼ tile, smoothed into curves */
-function kdLine(pts){
+function kdLine(pts, open){
   buildOcc();
   const raw = [], used = new Set();
-  for (let i = 0; i < pts.length; i++) {
+  for (let i = 0; i < pts.length - (open ? 1 : 0); i++) {
     const a = pts[i], b = pts[(i + 1) % pts.length], w = kdPath(a, b, used);
     if (!w) return null;
     raw.push({p: a, gate: i}); for (const q of w.slice(0, -1)) raw.push({p: q});
     for (const q of w) used.add(Math.floor(q[0]) + ',' + Math.floor(q[1]));
   }
+  if (open) raw.push({p: pts[pts.length - 1], gate: pts.length - 1});
   const s = [], gi = [];
-  for (let i = 0; i < raw.length; i++) {
+  for (let i = 0; i < raw.length - (open ? 1 : 0); i++) {
     const a = raw[i].p, b = raw[(i + 1) % raw.length].p, d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / .25));
     if (raw[i].gate != null) gi[raw[i].gate] = s.length;
     for (let k = 0; k < n; k++) s.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
   }
-  { // a checkpoint just off the road would make a little dead-end trip in and back out: cut it, and put the checkpoint on the road instead
+  if (open) { gi[pts.length - 1] = s.length; s.push(pts[pts.length - 1].slice()); }
+  if (!open) { // a checkpoint just off the road would make a little dead-end trip in and back out: cut it, and put the checkpoint on the road instead
     const N = s.length, keep = s.map(() => true), at = new Map(gi.map((v, g) => [v, g])), D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
     gi.forEach((idx, g) => {
       let best = null;
@@ -19291,9 +19293,9 @@ function kdLine(pts){
     const ns = []; for (let k = 0; k < N; k++) { if (at.has(k)) gi[at.get(k)] = ns.length; if (keep[k] || at.has(k)) ns.push(s[k]); }
     s.length = 0; s.push(...ns);
   }
-  for (let it = 0; it < 6; it++) { const prev = s.map(q => q.slice()); for (let i = 0; i < s.length; i++) { const a = prev[(i - 1 + s.length) % s.length], b = prev[(i + 1) % s.length], q = [(a[0] + prev[i][0] * 2 + b[0]) / 4, (a[1] + prev[i][1] * 2 + b[1]) / 4]; if (!kdBlocked(q[0], q[1], .3)) s[i] = q; } }   // round the corners
+  for (let it = 0; it < 6; it++) { const prev = s.map(q => q.slice()); for (let i = 0; i < s.length; i++) { if (open && (i === 0 || i === s.length - 1)) continue; const a = prev[(i - 1 + s.length) % s.length], b = prev[(i + 1) % s.length], q = [(a[0] + prev[i][0] * 2 + b[0]) / 4, (a[1] + prev[i][1] * 2 + b[1]) / 4]; if (!kdBlocked(q[0], q[1], .3)) s[i] = q; } }   // round the corners
   const cum = [0]; for (let i = 1; i <= s.length; i++) { const a = s[i - 1], b = s[i % s.length]; cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
-  return {pts: gi.map(i => s[i].slice()), s, gi, cum, len: cum[s.length]};   // the checkpoints sit right on the track
+  return {pts: gi.map(i => s[i].slice()), s, gi, cum, len: cum[s.length], open: !!open, bridges: kdBridges(s, !open)};   // the checkpoints sit right on the track
 }
 const kdTileOK = (x, y) => landAt(x + .5, y + .5) && !walkBlocked(x, y) && !kdBlocked(x + .5, y + .5);
 /* a new track every time: checkpoints spread around the town, in a loop */
@@ -19315,6 +19317,44 @@ function kdRandomTrack(){
     const L = kdLine(kdOrder(pts)); if (L && L.len > 12 && (kdHairpin(L) === null || tries > 15)) return L;
   }
   return null;
+}
+/* where the track goes over itself, the second time over is a bridge: [first dot, last dot] */
+function kdBridges(s, closed){
+  const N = s.length, out = []; let lastJ = -99;
+  for (let j = 14; j < N; j++) {
+    if (j - lastJ < 12) continue;
+    for (let i = 0; i < j - 14; i++) {
+      if (closed && N - (j - i) < 14) continue;
+      if (Math.hypot(s[i][0] - s[j][0], s[i][1] - s[j][1]) < .35) { out.push([Math.max(0, j - 7), Math.min(N - 1, j + 7)]); lastJ = j; break; }
+    }
+  }
+  return out;
+}
+const KD_BZ = 8;   // how high a bridge is
+function kdBridgeZ(L, i){ for (const [a, b] of (L && L.bridges) || []) if (i >= a && i <= b) return KD_BZ * Math.min(1, (i - a) / 4, (b - i) / 4); return 0; }
+/* the track on the ground (a loop, or point to point while you draw it), with bridges where it crosses itself */
+function kdDrawTrack(L){
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const path = (pts, zf) => { ctx.beginPath(); pts.forEach((q, i) => { const p = P(q[0], q[1], zf ? zf(i) : 0); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); };
+  const loop = () => { path(L.s); if (!L.open) ctx.closePath(); };
+  loop(); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = TW * 1.25; ctx.stroke();
+  loop(); ctx.strokeStyle = C('#e5484d', 1, .55); ctx.setLineDash([6, 6]); ctx.lineWidth = TW * 1.25; ctx.stroke(); ctx.setLineDash([]);
+  loop(); ctx.strokeStyle = C('#4a4f57', 1, .82); ctx.lineWidth = TW * 1.1; ctx.stroke();
+  loop(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.setLineDash([5, 7]); ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+  for (const [a, b] of L.bridges || []) {   // 🌉 a bridge over the other part of the track
+    const pts = L.s.slice(a, b + 1), n = pts.length, z = i => KD_BZ * Math.min(1, i / 4, (n - 1 - i) / 4);
+    const side = (i, k) => { const p = pts[Math.max(0, i - 1)], q = pts[Math.min(n - 1, i + 1)], dx = q[0] - p[0], dy = q[1] - p[1], m = Math.hypot(dx, dy) || 1; return [pts[i][0] - dy / m * .55 * k, pts[i][1] + dx / m * .55 * k]; };
+    path(pts); ctx.strokeStyle = 'rgba(20,30,40,.28)'; ctx.lineWidth = TW * 1.2; ctx.stroke();   // its shadow
+    for (const i of [4, n - 5]) for (const k of [-1, 1]) { const q = side(i, k * .8), g = P(q[0], q[1], 0), t = P(q[0], q[1], z(i)); ctx.fillStyle = C('#8a9099'); ctx.fillRect(g[0] - 1.5, t[1], 3, g[1] - t[1]); }   // posts
+    path(pts, z); ctx.strokeStyle = C('#6b737d'); ctx.lineWidth = TW * 1.18; ctx.stroke();
+    path(pts, z); ctx.strokeStyle = C('#9aa3ad'); ctx.lineWidth = TW * 1.05; ctx.stroke();
+    path(pts, z); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.setLineDash([5, 7]); ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+    for (const k of [-1, 1]) {   // red railings
+      ctx.beginPath(); for (let i = 0; i < n; i++) { const q = side(i, k), p = P(q[0], q[1], z(i) + 4); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); } ctx.strokeStyle = C('#e5484d'); ctx.lineWidth = 1.6; ctx.stroke();
+      for (let i = 2; i < n - 2; i += 2) { const q = side(i, k), a2 = P(q[0], q[1], z(i)), b2 = P(q[0], q[1], z(i) + 4); ctx.beginPath(); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); ctx.lineWidth = 1; ctx.stroke(); }
+    }
+  }
+  ctx.restore();
 }
 /* put the checkpoints in a nice loop order (no zig-zags or crossing back), keeping 🏁 first */
 function kdOrder(pts){
@@ -19391,9 +19431,9 @@ function kdObjs(objs, now){
   // the camera follows you
   { const s0 = toScreen(P(d.x, d.y)), kk = 1 - Math.exp(-dt * 4); cam.px += (cw / 2 - s0[0]) * kk; cam.py += (ch * .55 - s0[1]) * kk; }
   if (R) kdTrackObjs(objs, R, now);
-  if (R && R.bot) { const b = R.bot; objs.push([b.x + b.y + .02, () => drawKartTop(b.x, b.y, b.a, {bot: true, moving: b.moving}, now)]); }
+  if (R && R.bot) { const b = R.bot; objs.push([b.z ? 1e8 - 1 : b.x + b.y + .02, () => drawKartTop(b.x, b.y, b.a, {bot: true, moving: b.moving, z: b.z}, now)]); }
   objs.push([1e8, () => {   // always on top, so a building never hides you
-    drawKartTop(d.x, d.y, d.a, {look: kdLook(), moving: Math.abs(d.v) > .3, smoke: d.off && Math.abs(d.v) > .2}, now);
+    drawKartTop(d.x, d.y, d.a, {look: kdLook(), moving: Math.abs(d.v) > .3, smoke: d.off && Math.abs(d.v) > .2, z: d.race ? d.z || 0 : 0}, now);
     if (R && R.L && !R.done) {   // an arrow to the next checkpoint
       const g = R.L.pts[(R.hits + 1) % R.L.pts.length], a = P(d.x, d.y, 26), b = P(g[0], g[1], 0), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
       ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(ang); ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#7a5a00'; ctx.lineWidth = 1;
@@ -19404,7 +19444,7 @@ function kdObjs(objs, now){
 }
 /* the kart from above, turned the way it's going, with you in the seat */
 function drawKartTop(x, y, a, o, now){
-  const g = P(x, y, 0);
+  const g = P(x, y, o.z || 0);
   ctx.save(); ctx.translate(g[0], g[1]);
   ctx.save(); ctx.scale(1, TH / TW); ctx.rotate(Math.PI / 4 + a);
   ctx.fillStyle = 'rgba(28,61,28,.25)'; ctx.beginPath(); ctx.ellipse(1, 2, 14, 9, 0, 0, 7); ctx.fill();
@@ -19418,7 +19458,7 @@ function drawKartTop(x, y, a, o, now){
   if (o.moving && Math.random() < .35) { const bx = -Math.cos(a) * .4, by = -Math.sin(a) * .4; funFx.push({k: 'leaf', x: x + bx, y: y + by, z: 1, col: o.smoke ? '#8a6a3a' : '#d7d7d7', t0: now, life: 500}); }
   ctx.restore();
   // the driver: helmet and shirt, sitting up
-  const h = P(x - Math.cos(a) * .08, y - Math.sin(a) * .08, 6.5);
+  const h = P(x - Math.cos(a) * .08, y - Math.sin(a) * .08, 6.5 + (o.z || 0));
   if (o.bot) {
     ctx.fillStyle = C('#9aa4b0'); ctx.beginPath(); ctx.roundRect(h[0] - 3.2, h[1] - 5.5, 6.4, 5.5, 1.5); ctx.fill();
     ctx.fillStyle = C('#5be0ff'); ctx.fillRect(h[0] - 2.2, h[1] - 4, 4.4, 1.4);
@@ -19439,13 +19479,17 @@ function kdNewRace(L, opt){
 }
 function kdRaceStep(R, now, dt){
   const L = R.L, n = L.pts.length;
+  { const N = L.s.length, s0 = R.si == null ? L.gi[0] : R.si; let best = 1e9, bi = s0;
+    for (let k = -12; k <= 30; k++) { const j = (s0 + k + N) % N, q = L.s[j], d2 = (q[0] - kd.x) ** 2 + (q[1] - kd.y) ** 2; if (d2 < best) { best = d2; bi = j; } }
+    if (best > 6) for (let j = 0; j < N; j++) { const q = L.s[j], d2 = (q[0] - kd.x) ** 2 + (q[1] - kd.y) ** 2; if (d2 < best) { best = d2; bi = j; } }
+    R.si = bi; kd.z = best < 2 ? kdBridgeZ(L, bi) : 0; }
   if (!R.t0 && now >= R.goAt) { R.t0 = R.goAt; try { playSound('stars'); } catch (e) {} }
   if (R.bot) {
     const b = R.bot, sp = b.fin ? 0 : R.t0 ? b.sp : 0;
     if (R.t0 && !b.fin) { b.s += sp * dt; if (b.s >= L.len * KD.laps) { b.s = L.len * KD.laps; b.fin = (now - R.t0) / 1000; if (!R.done) toast(`🤖 Robo crossed the finish line in ${b.fin.toFixed(1)} s! Keep going!`, 'warn'); } }
     const base = L.cum[L.gi[0]], pos = (base + b.s) % L.len; let i = 0; while (i < L.s.length - 1 && L.cum[i + 1] <= pos) i++;
     const a = L.s[i], c = L.s[(i + 1) % L.s.length], f = (pos - L.cum[i]) / Math.max(.001, L.cum[i + 1] - L.cum[i]), hd = Math.atan2(c[1] - a[1], c[0] - a[0]);
-    b.x = a[0] + (c[0] - a[0]) * f + Math.sin(hd) * .35; b.y = a[1] + (c[1] - a[1]) * f - Math.cos(hd) * .35; b.a = hd; b.moving = sp > 0;
+    b.x = a[0] + (c[0] - a[0]) * f + Math.sin(hd) * .35; b.y = a[1] + (c[1] - a[1]) * f - Math.cos(hd) * .35; b.a = hd; b.moving = sp > 0; b.z = kdBridgeZ(L, i);
   }
   if (R.done || !R.t0) return;
   const g = L.pts[(R.hits + 1) % n];
@@ -19499,15 +19543,7 @@ function kdSaveTrack(pts){
 /* the track on the ground, and the checkpoints */
 function kdTrackObjs(objs, R, now){
   const L = R.L, n = L.pts.length;
-  objs.push([-1e9, () => {
-    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    const path = () => { ctx.beginPath(); L.s.forEach((q, i) => { const p = P(q[0], q[1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); };
-    path(); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = TW * 1.25; ctx.stroke();
-    path(); ctx.strokeStyle = C('#e5484d', 1, .55); ctx.setLineDash([6, 6]); ctx.lineWidth = TW * 1.25; ctx.stroke(); ctx.setLineDash([]);
-    path(); ctx.strokeStyle = C('#4a4f57', 1, .82); ctx.lineWidth = TW * 1.1; ctx.stroke();
-    path(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.setLineDash([5, 7]); ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
-    ctx.restore();
-  }]);
+  objs.push([-1e9, () => kdDrawTrack(L)]);
   L.pts.forEach((q, i) => {
     const next = !R.done && (R.hits + 1) % n === i, passed = !next && i !== 0 && (R.hits % n) >= i && R.hits < R.need;
     objs.push([q[0] + q[1] + .5, () => drawKdGate(q[0], q[1], kdHeadAt(L, L.gi[i]), i, next, passed, now)]);
@@ -19553,13 +19589,13 @@ function kdUI(){
   eb.hidden = !kdEdit;
   if (kdEdit) {
     const n = kdEdit.pts.length;
-    eb.innerHTML = `<b>✏️ Make your own track</b><span>Tap the map to drop checkpoints around your town. We keep them in a smooth loop: no turning around! ${n < 3 ? `Drop ${3 - n} more.` : `${n} checkpoints.`}</span>
-      <div><button type="button" data-ke="undo"${n ? '' : ' disabled'}>↩️ Undo</button><button type="button" data-ke="cancel">✖ Cancel</button><button type="button" data-ke="save" class="go"${n >= 3 ? '' : ' disabled'}>✅ Save & race</button></div>`;
+    eb.innerHTML = `<b>✏️ Draw your own track</b><span>${n ? 'Tap the next spot. The track goes point to point. Crossing over your track makes a 🌉 bridge!' : 'Tap where the 🏁 start goes, then tap spot after spot to draw your track.'} ${n >= 3 ? 'When you\'re done, tap ✅ Done and it connects back to the start.' : n ? `Tap ${3 - n} more.` : ''}</span>
+      <div><button type="button" data-ke="undo"${n ? '' : ' disabled'}>↩️ Undo</button><button type="button" data-ke="cancel">✖ Cancel</button><button type="button" data-ke="save" class="go"${n >= 3 ? '' : ' disabled'}>✅ Done &amp; race</button></div>`;
     eb.querySelectorAll('[data-ke]').forEach(b => b.onclick = () => {
       const w = b.dataset.ke;
-      if (w === 'undo') { const last = (kdEdit.hist || []).pop(); kdEdit.pts = last ? kdEdit.pts.filter(q => q !== last) : kdEdit.pts.slice(0, -1); kdEdit.L = kdEdit.pts.length >= 3 ? kdLine(kdEdit.pts) : null; kdUI(); }
+      if (w === 'undo') { kdEdit.pts = kdEdit.pts.slice(0, -1); kdEdit.L = kdEdit.pts.length >= 2 ? kdLine(kdEdit.pts, true) : null; kdUI(); }
       else if (w === 'cancel') { kdEdit = null; kdUI(); }
-      else { const L = kdLine(kdEdit.pts); if (!L) { toast('Can\'t drive between two of your checkpoints. Something is in the way!', 'warn'); return; }
+      else { const L = kdLine(kdEdit.pts); if (!L) { toast('Can\'t drive from your last point back to the 🏁 start. Tap ↩️ Undo or add a point that leads back.', 'warn'); return; }
         kdSaveTrack(kdEdit.pts); const t = S.kartTracks[S.kartTracks.length - 1]; kdEdit = null; kdUI(); kdRace(L, {trackId: t.id}); }
     });
   }
@@ -19590,31 +19626,22 @@ function kdEditStart(){
 }
 function kdEditTap(sx, sy){
   const [x, y] = tileAt(sx, sy);
-  if (!kdTileOK(x, y)) { toast('Put checkpoints on open ground or roads, not on buildings or water.', 'warn'); return; }
-  const p = [x + .5, y + .5];
-  if (kdEdit.pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2)) { toast('Spread your checkpoints out a little more.', 'warn'); return; }
-  if (kdEdit.pts.length >= 12) { toast('12 checkpoints is the most.', 'warn'); return; }
+  if (!kdTileOK(x, y)) { toast('Draw your track on open ground or roads, not on buildings or water.', 'warn'); return; }
+  const p = [x + .5, y + .5], last = kdEdit.pts[kdEdit.pts.length - 1];
+  if (last && Math.hypot(last[0] - p[0], last[1] - p[1]) < 1.5) { toast('Tap a little further from your last point.', 'warn'); return; }
+  if (kdEdit.pts.length >= 20) { toast('20 points is the most. Tap ✅ Done & race!', 'warn'); return; }
   buildOcc();
-  const prev = kdEdit.pts[0];
-  if (prev && !kdPath(prev, p)) { toast('You can\'t drive there from the other checkpoints.', 'warn'); return; }
-  const pts = kdOrder([...kdEdit.pts, p]);   // checkpoints always go around in a loop, in the best order
-  let L = null;
-  if (pts.length >= 3) {
-    L = kdLine(pts); if (!L) { toast('You can\'t drive there from the other checkpoints.', 'warn'); return; }
-    const h = kdHairpin(L);
-    if (h !== null) { toast(h < 0 ? '↩️ That would make you drive back on the same road. Try a spot on a different street!' : pts[h] === p ? '↩️ That spot would make you turn all the way around. Try a spot further along the loop!' : `↩️ ${h ? 'Checkpoint ' + h : 'The 🏁 start'} is in a dead end, so you'd have to turn around there. Tap ↩️ Undo and put it somewhere you can drive through.`, 'warn'); return; }
-  }
-  const moved = pts.some((q, i) => i < kdEdit.pts.length && q !== kdEdit.pts[i]);
-  kdEdit.pts = pts; kdEdit.L = L; (kdEdit.hist = kdEdit.hist || []).push(p); playSound('tap'); kdUI();
-  if (moved) toast('🔀 We changed the order of your checkpoints so the track makes a smooth loop.', 'good');
+  if (last && !kdPath(last, p)) { toast('You can\'t drive there from your last point.', 'warn'); return; }
+  const pts = [...kdEdit.pts, p], L = pts.length >= 2 ? kdLine(pts, true) : null;   // point to point while you draw: the loop closes when you're done
+  if (pts.length >= 2 && !L) { toast('You can\'t drive there from your last point.', 'warn'); return; }
+  kdEdit.pts = pts; kdEdit.L = L; playSound('tap'); kdUI();
 }
 function kdEditObjs(objs, now){
   const e = kdEdit, pts = e.pts;
   objs.push([-1e9, () => {
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(229,72,77,.85)'; ctx.lineWidth = 7;
-    if (e.L) { ctx.beginPath(); e.L.s.forEach((q, i) => { const p = P(q[0], q[1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.stroke(); }
-    else if (pts.length > 1) { ctx.beginPath(); pts.forEach((q, i) => { const p = P(q[0], q[1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); }
     ctx.restore();
+    if (e.L) kdDrawTrack(e.L);
   }]);
   pts.forEach((q, i) => objs.push([q[0] + q[1] + .5, () => {
     const g0 = P(q[0], q[1], 0), bob = Math.sin(now / 300 + i) * 1.5;
