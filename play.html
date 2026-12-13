@@ -5664,7 +5664,8 @@ const TP = [
   {k: 'food', name: 'Snack Stand', short: 'Snacks', icon: '🌭', cost: 1, fun: 0, cat: 'snack', ground: '#eadfc6', info: 'Hot dogs and popcorn. Each stand brings 10% more visitors (up to 3 stands).'},
   {k: 'station', name: 'Coaster Station', short: 'Station', icon: '🚉', cost: 5, fun: 0, cat: 'coaster', ground: '#ddd2bb', info: 'Where riders get on. Every roller coaster needs exactly one.'},
   {k: 'track', name: 'Coaster Track', short: 'Track', icon: '🛤️', cost: .2, fun: 0, cat: 'coaster', info: 'Drag to lay track. Make a loop back to the station!'},
-  {k: 'hill', name: 'Coaster Hill', short: 'Hill', icon: '⛰️', cost: .3, fun: 0, cat: 'coaster', info: 'Raised track. Hills make a coaster more exciting! Tap flat track to raise it.'}
+  {k: 'hill', name: 'Coaster Hill', short: 'Hill', icon: '⛰️', cost: .3, fun: 0, cat: 'coaster', info: 'Raised track. Hills make a coaster more exciting! Tap flat track to raise it.'},
+  {k: 'path', name: 'Park Path', short: 'Path', icon: '🟫', cost: .1, fun: 0, cat: 'path', ground: '#dcc9a3', info: 'Sidewalks for your guests. Drag from the entrance to every ride, or guests can\'t get to it!'}
 ];
 const TPK = Object.fromEntries(TP.map((p, i) => [p.k, i]));
 /* All the money numbers in one place, so they're easy to change */
@@ -5700,17 +5701,33 @@ function tpCoasters(){
   }
   tpCache = {sig, list: out}; return out;
 }
+/* guests walk from the entrance along park paths: a ride counts only if a path (or the entrance) is right next to it */
+let tpReachCache = {sig: '', set: null};
+function tpReach(town){
+  const s = town || S, P2 = (s.map && s.map.play) || {}, keys = Object.keys(P2).filter(k => isTP(P2[k]));
+  const sig = keys.map(k => k + ':' + P2[k]).join('|'); if (s === S && sig === tpReachCache.sig) return tpReachCache.set;
+  const isPath = k => isTP(P2[k]) && tpOf(P2[k]).k === 'path', walk = new Set(), q = [];
+  for (const k of keys) if (tpOf(P2[k]).k === 'gate') { walk.add(k); q.push(k); }
+  while (q.length) { const [x, y] = unK(q.pop()); for (const [dx, dy] of TP_DIRS) { const n = K(x + dx, y + dy); if (isPath(n) && !walk.has(n)) { walk.add(n); q.push(n); } } }
+  const ok = new Set(walk);
+  for (const k of keys) { if (walk.has(k)) continue; const [x, y] = unK(k); if (TP_DIRS.some(([dx, dy]) => walk.has(K(x + dx, y + dy)))) ok.add(k); }
+  if (s === S) tpReachCache = {sig, set: ok};
+  return ok;
+}
+const tpNeedsPath = v => { const c = tpOf(v).cat; return c === 'ride' || c === 'snack' || tpOf(v).k === 'exit' || tpOf(v).k === 'station'; };
 function tpStats(town){
   const s = town || S, P2 = (s.map && s.map.play) || {}, T = TP_TUNE;
-  const vals = Object.values(P2).filter(isTP);
+  const ent = Object.entries(P2).filter(([, v]) => isTP(v)), vals = ent.map(([, v]) => v), reach = tpReach(s);
   const n = k => vals.filter(v => tpOf(v).k === k).length;
-  let fun = 0, upkeep = 0, rides = 0, cost = 0;
-  for (const v of vals) { const p = tpOf(v); fun += p.fun || 0; cost += p.cost; upkeep += p.cost * T.upkeepPct; if (p.cat === 'ride') rides++; }
+  let fun = 0, upkeep = 0, rides = 0, cost = 0; const cut = [];
+  for (const [k, v] of ent) { const p = tpOf(v); cost += p.cost; upkeep += p.cost * T.upkeepPct;   // a ride guests can't reach still costs money to run
+    if (tpNeedsPath(v) && p.k !== 'station' && !reach.has(k)) { if (p.cat === 'ride' || p.cat === 'snack' || p.k === 'exit') cut.push(p.short || p.name); continue; }
+    fun += p.fun || 0; if (p.cat === 'ride') rides++; }
   const cs = s === S ? tpCoasters() : [];
-  for (const c of cs) if (c.ok) { fun += c.fun; rides++; }
+  for (const c of cs) if (c.ok) { const st = c.loop[0]; if (!reach.has(st)) { cut.push('Roller coaster'); continue; } fun += c.fun; rides++; }
   const homes = (s.homes || []).length, biz = (s.biz || []).filter(b => b && b.x != null).length;
   const crowd = Math.min(T.crowdMax, T.crowdBase + homes * T.perHome + biz * T.perBiz);
-  return {fun, upkeep: r2(upkeep), rides, gate: n('gate') > 0, snacks: Math.min(3, n('food')), crowd, fair: r2(T.fairBase + fun * T.fairPerFun), coasters: cs, any: vals.length > 0, cost: r2(cost), open: n('gate') > 0 && fun > 0};
+  return {fun, upkeep: r2(upkeep), rides, gate: n('gate') > 0, snacks: Math.min(3, ent.filter(([k, v]) => tpOf(v).k === 'food' && reach.has(k)).length), cut, crowd, fair: r2(T.fairBase + fun * T.fairPerFun), coasters: cs, any: vals.length > 0, cost: r2(cost), open: n('gate') > 0 && fun > 0};
 }
 function tpVisitors(st, price, jitter){
   if (!st.open) return 0;
@@ -5766,7 +5783,8 @@ function tpPanel(){
     $('hsPopBody').innerHTML = `<div class="hsbig">🎢</div>
       <label class="tpname">Park name <input id="tpName" maxlength="16" value="${esc(tpName())}" autocomplete="off"></label>
       ${st.gate ? '' : '<p class="tpwarn">🎟️ Build a <b>Park Entrance</b> so visitors can come in! (Build → 🎢 Theme Park)</p>'}
-      ${st.gate && !st.fun ? '<p class="tpwarn">🎡 Add some rides so people want to come!</p>' : ''}
+      ${st.gate && st.cut.length ? `<p class="tpwarn">🚧 Guests can't get to: <b>${st.cut.map(esc).join(', ')}</b>. Build 🟫 Park Paths from the entrance to them! (They still cost money to run.)</p>` : ''}
+      ${st.gate && !st.fun && !st.cut.length ? '<p class="tpwarn">🎡 Add some rides so people want to come!</p>' : ''}
       <div class="tpprice"><span>🎟️ Ticket price</span><button type="button" data-tp="-">−</button><b>${fmt(price, true)}</b><button type="button" data-tp="+">+</button></div>
       <p class="tpfair">For this much fun, people think about <b>${fmt(st.fair, true)}</b> is fair. Charge more and fewer people come. Charge less and a few more come.</p>
       <div class="tpstats">
@@ -5802,17 +5820,28 @@ function tpReport(){
 function tpPoke(key){
   const v = S.map.play[key], p = tpOf(v), [x, y] = unK(key);
   if (p.k === 'gate') { tpPanel(); return true; }
+  if (tpNeedsPath(v) && !tpReach().has(key)) { popText(x + .5, y + .5, 34, '🚧 No path!', '#c8553d'); toast(`🚧 Guests can't get to the ${p.name.toLowerCase()}! Build 🟫 Park Paths from the entrance right up to it.`, 'warn'); playSound('tap'); return true; }
   if (p.cat === 'coaster') { const c = tpCoasters().find(c => c.tiles.includes(key)); popText(x + .5, y + .5, 34, c && c.ok ? `🎢 Fun +${c.fun}!` : '🚧 Not finished yet', c && c.ok ? '#2f8f3a' : '#c8553d');
     if (c && !c.ok) toast(`🎢 ${c.why}`, 'warn'); playSound('tap'); return true; }
   popText(x + .5, y + .5, 34, `${p.icon} ${p.fun ? 'Fun +' + p.fun : p.short}`, '#7b4bd0'); playSound('tap'); return true;
 }
 
 /* ---------- drawing the park ---------- */
-function drawTP(x, y, now, v, thumb){
+function drawTP(x, y, now, v, thumb){   // the ride, plus a 🚧 sign on top if guests can't get to it
+  drawTPBody(x, y, now, v, thumb);
+  if (!thumb && tpNeedsPath(v) && !tpReach().has(K(x, y))) tpNoPathSign(x, y, now);
+}
+function drawTPBody(x, y, now, v, thumb){
   const p = tpOf(v), t = thumb ? 0 : now, cx = x + .5, cy = y + .5;
   if (p.k === 'carousel') return drawFun(x, y, thumb ? 0 : funTime(x, y, now), 3, 1);
   if (p.k === 'ferris') return drawFun(x, y, thumb ? 0 : funTime(x, y, now), 3, 2);
   if (p.k === 'teacups') return drawFun(x, y, thumb ? 0 : funTime(x, y, now), 3, 3);
+  if (p.k === 'path') {   // pavers, with a lamp post here and there
+    const pts = tileDiamond(x, y, .02); poly(pts, C('#d6c19a'));
+    for (let i = 1; i < 4; i++) { line(P(x + i / 4, y + .02, 0), P(x + i / 4, y + .98, 0), C('#b9a37a', 1, .7), .5); line(P(x + .02, y + i / 4, 0), P(x + .98, y + i / 4, 0), C('#b9a37a', 1, .7), .5); }
+    if (thumb || hash(x * 13.1 + y * 7.7) < .22) { const b = P(x + .15, y + .15, 0), tp2 = P(x + .15, y + .15, 18); line(b, tp2, C('#3f4a52'), 1.1); circ(tp2[0], tp2[1] - 1, 2.2, C(((Math.floor(t / 900) + x) % 3) ? '#fff6c8' : '#ffe680')); }
+    return;
+  }
   if (p.cat === 'coaster') return drawTrack(x, y, v, thumb);
   const shadow = () => poly(tileDiamond(x, y, .06), 'rgba(0,0,0,.08)');
   if (p.k === 'gate' || p.k === 'exit') {
@@ -5889,6 +5918,11 @@ function drawTP(x, y, now, v, thumb){
     for (let i = 0; i < 8; i++) { ctx.fillStyle = C(i % 2 ? '#e5372a' : '#ffffff'); ctx.beginPath(); ctx.moveTo(u[0], u[1] - 4); ctx.ellipse(u[0], u[1] + 2, 13, 5, 0, i * Math.PI / 8, (i + 1) * Math.PI / 8); ctx.closePath(); ctx.fill(); }
     return;
   }
+}
+function tpNoPathSign(x, y, t){   // guests can't get here: no path
+  const g = P(x + .82, y + .82, 0), h = P(x + .82, y + .82, 16 + Math.sin(t / 400) * 1.2); line(g, h, C('#5b6470'), 1);
+  ctx.fillStyle = C('#f4b400'); ctx.beginPath(); ctx.moveTo(h[0], h[1] - 8); ctx.lineTo(h[0] + 6, h[1] + 2); ctx.lineTo(h[0] - 6, h[1] + 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#3a2a00'; ctx.font = 'bold 7px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', h[0], h[1] + 1);
 }
 function drawTrack(x, y, v, thumb){
   const P2 = S.map.play || {}, cx = x + .5, cy = y + .5, h = tpTrackH(v), kind = tpOf(v).k;
@@ -9761,7 +9795,8 @@ function applyTool(x, y, first){
       if (!tpSpend(p.cost)) { if (!strokeNote) { strokeNote = true; toast(`💸 The ${p.name} costs ${fmt(p.cost, true)}, but you only have ${fmt(tpMoney(), true)} in Investment Cash and Investments. Save up to build more!`, 'warn'); } return false; }
       delete M.trees[k]; M.play[k] = TP_BASE + tpPick; buildOcc();
       if (first) playSound('cash');
-      if (first && p.k === 'gate') toast('🎟️ Your park entrance is built! Close Build and tap it any time to name your park and set the ticket price.', 'good');
+      if (first && p.k === 'gate') toast('🎟️ Your park entrance is built! Now drag 🟫 Park Paths from it to your rides, so guests can get to them. Tap the entrance (with Build closed) to set the ticket price.', 'good');
+      if (first && (p.cat === 'ride' || p.cat === 'snack') && !tpReach().has(k)) toast(`🚧 Connect the ${p.name.toLowerCase()} to the entrance with 🟫 Park Paths so guests can get to it!`, 'warn');
       return true;
     }
     case 'bulldoze':
@@ -10265,7 +10300,7 @@ function kidHint(){
   fp.classList.toggle('farmpick', FARM_TOOLS.has(tool) || tool === 'tpark');
   $('tparkBtn').setAttribute('aria-pressed', tool === 'tpark' ? 'true' : 'false');
   if (list && tool === 'tpark') {   // 🎢 Theme Park: gates, rides and coaster pieces, each with its price
-    const sec = [['🎟️ Gates & Snacks', ['gate', 'exit', 'food']], ['🎡 Rides', ['carousel', 'teacups', 'ferris', 'bumper', 'drop', 'swing', 'ship']], ['🎢 Roller Coaster · make a loop!', ['station', 'track', 'hill']]];
+    const sec = [['🎟️ Gates, Paths & Snacks', ['gate', 'path', 'exit', 'food']], ['🎡 Rides', ['carousel', 'teacups', 'ferris', 'bumper', 'drop', 'swing', 'ship']], ['🎢 Roller Coaster · make a loop!', ['station', 'track', 'hill']]];
     fp.innerHTML = `<div class="fplabel"><span>💰 To build with: <b class="tpmoney">${fmt(tpMoney(), true)}</b> <button type="button" class="tpset" data-tpset="1">🎟️ Tickets & money</button></span></div>` +
       sec.map(([h, ks], n) => `<div class="fplabel fpsub"><span>${h}</span></div>` + ks.map(k => { const i = TPK[k], f = TP[i], c = mapCount('tpark', i), u = evThumb('tp' + i, 900, 900, () => drawTP(900, 900, 0, TP_BASE + i, true));
         return `<button type="button" data-tpi="${i}" aria-pressed="${tpPick === i}" title="${esc(f.name + ': ' + f.info)}"${c ? ` data-n="${c}"` : ''}><span aria-hidden="true">${u ? `<img class="fpic" src="${u}" alt="">` : f.icon}</span>${esc(f.short || f.name)}<small class="tpcost">${fmt(f.cost, true)}</small></button>`; }).join('')).join('');
@@ -10308,7 +10343,7 @@ $('expandBtn').onclick = () => { expandOpen = true; tool = 'land'; held = null; 
 $('farmBtn').onclick = () => { expandOpen = false; tool = farmCat === 'animals' || farmCat === 'fence' || farmCat === 'crop' ? farmCat : 'farmobj'; held = null; kidHint(); };
 /* 🎢 Theme Park button in Build, its hint, and the daily park report */
 TOOL_UNDO.tpark = 'building the theme park';
-HINTS.tpark = () => `🎢 Pick something, then tap empty grass. It's paid from Investment Cash first, then Investments (${fmt(tpMoney(), true)} in all). Drag to lay coaster track, and make a loop back to the station!`;
+HINTS.tpark = () => `🎢 Pick something, then tap empty grass. It's paid from Investment Cash first, then Investments (${fmt(tpMoney(), true)} in all). Drag 🟫 Park Paths from the entrance to every ride so guests can get there, and drag coaster track into a loop back to the station!`;
 $('tparkBtn').onclick = () => { expandOpen = false; tool = 'tpark'; held = null; kidHint(); };
 setInterval(() => { try { if (S && !KIDS_BUSY()) tpReport(); } catch (e) {} }, 2500);
 function KIDS_BUSY(){ return !!(typeof buildOpen !== 'undefined' && buildOpen); }
