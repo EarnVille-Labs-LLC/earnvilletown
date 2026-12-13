@@ -5683,12 +5683,12 @@ const TP = [
   {k: 'ship', name: 'Pirate Ship', short: 'Pirate', icon: '🏴‍☠️', cost: 5, fun: 6, cat: 'ride', ground: '#eadfc6', info: 'Swing way up high, back and forth. Arrr!'},
   {k: 'food', name: 'Snack Stand', short: 'Snacks', icon: '🌭', cost: 1, fun: 0, cat: 'snack', ground: '#eadfc6', info: 'Hot dogs and popcorn. Each stand brings 10% more visitors (up to 3 stands).'},
   {k: 'station', name: 'Coaster Station', short: 'Station', icon: '🚉', cost: 5, fun: 0, cat: 'coaster', ground: '#ddd2bb', info: 'Where riders get on. Every roller coaster needs exactly one.'},
-  {k: 'track', name: 'Coaster Track', short: 'Track', icon: '🛤️', cost: .2, fun: 0, cat: 'coaster', info: 'Drag to lay track. Make a loop back to the station!'},
-  {k: 'hill', name: 'Coaster Hill', short: 'Hill', icon: '⛰️', cost: .3, fun: 0, cat: 'coaster', info: 'Raised track. Hills make a coaster more exciting! Tap flat track to raise it.'},
+  {k: 'track', name: 'Low Track', short: 'Low Track', icon: '🛤️', cost: .2, fun: 0, cat: 'coaster', info: 'Track right near the ground. Drag to lay it, and make a loop back to the station!'},
+  {k: 'hill', name: 'Medium Track', short: 'Medium Track', icon: '⛰️', cost: .3, fun: 0, cat: 'coaster', info: 'Track up off the ground. Higher track makes a coaster more exciting, and paths can go under it! Tap Low Track to raise it.'},
   {k: 'path', name: 'Park Path', short: 'Path', icon: '🟫', cost: .1, fun: 0, cat: 'path', ground: '#dcc9a3', info: 'Sidewalks for your guests. Drag from the entrance to every ride, or guests can\'t get to it!'},
-  {k: 'tall', name: 'Tall Hill', short: 'Tall', icon: '🗻', cost: .5, fun: 0, cat: 'coaster', info: 'Track way up high! Tap track to raise it. Taller hills make a coaster more exciting.'},
-  {k: 'sky', name: 'Sky Hill', short: 'Sky', icon: '☁️', cost: .8, fun: 0, cat: 'coaster', info: 'The highest track there is. Hold on tight!'},
-  {k: 'loop', name: 'Loop-the-Loop', short: 'Loop', icon: '➰', cost: 1, fun: 0, cat: 'coaster', info: 'Upside down! It goes on straight track (track on both sides, in a line). Tap track to add one.'},
+  {k: 'tall', name: 'Tall Track', short: 'Tall Track', icon: '🗻', cost: .5, fun: 0, cat: 'coaster', info: 'Track way up high! Tap track to raise it. Taller track makes a coaster more exciting.'},
+  {k: 'sky', name: 'Sky Track', short: 'Sky Track', icon: '☁️', cost: .8, fun: 0, cat: 'coaster', info: 'The highest track there is. Hold on tight!'},
+  {k: 'loop', name: 'Low Loop', short: 'Low Loop', icon: '➰', cost: 1, fun: 0, cat: 'coaster', info: 'Upside down! A loop-the-loop that starts at Low Track height. It goes on straight track (track on both sides, in a line). Tap track to add one.'},
   {k: 'flume', name: 'Log Flume', short: 'Flume', icon: '🪵', cost: 6, fun: 7, cat: 'ride', ground: '#eadfc6', info: 'Ride a log down a big drop. SPLASH!'},
   {k: 'boats', name: 'Splash Boats', short: 'Boats', icon: '🚤', cost: 5, fun: 5, cat: 'ride', ground: '#eadfc6', info: 'Little boats zooming around a pool.'},
   {k: 'haunted', name: 'Haunted House', short: 'Haunted', icon: '👻', cost: 5, fun: 6, cat: 'ride', ground: '#d8cfe0', info: 'Spooky! Extra fun in October.'},
@@ -5737,7 +5737,7 @@ function tpCoasters(){
 }
 /* guests walk from the entrance along park paths: a ride counts only if a path (or the entrance) is right next to it */
 let tpReachCache = {sig: '', set: null};
-/* 🟫 a path can go under tall coaster track (Hill, Tall Hill, Sky Hill): S.map.tpUnder marks those squares */
+/* 🟫 a path can go under high coaster track (Medium, Tall or Sky Track): S.map.tpUnder marks those squares */
 const tpTallTrack = v => isTP(v) && ['hill', 'tall', 'sky'].includes(tpOf(v).k);
 const tpUnderPath = (k, s = S) => !!(s.map && s.map.tpUnder && s.map.tpUnder[k] && tpTallTrack(s.map.play[k]));
 const tpIsWalkPath = (k, s = S) => { const v = s.map && s.map.play && s.map.play[k]; return (isTP(v) && tpOf(v).k === 'path') || tpUnderPath(k, s); };
@@ -5996,7 +5996,7 @@ function tpPanel(){
   const P0 = tpState(), draw = () => {
     const st = tpStats(), d = tpDay(st, 1), net = r2(d.rev + d.gift - (st.open ? st.upkeep : 0)), rides = st.mode === 'rides';
     const other = tpDay(Object.assign({}, st, {mode: rides ? 'gate' : 'rides'}), 1); const lc = tpLineCounts(st, d);
-    const cs = st.coasters, cLine = cs.length ? cs.map((c, i) => c.ok ? `🎢 Coaster ${cs.length > 1 ? i + 1 : ''}: ${c.tiles.length} pieces, ${c.hills} ${c.hills === 1 ? 'hill' : 'hills'}, ${c.loops} ${c.loops === 1 ? 'loop' : 'loops'}, ${c.curves} ${c.curves === 1 ? 'curve' : 'curves'} · fun +${c.fun}` : `🚧 Coaster ${cs.length > 1 ? i + 1 : ''} isn't finished. ${c.why}`).join('<br>') : '';
+    const cs = st.coasters, cLine = cs.length ? cs.map((c, i) => c.ok ? `🎢 Coaster ${cs.length > 1 ? i + 1 : ''}: ${c.tiles.length} pieces, ${c.hills} high ${c.hills === 1 ? 'piece' : 'pieces'}, ${c.loops} ${c.loops === 1 ? 'loop' : 'loops'}, ${c.curves} ${c.curves === 1 ? 'curve' : 'curves'} · fun +${c.fun}` : `🚧 Coaster ${cs.length > 1 ? i + 1 : ''} isn't finished. ${c.why}`).join('<br>') : '';
     const step = p => r2(Math.min(TP_TUNE.maxPrice, Math.max(rides ? .01 : TP_TUNE.minPrice, p)));
     const thoughts = tpThoughts(st).sort((a, b) => b[2] - a[2]).slice(0, 4);
     $('hsPopBody').innerHTML = `<div class="hsbig">🎢</div>
@@ -10300,13 +10300,13 @@ function applyTool(x, y, first){
       if (first) tpSnapServed();
       const p = TP[tpPick];
       if (p.k === 'path' && o && o.type === 'play' && isTrack(M.play[k])) {   // 🟫 a path under the coaster, if the track is up high
-        if (!tpTallTrack(M.play[k])) { if (first) toast('🟫 Paths can only go under high track: a Hill, Tall Hill or Sky Hill. Tap this track with a Hill piece to raise it first!', 'warn'); return false; }
+        if (!tpTallTrack(M.play[k])) { if (first) toast('🟫 Paths can only go under high track: Medium Track, Tall Track or Sky Track. Tap this Low Track with one of those to raise it first!', 'warn'); return false; }
         M.tpUnder = M.tpUnder || {}; if (M.tpUnder[k]) return false;
         if (!tpSpend(p.cost)) { if (!strokeNote) { strokeNote = true; toast(`💸 You only have ${fmt(tpMoney(), true)} in Investment Cash and Investments.`, 'warn'); } return false; }
         M.tpUnder[k] = 1; if (first) { playSound('cash'); toast('🟫 Path built under the coaster! Guests can walk right under it. 🎢', 'good'); } return true;
       }
       if (p.cat === 'coaster' && o && o.type === 'play' && isTrack(M.play[k])) {
-        if (M.tpUnder && M.tpUnder[k] && !['hill', 'tall', 'sky'].includes(p.k)) { if (first) toast('🟫 There\'s a path under this track, so it has to stay high (a Hill, Tall Hill or Sky Hill). Bulldoze it to take the path away first.', 'warn'); return false; }   // Hill on flat track raises it; Track on a hill lowers it
+        if (M.tpUnder && M.tpUnder[k] && !['hill', 'tall', 'sky'].includes(p.k)) { if (first) toast('🟫 There\'s a path under this track, so it has to stay high (Medium Track, Tall Track or Sky Track). Bulldoze it to take the path away first.', 'warn'); return false; }   // Hill on flat track raises it; Track on a hill lowers it
         const cur = tpOf(M.play[k]); if (cur.k === 'station' || cur.k === p.k || p.k === 'station') return false;
         const diff = r2(p.cost - cur.cost); if (diff > 0 && !tpSpend(diff)) { if (first) toast(`💸 You only have ${fmt(tpMoney(), true)} in Investment Cash and Investments.`, 'warn'); return false; }
         if (first && p.k === 'loop') { const [x0, y0] = unK(k), n = TP_DIRS.filter(([dx, dy]) => isTrack(M.play[K(x0 + dx, y0 + dy)])); if (!(n.length === 2 && n[0][0] === -n[1][0] && n[0][1] === -n[1][1])) toast('➰ A loop needs straight track: track on both sides, in a line.', 'warn'); }
