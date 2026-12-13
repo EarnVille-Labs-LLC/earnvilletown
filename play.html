@@ -5682,7 +5682,7 @@ const TP = [
   {k: 'swing', name: 'Swing Ride', short: 'Swings', icon: '🎪', cost: 4, fun: 5, cat: 'ride', ground: '#eadfc6', info: 'Fly around in a circle.'},
   {k: 'ship', name: 'Pirate Ship', short: 'Pirate', icon: '🏴‍☠️', cost: 5, fun: 6, cat: 'ride', ground: '#eadfc6', info: 'Swing way up high, back and forth. Arrr!'},
   {k: 'food', name: 'Snack Stand', short: 'Snacks', icon: '🌭', cost: 1, fun: 0, cat: 'snack', ground: '#eadfc6', info: 'Hot dogs and popcorn. Each stand brings 10% more visitors (up to 3 stands).'},
-  {k: 'station', name: 'Coaster Station', short: 'Station', icon: '🚉', cost: 5, fun: 0, cat: 'coaster', ground: '#ddd2bb', info: 'Where riders get on. Every roller coaster needs exactly one.'},
+  {k: 'station', name: 'Coaster Station', short: 'Station', icon: '🚉', cost: 5, fun: 0, cat: 'coaster', ground: '#ddd2bb', info: 'Where riders get on and off. Every roller coaster needs at least one. Add another and the train stops at both!'},
   {k: 'track', name: 'Low Track', short: 'Low Track', icon: '🛤️', cost: .2, fun: 0, cat: 'coaster', info: 'Track right near the ground. Drag to lay it, and make a loop back to the station!'},
   {k: 'hill', name: 'Medium Track', short: 'Medium Track', icon: '⛰️', cost: .3, fun: 0, cat: 'coaster', info: 'Track up off the ground. Higher track makes a coaster more exciting, and paths can go under it! Tap Low Track to raise it.'},
   {k: 'path', name: 'Park Path', short: 'Path', icon: '🟫', cost: .1, fun: 0, cat: 'path', ground: '#dcc9a3', info: 'Sidewalks for your guests. Drag from the entrance to every ride, or guests can\'t get to it!'},
@@ -5722,7 +5722,6 @@ function tpCoasters(){
     const curves = comp.filter(c => nb(c).length === 2 && !straight(c)).length;
     let why = '', loop = null;
     if (!st.length) why = 'It needs a 🚉 Coaster Station.';
-    else if (st.length > 1) why = 'A coaster can only have one station.';
     else if (comp.length < 4) why = 'It needs more track. Make a loop that comes back to the station!';
     else if (comp.some(c => nb(c).length !== 2)) why = 'The track has a gap, a dead end or a fork. Make one big loop back to the station!';
     else if (comp.some(c => kOf(c) === 'loop' && !straight(c))) why = 'A loop-the-loop has to sit on straight track, with track on both sides in a line.';
@@ -5731,7 +5730,7 @@ function tpCoasters(){
       if (loop.length !== comp.length) { why = 'Make one big loop back to the station!'; loop = null; } }
     const lift = comp.reduce((a, c) => a + ({hill: 1.5, tall: 2.5, sky: 3.5}[kOf(c)] || 0), 0);
     const fun = loop ? Math.min(40, Math.round(5 + .5 * comp.length + lift + 4 * loops + .4 * curves)) : 0;
-    out.push({tiles: comp, loop, ok: !!loop, hills, loops, curves, why, fun});
+    out.push({tiles: comp, loop, ok: !!loop, hills, loops, curves, why, fun, stations: st});
   }
   tpCache = {sig, list: out}; return out;
 }
@@ -5770,8 +5769,13 @@ function tpLines(town){
 }
 const tpIsRideish = v => isTP(v) && (tpOf(v).cat === 'ride' || tpOf(v).k === 'station');
 const tpServed = (k, v, s = S) => tpIsRideish(v) ? !!tpLines(s).byRide[k] : tpReach(s).has(k);
+/* a coaster can have more than one station: it's one ride, named by its first station, and it runs if any station has a working line */
+const tpCoasterAt = k => (S && S.map ? tpCoasters() : []).find(c => c.ok && c.stations.includes(k));
+const tpMain = k => { const c = isTP(S.map.play[k]) && tpOf(S.map.play[k]).k === 'station' ? tpCoasterAt(k) : null; return c ? c.loop[0] : k; };
+const tpCoasterServed = c => c.stations.some(s => tpLines().byRide[s]), tpCoasterBroken = c => c.stations.some(s => tpIsBroken(s));
 function tpRideWhy(k, s = S){   // '' when the ride is running; otherwise what's missing
   const L = tpLines(s); if (L.byRide[k]) return '';
+  if (s === S) { const c = tpCoasterAt(k); if (c && c.stations.some(x => L.byRide[x])) return ''; }
   const nq = L.near[k] || []; if (!nq.length) return 'line';
   const reach = tpReach(s); return nq.some(q => reach.has(q)) ? 'shared' : 'walk';
 }
@@ -5829,6 +5833,7 @@ function tpRidePanel(k){
   const draw = () => {
     const v = P2[k]; if (!isTP(v)) { hsPopClose(); return; }
     const p = tpOf(v), coaster = p.k === 'station', c = coaster ? tpCoasters().find(c => c.ok && c.loop[0] === k) : null;
+    if (coaster && !c && tpCoasterAt(k)) { k = tpCoasterAt(k).loop[0]; return draw(); }
     const name = coaster ? 'Roller Coaster' : p.name, icon = coaster ? '🎢' : p.icon, low = name.toLowerCase();
     const st = tpStats(), d = tpDay(st, 1), r = st.rideList.find(r => r.k === k), why = tpRideWhy(k), broken = tpIsBroken(k), rides = st.mode === 'rides';
     const lc = tpLineCounts(st, d), n = r ? lc[k] || 0 : 0, riders = Math.round(d.riders[k] || 0);
@@ -5855,14 +5860,14 @@ function tpRidePanel(k){
 }
 /* after building: ask for a line next to a new ride, and say when a ride opens */
 let tpLineNext = null, tpLineDone = null, tpLineBack = null, tpServedSnap = null;
-function tpSnapServed(){ const L = tpLines(); tpServedSnap = new Set(Object.keys(L.byRide)); }
+function tpSnapServed(){ const L = tpLines(); tpServedSnap = new Set(Object.keys(L.byRide).flatMap(r => [r, tpMain(r)])); }
 function tpAfterStroke(){
   const P2 = S.map.play, L = tpLines(), nm = r => tpOf(P2[r]).k === 'station' ? 'roller coaster' : tpOf(P2[r]).name.toLowerCase();
-  const opened = tpServedSnap ? Object.keys(L.byRide).filter(r => !tpServedSnap.has(r)) : []; tpServedSnap = null;
+  const opened = tpServedSnap ? [...new Set(Object.keys(L.byRide).filter(r => !tpServedSnap.has(r)).map(tpMain))].filter(r => !tpServedSnap.has(r)) : []; tpServedSnap = null;
   const nextUp = tpLineNext, done = tpLineDone; tpLineNext = null; tpLineDone = null;
   if (opened.length) { toast(`✅ The ${opened.map(nm).join(' and the ')} ${opened.length > 1 ? 'are' : 'is'} open! Guests line up here to get on and off.`, 'good'); try { playSound('stars'); } catch (e) {}
     if (tpLineBack != null) { tpPick = tpLineBack; tpLineBack = null; kidHint(); } return; }
-  if (nextUp && isTP(P2[nextUp.k]) && !L.byRide[nextUp.k]) {
+  if (nextUp && isTP(P2[nextUp.k]) && tpRideWhy(nextUp.k)) {
     if (tpLineBack == null) tpLineBack = nextUp.back; tpPick = TPK.queue; kidHint();
     toast(`🚶 Now put a Ride Line right next to the ${nextUp.name}. It's the way in and out, and it has to touch a 🟫 Park Path. Until then the ride stays dark.`, 'good'); return; }
   if (done && isTP(P2[done])) {
@@ -5912,7 +5917,7 @@ function tpStats(town){
     let f = p.fun || 0; if (p.k === 'haunted' && new Date().getMonth() === 9) f += 3;   // extra spooky in October
     fun += f; if (isR) { rides++; rideList.push({k, name: p.name, icon: p.icon, fun: f}); } }
   const cs = s === S ? tpCoasters() : [];
-  for (const c of cs) if (c.ok) { const st = c.loop[0]; if (!lines.byRide[st]) { cut.push('Roller coaster'); continue; } if (broken.includes(st)) continue; fun += c.fun; rides++; rideList.push({k: st, name: 'Roller Coaster', icon: '🎢', fun: c.fun}); }
+  for (const c of cs) if (c.ok) { const st = c.loop[0]; if (!c.stations.some(x => lines.byRide[x])) { cut.push('Roller coaster'); continue; } if (c.stations.some(x => broken.includes(x))) continue; fun += c.fun; rides++; rideList.push({k: st, name: 'Roller Coaster', icon: '🎢', fun: c.fun}); }
   const homes = (s.homes || []).length, biz = (s.biz || []).filter(b => b && b.x != null).length;
   const crowd = Math.min(T.crowdMax, T.crowdBase + homes * T.perHome + biz * T.perBiz);
   const fair = r2(T.fairBase + fun * T.fairPerFun), ridesPer = Math.max(1, Math.min(rides || 1, 2 + fun / 15)), fairRide = Math.max(.01, r2(fair / ridesPer * 1.25));
@@ -5980,7 +5985,7 @@ function tpDaily(){
   for (let i = 0; i < days; i++) {
     const st = tpStats(), d = tpDay(st, .85 + Math.random() * .3); v += d.v; rev = r2(rev + d.rev); gift = r2(gift + d.gift); up = r2(up + st.upkeep);
     P0.dirt = Math.min(100, (P0.dirt || 0) + d.v * .6 / (1 + st.cans * 1.5));   // litter piles up; trash cans help a lot
-    const P2 = S.map.play, ridesNow = Object.keys(P2).filter(k => isTP(P2[k]) && (tpOf(P2[k]).cat === 'ride' || tpOf(P2[k]).k === 'station') && tpLines().byRide[k] && !tpIsBroken(k));
+    const P2 = S.map.play, ridesNow = Object.keys(P2).filter(k => isTP(P2[k]) && (tpOf(P2[k]).cat === 'ride' || tpOf(P2[k]).k === 'station') && tpLines().byRide[k] && !tpIsBroken(k) && tpMain(k) === k);
     for (const k of ridesNow) if (tpBrokenList().length < 3 && Math.random() < (tpOf(P2[k]).k === 'station' ? .03 : .05)) { P0.broken = [...tpBrokenList(), k]; newly.push(tpOf(P2[k]).name); }
   }
   let net = r2(rev + gift - up); if (net < 0) net = -Math.min(-net, Math.max(0, S.cash));
@@ -6053,7 +6058,7 @@ function tpReport(){
 function tpPoke(key){
   const P2 = S.map.play, v = P2[key], p = tpOf(v), [x, y] = unK(key);
   if (p.k === 'gate') { tpPanel(); return true; }
-  if (p.cat === 'ride' || (p.k === 'station' && tpCoasters().some(c => c.ok && c.loop[0] === key))) { playSound('tap'); tpRidePanel(key); return true; }
+  if (p.cat === 'ride' || (p.k === 'station' && tpCoasterAt(key))) { playSound('tap'); tpRidePanel(tpMain(key)); return true; }
   if (p.k === 'queue') { const r = tpLines().byQueue[key]; playSound('tap');
     if (r) { tpRidePanel(r); return true; }
     const touches = TP_DIRS.some(([dx, dy]) => tpIsRideish(P2[K(x + dx, y + dy)]));
@@ -6432,8 +6437,13 @@ function tpDrawLive(objs, now){
   const P2 = S.map.play, t = performance.now(), dt = Math.min(.1, (t - (tpGuests.last || t)) / 1000); tpGuests.last = t;
   for (const c of tpCoasters()) {
     if (!c.ok) continue;
-    const L = c.loop.length, speed = 1.7, ride = L / speed * 1000, pause = 2200, cyc = (t + (unK(c.loop[0])[0] * 977)) % (ride + pause);
-    const stopped = !tpLines().byRide[c.loop[0]] || tpIsBroken(c.loop[0]), u0 = stopped || cyc < pause ? 0 : (cyc - pause) / 1000 * speed;
+    const L = c.loop.length, speed = 1.7, pause = 2200, sIdx = c.loop.map((k, i) => tpOf(P2[k]).k === 'station' ? i : -1).filter(i => i >= 0);
+    const total = sIdx.length * pause + L / speed * 1000, stopped = !tpCoasterServed(c) || tpCoasterBroken(c);
+    let u0 = 0;
+    if (!stopped) { let cyc = (t + (unK(c.loop[0])[0] * 977)) % total;
+      for (let j = 0; j < sIdx.length; j++) { const a = sIdx[j], b = j + 1 < sIdx.length ? sIdx[j + 1] : L, run = (b - a) / speed * 1000;   // wait at this station, then ride to the next one
+        if (cyc < pause) { u0 = a; break; } cyc -= pause;
+        if (cyc < run) { u0 = a + cyc / 1000 * speed; break; } cyc -= run; } }
     const pt = u => { u = ((u % L) + L) % L; const i = Math.floor(u), f = u - i, a = unK(c.loop[i]), b = unK(c.loop[(i + 1) % L]), ha = tpTrackH(P2[c.loop[i]]), hb = tpTrackH(P2[c.loop[(i + 1) % L]]);
       let x = a[0] + .5 + (b[0] - a[0]) * f, y = a[1] + .5 + (b[1] - a[1]) * f, z = ha + (hb - ha) * f;
       const ni = Math.round(u) % L, g = u - Math.round(u);   // going around a loop-the-loop
@@ -6455,7 +6465,7 @@ function tpDrawLive(objs, now){
   try { tpGuestTick(dt, t); for (const g of tpGuests.list) objs.push(tpGuestDraw(g, t)); } catch (e) { console.warn('park guests', e); }
   try {   // 🚶 the lines: more people wait at the popular rides
     const L = tpLines(), N = (open && tpGuests.lineN) || {}, top = Math.max(0, ...Object.values(N));
-    for (const [q, r] of Object.entries(L.byQueue)) { const n = tpIsBroken(r) ? 0 : (N[r] || 0); if (!n) continue; const [qx, qy] = unK(q), looks = tpLineLooks(q);
+    for (const [q, r0] of Object.entries(L.byQueue)) { const r = tpMain(r0), n = tpIsBroken(r0) ? 0 : (N[r] || 0); if (!n) continue; const [qx, qy] = unK(q), looks = tpLineLooks(q);
       const F = tpQueueFrame(q);
       for (let i = 0; i < n; i++) { const [a, c] = TP_QSLOTS[TP_QSLOTS.length - n + i], fwd = Math.floor((TP_QSLOTS.length - n + i) / 3) % 2 ? -1 : 1, step = Math.max(0, Math.sin(t / 700 + i * .9)) * .025 * fwd;   // the front of the line is at the ride
         objs.push(tpGuestDraw(looks[i], t, F.at(a + step, c))); }
@@ -6466,7 +6476,7 @@ function tpDrawLive(objs, now){
       for (let i = 0; i < n; i++) objs.push(tpGuestDraw(looks[i], t, [bx + (i ? .66 : .36), by + .5 + (i ? .15 : -.15)], true)); }
     // glowing squares where a new line could go, while you're placing lines
     if (typeof tool !== 'undefined' && tool === 'tpark' && !pickOffNow() && TP[tpPick] && TP[tpPick].k === 'queue') { const glow = (Math.sin(t / 250) + 1) / 2, seen = new Set();
-      for (const [k, v] of Object.entries(P2)) if (tpIsRideish(v) && !L.byRide[k]) { const [x, y] = unK(k);
+      for (const [k, v] of Object.entries(P2)) if (tpIsRideish(v) && tpRideWhy(k)) { const [x, y] = unK(k);
         for (const [dx, dy] of TP_DIRS) { const n2 = K(x + dx, y + dy); if (seen.has(n2) || !S.map.land[n2] || occ[n2] || S.map.road[n2] || (S.map.lake && S.map.lake[n2])) continue; seen.add(n2);
           const [nx, ny] = unK(n2); objs.push([nx + ny - .9, () => poly(tileDiamond(nx, ny, .06), `rgba(255,211,77,${.3 + glow * .4})`, '#ffffff', 1.4)]); } } }
   } catch (e) { console.warn('ride lines', e); }
