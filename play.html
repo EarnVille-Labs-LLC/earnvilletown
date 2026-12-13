@@ -17011,7 +17011,7 @@ function evTap(x, y){
    and stay on the track: off the track your kart is very slow. Buildings, houses and water block you.
    The track is new every time, or make your own. Race 🤖 Robo, or challenge a friend in Play Together. */
 let kd = null, kdEdit = null, kr = null;   // kd: you're driving · kdEdit: making a track · kr: a race with a friend
-const KD = {edge: .6, max: 5.4, back: 2, slow: 2.4, acc: 5.5, coast: 3, brake: 10, turn: 2.7, gate: 1.35, off: 1.75, laps: 2};
+const KD = {edge: .4, max: 5.4, back: 2, slow: 2.4, acc: 5.5, coast: 3, brake: 10, turn: 2.7, gate: 1.35, off: 1.75, laps: 2};
 const kdCan = () => ownsMine('kart');
 function kdLook(){ return hsVisit ? (hsVisit.fullLook || myLook()) : myLook(); }
 function kdBlocked(x, y, r = .14){
@@ -17212,17 +17212,27 @@ function kdObjs(objs, now){
   if (d.v > max) d.v = Math.max(max, d.v - 4 * dt);   // off the track: slow down gently, not a sudden stop if (d.v < -KD.back) d.v = -KD.back;
   if (st) d.a += st * KD.turn * (.35 + .65 * Math.min(1, Math.abs(d.v) / 2.5)) * (d.v < -.05 ? -1 : 1) * dt;
   const nx = d.x + Math.cos(d.a) * d.v * dt, ny = d.y + Math.sin(d.a) * d.v * dt;
-  if (!kdBlocked(nx, ny)) { d.x = nx; d.y = ny; }
+  const racing = !!(R && R.L && go);
+  if (racing || !kdBlocked(nx, ny)) { d.x = nx; d.y = ny; }   // racing: only the track's edges matter, so houses never stop you
   else if (!kdBlocked(nx, d.y)) { d.x = nx; d.v *= 1 - 1.2 * dt; }   // scraping along a wall: slide along it, only a little slower
   else if (!kdBlocked(d.x, ny)) { d.y = ny; d.v *= 1 - 1.2 * dt; }
   else { if (Math.abs(d.v) > 1.5 && now - d.bumpT > 400) { d.bumpT = now; try { playSound('tap'); } catch (e) {} if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {} } d.v = -d.v * .25; }
   d.scrape = false;
-  if (R && R.L && go) {   // racing: the edges of the track are like soft walls. You stay on the track, and rubbing the edge slows you a little
+  if (racing) {   // racing: the edges of the track are like soft walls. You stay on the track, and rubbing the edge slows you a little and turns you along it
     const L = R.L, N = L.s.length, s0 = R.si == null ? L.gi[0] : R.si; let best = 1e9, bi = s0;
     for (let k = -12; k <= 30; k++) { const j = (s0 + k + N) % N, q = L.s[j], d2 = (q[0] - d.x) ** 2 + (q[1] - d.y) ** 2; if (d2 < best) { best = d2; bi = j; } }
     if (best > 6) for (let j = 0; j < N; j++) { const q = L.s[j], d2 = (q[0] - d.x) ** 2 + (q[1] - d.y) ** 2; if (d2 < best) { best = d2; bi = j; } }
-    const q = L.s[bi], dist = Math.sqrt(best);
-    if (dist > KD.edge) { const f = KD.edge / dist, tx = q[0] + (d.x - q[0]) * f, ty = q[1] + (d.y - q[1]) * f; if (!kdBlocked(tx, ty)) { d.x = tx; d.y = ty; } d.v *= 1 - 1.2 * dt; d.scrape = true; }
+    // the closest spot on the middle of the track (on the little pieces before and after the nearest dot)
+    let cq = L.s[bi], cd = Math.sqrt(best);
+    for (const [a, b] of [[L.s[(bi - 1 + N) % N], L.s[bi]], [L.s[bi], L.s[(bi + 1) % N]]]) {
+      const vx = b[0] - a[0], vy = b[1] - a[1], m2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((d.x - a[0]) * vx + (d.y - a[1]) * vy) / m2)), px = a[0] + vx * t, py = a[1] + vy * t, dd = Math.hypot(d.x - px, d.y - py);
+      if (dd < cd) { cd = dd; cq = [px, py]; } }
+    if (cd > KD.edge) {
+      const f = KD.edge / cd; d.x = cq[0] + (d.x - cq[0]) * f; d.y = cq[1] + (d.y - cq[1]) * f;
+      const A = L.s[(bi - 2 + N) % N], B = L.s[(bi + 2) % N], ta = Math.atan2(B[1] - A[1], B[0] - A[0]), fwd = Math.cos(d.a - ta) >= 0 ? ta : ta + Math.PI;
+      d.a += Math.atan2(Math.sin(fwd - d.a), Math.cos(fwd - d.a)) * Math.min(1, 5 * dt);   // turn the kart along the edge so you glide around
+      d.v *= 1 - 1.2 * dt; d.scrape = true;   // a little slower when you rub the edge, so clean driving is fastest
+    }
   }
   evMe.x = evMe.tx = d.x; evMe.y = evMe.ty = d.y; evMe.path = null; evMe.moving = false;
   if (R) kdRaceStep(R, now, dt);
@@ -17273,7 +17283,7 @@ function drawKartTop(x, y, a, o, now){
 function kdNewRace(L, opt){
   opt = opt || {};
   return {L, prog: 0, maxProg: 0, t0: 0, goAt: performance.now() + (opt.wait || 3200), done: false, side: opt.side || 0, trackId: opt.trackId || null,
-    bot: opt.bot ? {s: 0, x: 0, y: 0, a: 0, sp: 3.5 + Math.random() * .4, moving: false, fin: 0} : null, live: !!opt.live, lastCount: 4};
+    bot: opt.bot ? {s: 0, x: 0, y: 0, a: 0, sp: 4.2 + Math.random() * .4, moving: false, fin: 0} : null, live: !!opt.live, lastCount: 4};
 }
 function kdRaceStep(R, now, dt){
   const L = R.L, n = L.pts.length;
