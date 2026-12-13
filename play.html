@@ -17163,7 +17163,8 @@ async function livePick(){
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button><button type="button" class="ptmail" id="ptMail">✉️ Invite a friend by email</button></div>`,
     () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose;
             const all = listNow();
-            $('hsPopBody').querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { b.disabled = true; b.textContent = 'Opening…'; liveJoin(all[+b.dataset.lv], b.dataset.m); });
+            $('hsPopBody').querySelectorAll('[data-lv]').forEach(b => { b.onclick = () => { if (liveJoining) return; b.disabled = true; b.textContent = 'Opening…'; liveJoin(all[+b.dataset.lv], b.dataset.m); };
+              if (liveJoining && all[+b.dataset.lv] && all[+b.dataset.lv].uid === liveJoining) { b.disabled = true; b.textContent = 'Opening…'; } });   // the list refreshed while a town is opening
             $('hsPopBody').querySelectorAll('[data-ptbot]').forEach(b => b.onclick = () => { hsPopClose(); openBotPicker(b.dataset.ptbot); });
             if ($('ptSay')) $('ptSay').onclick = () => { hsPopClose(); openSay(); };
             if ($('ptMail')) $('ptMail').onclick = () => { hsPopClose(); askCode('Friends', 'Type the 4-digit parent code to invite a friend\'s family.', () => openFriends('invite')); };
@@ -17263,18 +17264,30 @@ async function ptDebug(){
 }
 if (/[?&]ptdebug=1/.test(location.search)) setTimeout(() => { try { ptDebug(); } catch (e) { alert(e); } }, 9000);
 window.__evPt = {poll: () => { ptTownsAt = 0; return ptPoll(); }, set: s => { ptOnline = new Set(s); ptPaint(); }, notify: (t, n) => ptNotify(t, n || 1), first: v => { ptFirst = v; }};   // test hook
+const liveTownCache = {};
+let liveJoining = null;
 async function liveLoadTown(t){
   if (t.own) return {town: townCopy(store.list[t.own]), ver: store.list[t.own].savedAt || 0};
   const meta = (await fdb().collection('data/users/' + t.fam + '/sync/towns').doc(t.uid).get()).data();
   if (!meta || meta.archived || meta.deleted) throw new Error('This town was put away, so it can\'t be played right now.');   // archived towns are never shared
-  let text = '';
-  for (let i = 0; i < meta.parts; i++) { const p = await fdb().collection('data/users/' + t.fam + '/sync/towns/' + t.uid + '/parts').doc(meta.updatedAt + '_' + i).get(); if (!p.exists) throw new Error('changed'); text += p.data().d; }
+  const c = liveTownCache[t.uid]; if (c && c.ver === meta.updatedAt) return {town: townCopy(JSON.parse(c.text)), ver: c.ver};   // opened before and not changed since
+  const col = fdb().collection('data/users/' + t.fam + '/sync/towns/' + t.uid + '/parts');
+  const parts = await Promise.all(Array.from({length: meta.parts}, (_, i) => col.doc(meta.updatedAt + '_' + i).get()));   // all the pieces at once, not one after another (much faster for big towns)
+  if (parts.some(p => !p.exists)) throw new Error('changed');
+  const text = parts.map(p => p.data().d).join('');
+  liveTownCache[t.uid] = {ver: meta.updatedAt, text};
   return {town: townCopy(JSON.parse(text)), ver: meta.updatedAt};
 }
 async function liveJoin(t, mode){
-  if (hsVisit) return;
+  if (hsVisit || liveJoining) return;
+  liveJoining = t.uid;
   let got;
-  try { got = await liveLoadTown(t); } catch (e) { console.warn(e); toast(/put away/.test(e && e.message || '') ? '📦 ' + e.message : 'That town could not be opened. Try again in a moment.', 'warn'); hsPopClose(); return; }
+  try { got = await liveLoadTown(t); }
+  catch (e) {   // the town was being saved right then: try once more
+    if (/changed/.test(e && e.message || '')) { try { got = await liveLoadTown(t); } catch (e2) { e = e2; } }
+    if (!got) { liveJoining = null; console.warn(e); toast(/put away/.test(e && e.message || '') ? '📦 ' + e.message : 'That town could not be opened. Try again in a moment.', 'warn'); hsPopClose(); return; }
+  }
+  liveJoining = null;
   hsPopClose();
   const fullLook = myLook(), ride = curRide();
   startVisit(got.town, {familyUid: t.fam, townUid: t.uid, townName: t.name, who: t.who || '', live: mode});
@@ -19428,7 +19441,7 @@ function kdStop(quiet){
 /* ---- every frame ---- */
 function kdObjs(objs, now){
   // something else asked your person to go somewhere or do something (Play, a job, a playground…): hop out of the kart and let them go
-  if ((evAct && evAct.t0) || (evMe.path && evMe.path.length) || evMe.arrive || Math.abs(evMe.tx - kd.x) > .01 || Math.abs(evMe.ty - kd.y) > .01) {
+  if ((evAct && evAct.t0) || evMe.arrive || (kd.tx0 != null && (evMe.tx !== kd.tx0 || evMe.ty !== kd.ty0))) {
     const keep = {tx: evMe.tx, ty: evMe.ty, path: evMe.path, arrive: evMe.arrive};
     if (kd.race && !kd.race.done && kr) kraceLeave(true);
     kd.race = null; kdStop(true); Object.assign(evMe, keep); evMe.moving = !!(keep.path && keep.path.length) || Math.hypot(keep.tx - evMe.x, keep.ty - evMe.y) > .05;
@@ -19467,7 +19480,7 @@ function kdObjs(objs, now){
       d.v *= 1 - 1.2 * dt; d.scrape = true;   // a little slower when you rub the edge, so clean driving is fastest
     }
   }
-  evMe.x = evMe.tx = d.x; evMe.y = evMe.ty = d.y; evMe.path = null; evMe.moving = false;
+  evMe.x = evMe.tx = d.x; evMe.y = evMe.ty = d.y; evMe.path = null; evMe.moving = false; evMe.pathFor = evMe.tx + ',' + evMe.ty; d.tx0 = evMe.tx; d.ty0 = evMe.ty;   // (no path-finding while you drive)
   if (R) kdRaceStep(R, now, dt);
   // the camera follows you
   { const s0 = toScreen(P(d.x, d.y)), kk = 1 - Math.exp(-dt * 4); cam.px += (cw / 2 - s0[0]) * kk; cam.py += (ch * .55 - s0[1]) * kk; }
