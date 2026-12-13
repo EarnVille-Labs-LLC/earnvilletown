@@ -3819,7 +3819,10 @@ function buildOcc(){
   (S.biz || []).forEach((b, i) => { if (b.x !== null) occ[K(b.x, b.y)] = {type:'biz', i}; });
   S.homes.forEach((h, i) => { occ[K(h.x, h.y)] = {type:'home', i}; });
   (S.flips || []).forEach((h, i) => { occ[K(h.x, h.y)] = {type:'flip', i}; });
-  for (const [id, pos] of Object.entries(S.jobPlaces || {})) if (pos) occ[K(pos[0], pos[1])] = {type:'job', id};
+  for (const [id, pos] of Object.entries(S.jobPlaces || {})) if (pos) {
+    if (id === 'airport') { const rows = ((S.airport && S.airport.runways) || 1) + 1; for (let dx = 0; dx < 4; dx++) for (let dy = 0; dy < rows; dy++) occ[K(pos[0] + dx, pos[1] + dy)] = {type:'job', id}; }   // ✈️ 4 squares long
+    else occ[K(pos[0], pos[1])] = {type:'job', id};
+  }
 }
 const isLand = (x, y) => !!S.map.land[K(x, y)];
 const isRoad = (x, y) => !!S.map.road[K(x, y)];
@@ -9637,6 +9640,7 @@ function sameItem(o, it){
   return o.key === it.key;
 }
 function footprint(it, x, y){
+  if (it.type === 'job' && it.id === 'airport') { const rows = ((S.airport && S.airport.runways) || 1) + 1, out = []; for (let dy = 0; dy < rows; dy++) for (let dx = 0; dx < 4; dx++) out.push([x + dx, y + dy]); return out; }
   if (it.type !== 'bld') return [[x, y]];
   const [w, h] = bldSize(it.name), out = [];
   for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) out.push([x + dx, y + dy]);
@@ -13324,6 +13328,7 @@ const JOB_PLACES = {diner: 'Diner', pizza: 'Pizza Shop', wash: 'Car Wash', lemon
 let jobPlacing = null;
 function jobDoor(id){
   if (String(id).startsWith('b:')) { const b = (S.biz || []).find(x => 'b:' + x.id === id); return b && b.x != null ? [b.x + .5, b.y + 1.12] : null; }
+  if (id === 'airport') { const pos = S.jobPlaces && S.jobPlaces.airport; return pos ? [pos[0] + 1.2, pos[1] + ((S.airport && S.airport.runways) || 1) + 1.12] : null; }   // the terminal's front door
   if (JOB_PLACES[id]) { const pos = S.jobPlaces && S.jobPlaces[id]; return pos ? [pos[0] + .5, pos[1] + 1.12] : null; }
   const name = id === 'park' ? 'park' : id === 'coins' ? 'bank' : null, b = name && S.map.bld && S.map.bld[name];
   if (!b) return null; const dd = DOOR[name] || [1, 2]; return [b[0] + dd[0] + .5, b[1] + dd[1] + .5];
@@ -13354,10 +13359,20 @@ function beginJobPlacing(id){
   jobPlacing = id;
   let bar = $('evMowBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
   bar.hidden = false; bar.classList.add('evplacing');
-  bar.innerHTML = `<span>👆 Tap anywhere in the yellow to build your <b>${JOB_PLACES[id]}</b></span><button type="button" id="evPlaceCancel" style="background:#9aa7b4">Cancel</button>`;
+  bar.innerHTML = `<span>👆 Tap anywhere in the yellow to build your <b>${JOB_PLACES[id]}</b>${id === 'airport' ? ' (it needs a big open space)' : ''}</span><button type="button" id="evPlaceCancel" style="background:#9aa7b4">Cancel</button>`;
   $('evPlaceCancel').onclick = () => { jobPlacing = null; bar.hidden = true; bar.classList.remove('evplacing'); };
 }
 function placeJobAt(sx, sy){
+  if (jobPlacing === 'airport') {   // ✈️ needs a whole open block: it slides to the closest spot that fits
+    const [tx, ty] = tileAt(sx, sy); buildOcc(); const fit = nearFit({type: 'job', id: 'airport'}, tx, ty);
+    if (!fit) { toast(`✈️ The airport needs an open space 4 squares long and ${((S.airport && S.airport.runways) || 1) + 1} deep (no roads). Add land or move things, then tap again.`, 'warn'); return; }
+    store.arrowJob = 1; S.jobPlaces = S.jobPlaces || {}; S.jobPlaces.airport = fit; jobPlacing = null; freeCache.t = 0;
+    for (const [a, b] of footprint({type: 'job', id: 'airport'}, fit[0], fit[1])) if (S.map.trees) delete S.map.trees[K(a, b)];
+    buildOcc(); save(); playSound('stars');
+    const bar = $('evMowBar'); if (bar) { bar.hidden = true; bar.classList.remove('evplacing'); }
+    toast(`🎉 You built ${(S.airport && S.airport.name) || 'the airport'}! Walking there to start work…`, 'good');
+    setTimeout(() => startJob('airport'), 900); return;
+  }
   const id = jobPlacing, [x, y] = tileAt(sx, sy), k = K(x, y); buildOcc();
   if (!isFree(x, y) || (S.map.trees && S.map.trees[k])) { toast('Tap anywhere in the yellow to build.', 'warn'); return; }
   store.arrowJob = 1;
@@ -13526,73 +13541,128 @@ const DOLCI_OFFICE = (x, y, now) => {   // Vito's real estate office: the Real E
   for (const [u0, u1, v0, v1] of [[.12, .34, .05, .36], [.62, .84, .05, .36], [.14, .3, .57, .77], [.42, .58, .57, .77], [.7, .86, .57, .77]]) glassPoly(faceRect(Fx, u0, u1, v0, v1), '#2b3036');
 };
 /* ---------- ✈️ Airport: open it from Go to Work, design it, then work as the air traffic controller ----------
-   Drag from a plane to draw its path to the runway. It follows your finger's path and lands at the runway's ▶ end.
-   More planes come, faster, the longer you go. If two planes crash, it's game over. 25¢ a landing (with the usual job limits). */
-JOBS.push({id: 'airport', e: '✈️', name: 'Airport', pay: '25¢ a landing', text: 'Be the air traffic controller: drag a path from each plane to the runway so it lands. Keep planes apart, or they crash!'});
+   It covers a block of squares: 4 long, with 1 or 2 runway rows and a front row for the terminal, control tower and heliport.
+   The controller game is a sky view over your own town: drag from a plane to its runway's ▶ end, and from a helicopter to the heliport.
+   More planes come, faster, the longer you go. If two crash, it's game over. 25¢ a landing (with the usual job limits). */
+JOBS.push({id: 'airport', e: '✈️', name: 'Airport', pay: '25¢ a landing', text: 'Be the air traffic controller over your town: drag a path from each plane to the runway and each helicopter to the heliport. Keep them apart, or they crash!'});
 JOB_SHORT.airport = ['Airport', '25¢ a landing'];
 JOB_PLACES.airport = 'Airport';
 OPEN_BIZ.push({p: 75, ids: ['airport']});
 const AP_COLORS = ['#2f6fd0', '#e5372a', '#1f9a5a', '#7b4bd0', '#ef6c2f'];
 const AP_TOWERS = ['Classic', 'Modern', 'Extra tall'];
-const apDesign = () => Object.assign({name: 'EarnVille Airport', dir: 0, col: 0, tower: 0, runways: 1}, S.airport || {});
+const AP_LEN = 4;   // the runway is 4 squares long
+const apDesign = (s = S) => Object.assign({name: 'EarnVille Airport', dir: 0, col: 0, tower: 0, runways: 1, heli: 1}, s.airport || {});
+const apSize = d => [AP_LEN, (d || apDesign()).runways + 1];
 /* the design screen, inside Go to Work */
 function airportDesign(then){
   const d = apDesign();
   $('evJobDlg').hidden = false; $('evJobTitle').textContent = '✈️ Design your airport';
   const sh = $('evJobDlg').querySelector('.sheet'); sh.classList.remove('obnew', 'jobboard');
   const draw = () => {
-    const prev = evThumb('ap' + [d.dir, d.col, d.tower, d.runways].join(''), 900, 900, () => drawAirport(900, 900, 0, d, true));
+    const prev = evThumb('ap2' + [d.dir, d.col, d.tower, d.runways, d.heli].join(''), 900, 900, () => drawAirportAll(900, 900, 0, d, true));
     const opt = (key, val, label, extra = '') => `<button type="button" class="apopt${d[key] === val ? ' on' : ''}" data-k="${key}" data-v="${val}"${extra}>${label}</button>`;
     $('evJobBody').innerHTML = `<div class="apdesign">
       <div class="apprev">${prev ? `<img src="${prev}" alt="Your airport">` : '✈️'}</div>
       <label class="apname">Name <input id="apName" maxlength="20" value="${esc(d.name)}" autocomplete="off"></label>
-      <div class="aprow"><b>🛬 Runways</b>${opt('runways', 1, '1 runway<small>easier</small>')}${opt('runways', 2, '2 runways<small>red and blue planes</small>')}</div>
-      <div class="aprow"><b>↗️ Runway direction</b>${opt('dir', 0, 'Land from the left')}${opt('dir', 1, 'Land from the right')}</div>
+      <div class="aprow"><b>🛬 Runways</b>${opt('runways', 1, '1 runway<small>easier · 4×2 squares</small>')}${opt('runways', 2, '2 runways<small>red and blue planes · 4×3 squares</small>')}</div>
+      <div class="aprow"><b>↗️ Planes land from</b>${opt('dir', 0, 'The left end')}${opt('dir', 1, 'The right end')}</div>
+      <div class="aprow"><b>🚁 Heliport</b>${opt('heli', 1, 'Yes<small>helicopters come too</small>')}${opt('heli', 0, 'No')}</div>
       <div class="aprow"><b>🎨 Terminal color</b>${AP_COLORS.map((c, i) => opt('col', i, '', ` style="background:${c}" aria-label="color ${i + 1}"`)).join('')}</div>
       <div class="aprow"><b>🗼 Control tower</b>${AP_TOWERS.map((n, i) => opt('tower', i, n)).join('')}</div>
       <div class="hsbtns"><button type="button" class="hslater" id="apCancel">Cancel</button><button type="button" class="hsgo" id="apBuild">✅ ${S.jobPlaces && S.jobPlaces.airport ? 'Save my airport' : 'Build it!'}</button></div></div>`;
-    const b = $('evJobBody');
-    b.querySelectorAll('.apopt').forEach(x => x.onclick = () => { d.name = (b.querySelector('#apName').value || '').trim().slice(0, 20) || 'EarnVille Airport'; d[x.dataset.k] = +x.dataset.v; playSound('tap'); draw(); });
+    const b = $('evJobBody'), nm = () => (b.querySelector('#apName').value || '').trim().slice(0, 20) || 'EarnVille Airport';
+    b.querySelectorAll('.apopt').forEach(x => x.onclick = () => { d.name = nm(); d[x.dataset.k] = +x.dataset.v; playSound('tap'); draw(); });
     b.querySelector('#apCancel').onclick = () => renderJobList();
-    b.querySelector('#apBuild').onclick = () => { d.name = (b.querySelector('#apName').value || '').trim().slice(0, 20) || 'EarnVille Airport'; S.airport = d; save(); playSound('stars');
-      if (then) then(); else { toast(`✈️ ${d.name} is updated!`, 'good'); renderJobList(); } };
+    b.querySelector('#apBuild').onclick = () => {
+      d.name = nm(); const pos = S.jobPlaces && S.jobPlaces.airport, old = S.airport;
+      if (pos) { S.airport = d; buildOcc(); if (!canPlaceAt({type: 'job', id: 'airport'}, pos[0], pos[1])) { S.airport = old; buildOcc(); toast('There isn\'t room for 2 runways where your airport is. Move it to a bigger open spot first (Build → ✋ Move).', 'warn'); return; } }
+      S.airport = d; save(); playSound('stars');
+      if (then) then(); else { toast(`✈️ ${d.name} is updated!`, 'good'); renderJobList(); }
+    };
   };
   draw();
 }
-/* the airport in town: a runway, the terminal in your color, a control tower, and a little plane that takes off and lands */
-function drawAirport(x, y, now, d, thumb){
-  d = d || apDesign();
-  const col = AP_COLORS[d.col] || AP_COLORS[0], t = thumb ? 0 : now;
-  poly(tileDiamond(x, y, .02), C('#c9ced3'));
-  const rw = (u0, w0, u1, w1) => { poly([P(x + u0, y + w0, .3), P(x + u1, y + w0, .3), P(x + u1, y + w1, .3), P(x + u0, y + w1, .3)], C('#3f454c')); };
-  const along = d.dir ? 'y' : 'x';
-  if (along === 'x') { rw(.02, .6, .98, .86); for (let i = 0; i < 6; i++) line(P(x + .1 + i * .15, y + .73, .4), P(x + .17 + i * .15, y + .73, .4), C('#ffffff'), 1); if (d.runways === 2) { rw(.02, .9, .98, .99); } }
-  else { rw(.6, .02, .86, .98); for (let i = 0; i < 6; i++) line(P(x + .73, y + .1 + i * .15, .4), P(x + .73, y + .17 + i * .15, .4), C('#ffffff'), 1); if (d.runways === 2) { rw(.9, .02, .99, .98); } }
-  // terminal
-  const tx0 = along === 'x' ? .08 : .08, ty0 = along === 'x' ? .1 : .1, tx1 = along === 'x' ? .55 : .52, ty1 = along === 'x' ? .5 : .55;
-  box(x + tx0, y + ty0, x + tx1, y + ty1, 0, 11, '#eef2f6'); box(x + tx0, y + ty0, x + tx1, y + ty1, 11, 13, col);
-  line(P(x + tx0, y + ty1 + .005, 6), P(x + tx1, y + ty1 + .005, 6), C('#7fc4ff'), 2.6); line(P(x + tx1 + .005, y + ty0, 6), P(x + tx1 + .005, y + ty1, 6), C('#7fc4ff'), 2.6);
-  { const s = P(x + (tx0 + tx1) / 2, y + ty1, 15); ctx.fillStyle = C(col); ctx.font = 'bold 4.4px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✈ ' + (thumb ? 'AIRPORT' : String(d.name).toUpperCase().slice(0, 18)), s[0], s[1]); }
-  // control tower
-  const H = d.tower === 2 ? 44 : d.tower === 1 ? 30 : 34, ox = along === 'x' ? .78 : .3, oy = along === 'x' ? .22 : .78;
-  if (d.tower === 1) { box(x + ox - .04, y + oy - .04, x + ox + .04, y + oy + .04, 0, H, '#dfe5ea'); box(x + ox - .1, y + oy - .1, x + ox + .1, y + oy + .1, H, H + 6, '#7fc4ff'); box(x + ox - .11, y + oy - .11, x + ox + .11, y + oy + .11, H + 6, H + 8, col); }
-  else { box(x + ox - .06, y + oy - .06, x + ox + .06, y + oy + .06, 0, H, d.tower === 2 ? '#c9d1d8' : '#e9e2d0'); box(x + ox - .09, y + oy - .09, x + ox + .09, y + oy + .09, H, H + 6, '#9fd3ff'); box(x + ox - .1, y + oy - .1, x + ox + .1, y + oy + .1, H + 6, H + 7.5, '#5b6470'); }
-  { const b = P(x + ox, y + oy, H + 7.5), top = [b[0], b[1] - 6]; line(b, top, C('#5b6470'), .8); circ(top[0], top[1], 1.4, C(Math.floor(t / 500) % 2 ? '#ff4040' : '#ffd0d0')); }
-  // a little plane going around: takes off from the runway, circles, lands
-  const cyc = (t / 1000) % 12, a = cyc / 12 * Math.PI * 2, R = .7, px = x + .5 + Math.cos(a) * R, py = y + .5 + Math.sin(a) * R, pz = thumb ? 24 : 18 + Math.sin(a) * 6;
-  { const g = P(px, py, 0), p = P(px, py, pz), hd = a + Math.PI / 2; ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(g[0], g[1], 5, 2.2, 0, 0, 7); ctx.fill();
-    ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.atan2(Math.sin(hd) * .5, Math.cos(hd)));
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(-6, -1.4, 12, 2.8); ctx.fillStyle = C(col); ctx.fillRect(-1.6, -5, 3.2, 10); ctx.fillRect(-6, -2.6, 2, 5.2); ctx.restore(); }
+/* drawing the airport in town: the flat parts (runways, apron, heliport) go down first, then the terminal and tower */
+function drawAirportGround(x, y, now, d, thumb){
+  d = d || apDesign(); const R = d.runways, t = thumb ? 0 : now;
+  for (let r = 0; r <= R; r++) for (let i = 0; i < AP_LEN; i++) poly(tileDiamond(x + i, y + r, 0), C('#c9ced3'), C('#b9bfc5'), .6);
+  for (let r = 0; r < R; r++) {
+    const yy = y + r, col = R === 2 ? (r === 0 ? '#e5372a' : '#2f6fd0') : '#f4b400', land0 = (d.dir ? 1 : 0) ^ (R === 2 && r === 1 ? 1 : 0);   // with 2 runways the second one lands the other way
+    poly([P(x + .04, yy + .18, .2), P(x + AP_LEN - .04, yy + .18, .2), P(x + AP_LEN - .04, yy + .82, .2), P(x + .04, yy + .82, .2)], C('#3f454c'));
+    line(P(x + .04, yy + .18, .3), P(x + AP_LEN - .04, yy + .18, .3), C(col), 1.4); line(P(x + .04, yy + .82, .3), P(x + AP_LEN - .04, yy + .82, .3), C(col), 1.4);
+    for (let i = 0; i < 9; i++) { const u = x + .5 + i * .37; line(P(u, yy + .5, .3), P(u + .18, yy + .5, .3), C('#ffffff'), 1.2); }
+    const ex = land0 ? x + AP_LEN - .16 : x + .16;
+    for (let k = 0; k < 5; k++) { const w = yy + .27 + k * .115; line(P(ex - .08, w, .3), P(ex + .08, w, .3), C('#ffffff'), 1.6); }   // the landing end stripes
+    const a = P(land0 ? x + AP_LEN - .45 : x + .45, yy + .5, .4), pulse = thumb ? 1 : 1 + Math.sin(t / 250) * .2;
+    circ(a[0], a[1], 2.6 * pulse, C(col));
+  }
+  if (d.heli) { const hx = x + 3.5, hy = y + R + .5, g = P(hx, hy, .3); ctx.fillStyle = C('#3f454c'); ctx.beginPath(); ctx.ellipse(g[0], g[1], 20, 10, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = C('#f4b400'); ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(g[0], g[1], 17, 8.5, 0, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 9px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.save(); ctx.translate(g[0], g[1]); ctx.scale(1, .55); ctx.fillText('H', 0, 3.5); ctx.restore(); }
 }
-/* 🛬 The air traffic controller game */
+function drawAirportBuildings(x, y, now, d, thumb){
+  d = d || apDesign(); const R = d.runways, yy = y + R, col = AP_COLORS[d.col] || AP_COLORS[0], t = thumb ? 0 : now;
+  // the terminal: 2 squares long, glass front, your color on top, the airport's name
+  box(x + .1, yy + .12, x + 2.2, yy + .82, 0, 13, '#eef2f6'); box(x + .08, yy + .1, x + 2.22, yy + .84, 13, 15.5, col);
+  line(P(x + .1, yy + .825, 7), P(x + 2.2, yy + .825, 7), C('#7fc4ff'), 3.4); line(P(x + 2.205, yy + .12, 7), P(x + 2.205, yy + .82, 7), C('#7fc4ff'), 3.4);
+  { const a = P(x + .5, yy + .1, 0), b = P(x + .5, yy - .25, 6); box(x + .42, yy - .3, x + .58, yy + .12, 4, 8, '#d6dde3'); }   // jet bridge
+  { const s = P(x + 1.15, yy + .84, 18); ctx.fillStyle = C(col); ctx.font = 'bold 6px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('✈ ' + (thumb ? 'AIRPORT' : String(d.name).toUpperCase().slice(0, 20)), s[0], s[1]); }
+  // the control tower
+  const H = d.tower === 2 ? 58 : d.tower === 1 ? 40 : 46, ox = x + 2.65, oy = yy + .5;
+  if (d.tower === 1) { box(ox - .07, oy - .07, ox + .07, oy + .07, 0, H, '#dfe5ea'); box(ox - .17, oy - .17, ox + .17, oy + .17, H, H + 8, '#7fc4ff'); box(ox - .19, oy - .19, ox + .19, oy + .19, H + 8, H + 10, col); }
+  else { box(ox - .1, oy - .1, ox + .1, oy + .1, 0, H, d.tower === 2 ? '#c9d1d8' : '#e9e2d0'); box(ox - .15, oy - .15, ox + .15, oy + .15, H, H + 8, '#9fd3ff'); box(ox - .17, oy - .17, ox + .17, oy + .17, H + 8, H + 10, '#5b6470'); }
+  { const b = P(ox, oy, H + 10), top = [b[0], b[1] - 8]; line(b, top, C('#5b6470'), 1); circ(top[0], top[1], 1.8, C(Math.floor(t / 500) % 2 ? '#ff4040' : '#ffd0d0')); }
+  // a parked plane, and a helicopter on the pad
+  { const g = P(x + 1.2, yy - .55, 2); ctx.save(); ctx.translate(g[0], g[1]); ctx.rotate(.46); ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#5b6470'; ctx.lineWidth = .6;
+    ctx.beginPath(); ctx.ellipse(0, 0, 13, 2.6, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = C(col); ctx.fillRect(-3, -9, 4, 18); ctx.fillRect(-12, -4, 2.5, 8); ctx.restore(); }
+  if (d.heli) { const g = P(x + 3.5, yy + .5, 5); ctx.fillStyle = C('#ef6c2f'); ctx.beginPath(); ctx.ellipse(g[0], g[1], 5, 3.4, 0, 0, 7); ctx.fill(); ctx.fillRect(g[0] + 3, g[1] - 1, 7, 2);
+    const sp = thumb ? .4 : t / 90; ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g[0] - Math.cos(sp) * 9, g[1] - 4 - Math.sin(sp) * 3); ctx.lineTo(g[0] + Math.cos(sp) * 9, g[1] - 4 + Math.sin(sp) * 3); ctx.stroke(); }
+  // a little plane coming in to land over and over
+  if (!thumb) { const cyc = (t / 1000) % 10, k = Math.min(1, cyc / 6), land0 = d.dir ? 1 : 0, sx = land0 ? x + AP_LEN + 3 : x - 3, ex = land0 ? x + 1 : x + AP_LEN - 1, px = sx + (ex - sx) * k, py = y + .5, pz = cyc < 6 ? 40 * (1 - k) + 2 : 2;
+    if (cyc < 7) { const p = P(px, py, pz), g = P(px, py, 0); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.ellipse(g[0], g[1], 7, 3, 0, 0, 7); ctx.fill();
+      ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(land0 ? Math.PI + .46 : .46); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(0, 0, 9, 2, 0, 0, 7); ctx.fill(); ctx.fillStyle = C(col); ctx.fillRect(-2, -7, 3, 14); ctx.fillRect(-9, -3, 2, 6); ctx.restore(); } }
+}
+function drawAirportAll(x, y, now, d, thumb){ drawAirportGround(x, y, now, d, thumb); drawAirportBuildings(x, y, now, d, thumb); }
+function apPush(objs, pos, now){
+  const d = apDesign(), [w, h] = apSize(d);
+  objs.push([pos[0] + pos[1] - .9, () => drawAirportGround(pos[0], pos[1], now, d)]);   // flat: drawn before anything standing on nearby squares
+  objs.push([pos[0] + pos[1] + w + h - 1, () => drawAirportBuildings(pos[0], pos[1], now, d)]);
+}
+
+/* 🛬 The air traffic controller game: a sky view over your own town */
+function apSkyShot(){   // point the town camera at the airport, draw one frame, and keep that picture
+  const pos = S.jobPlaces && S.jobPlaces.airport; if (!pos) return null;
+  const d = apDesign(), [w, h] = apSize(d), sv = {zoom: cam.zoom, px: cam.px, py: cam.py};
+  try {
+    const c0 = P(pos[0], pos[1] + h), c1 = P(pos[0] + w, pos[1]), wwid = Math.abs(c1[0] - c0[0]) + TW, mid = P(pos[0] + w / 2, pos[1] + h / 2);
+    const fit = Math.min((cw - 16) / (BB.w + 40), (ch - 16) / BB.h), want = Math.min(cw / (wwid * 1.9), ch / (TH * 9));
+    cam.zoom = Math.max(.2, want / fit); const SCw = fit * cam.zoom;
+    cam.px = (BB.mx - mid[0]) * SCw; cam.py = (BB.my - mid[1]) * SCw;
+    drawFrame(performance.now());
+    const shot = document.createElement('canvas'); shot.width = cv.width; shot.height = cv.height; shot.getContext('2d').drawImage(cv, 0, 0);
+    const ox = OX, oy = OY, sc = SC, dp = dpr, map = wpt => [(ox + wpt[0] * sc) * dp, (oy + wpt[1] * sc) * dp];   // a spot in town → a pixel in the picture (the camera as it was for this picture)
+    return {shot, map};
+  } catch (e) { console.warn('sky view', e); return null; }
+  finally { Object.assign(cam, sv); }
+}
 function airportStart(){
-  const D = apDesign(), two = D.runways === 2;
-  const RW = two ? [{x1: 300, y1: 230, x2: 650, y2: 230, col: '#e5372a', n: 'red'}, {x1: 650, y1: 380, x2: 300, y2: 380, col: '#2f6fd0', n: 'blue'}]
-                 : [{x1: 290, y1: 300, x2: 670, y2: 300, col: '#f4b400', n: 'yellow'}];
-  if (D.dir) for (const r of RW) { [r.x1, r.x2] = [r.x2, r.x1]; [r.y1, r.y2] = [r.y2, r.y1]; }
-  for (const r of RW) { const l = Math.hypot(r.x2 - r.x1, r.y2 - r.y1); r.dx = (r.x2 - r.x1) / l; r.dy = (r.y2 - r.y1) / l; }
+  const D = apDesign(), two = D.runways === 2, pos = (S.jobPlaces && S.jobPlaces.airport) || [0, 0];
+  const sky = apSkyShot();
+  // the picture fills the game (cut off evenly at the sides if it's a different shape)
+  let fx = p => p, sc = 1;
+  if (sky) { const iw = sky.shot.width, ih = sky.shot.height; sc = Math.max(960 / iw, 600 / ih); const ox = (960 - iw * sc) / 2, oy = (600 - ih * sc) / 2; fx = w => { const [a, b] = sky.map(w); return [ox + a * sc, oy + b * sc]; }; sky.ox = ox; sky.oy = oy; sky.sc = sc; }
+  else { const [w, h] = apSize(D), c0 = P(pos[0], pos[1] + h), c1 = P(pos[0] + w, pos[1]), m = P(pos[0] + w / 2, pos[1] + h / 2), k = 560 / Math.max(1, c1[0] - c0[0]); fx = q => [480 + (q[0] - m[0]) * k, 300 + (q[1] - m[1]) * k]; }   // no picture: the airport fills the middle
+  // runways and the heliport, where they really are in your town
+  const RW = [];
+  for (let r = 0; r < D.runways; r++) {
+    const land0 = (D.dir ? 1 : 0) ^ (two && r === 1 ? 1 : 0), yy = pos[1] + r + .5;
+    const a = fx(P(land0 ? pos[0] + AP_LEN - .2 : pos[0] + .2, yy)), b = fx(P(land0 ? pos[0] + .2 : pos[0] + AP_LEN - .2, yy));
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, wc = fx(P(pos[0] + 1, pos[1] + r)), wc2 = fx(P(pos[0] + 1, pos[1] + r + 1));
+    RW.push({x1: a[0], y1: a[1], x2: b[0], y2: b[1], dx: (b[0] - a[0]) / l, dy: (b[1] - a[1]) / l, half: Math.max(14, Math.hypot(wc2[0] - wc[0], wc2[1] - wc[1]) * .32), col: two ? (r === 0 ? '#e5372a' : '#2f6fd0') : '#f4b400'});
+  }
+  const HP = D.heli ? (() => { const c = fx(P(pos[0] + 3.5, pos[1] + D.runways + .5)); return {x: c[0], y: c[1], r: 24}; })() : null;
   const PC = ['#ffffff', '#ffd34d', '#9fe1cb', '#f4c0d1', '#cecbf6'];
-  const st = {ready: true, planes: [], landed: 0, spawn: 1.5, drag: null, crash: null, id: 0, best: (S.jobBest && S.jobBest.airport) || 0};
+  const st = {ready: true, planes: [], landed: 0, spawn: 1.5, drag: null, crash: null, id: 0, best: (S.jobBest && S.jobBest.airport) || 0, clouds: [0, 1, 2, 3, 4].map(i => ({x: Math.random() * 960, y: 60 + i * 110 + Math.random() * 40, s: .7 + Math.random() * .8, v: 10 + Math.random() * 14}))};
   const lvl = () => 1 + Math.floor(st.landed / 5);
   const spawnGap = () => Math.max(1.8, 6 - st.landed * .14);
   const maxPlanes = () => Math.min(9, 2 + Math.floor(st.landed / 3));
@@ -13603,36 +13673,39 @@ function airportStart(){
       const side = Math.floor(Math.random() * 4), u = Math.random();
       const [x, y] = side === 0 ? [40 + u * 880, -26] : side === 1 ? [986, 40 + u * 520] : side === 2 ? [40 + u * 880, 626] : [-26, 40 + u * 520];
       if (st.planes.some(p => near([p.x, p.y], [x, y]) < 140)) continue;
-      const tx = 220 + Math.random() * 520, ty = 140 + Math.random() * 320, jet = Math.random() < Math.min(.6, .15 + st.landed * .02);
-      const ri = two ? Math.floor(Math.random() * 2) : 0;
-      st.planes.push({id: ++st.id, x, y, h: Math.atan2(ty - y, tx - x), jet, r: jet ? 19 : 15, v: (jet ? 46 : 34) * speedMul(), ri, col: two ? RW[ri].col : PC[st.id % PC.length], path: [], lp: false, warn: 1.6, land: 0});
+      const tx = 220 + Math.random() * 520, ty = 140 + Math.random() * 320;
+      const heli = !!HP && Math.random() < .3, jet = !heli && Math.random() < Math.min(.6, .15 + st.landed * .02), ri = two ? Math.floor(Math.random() * 2) : 0;
+      st.planes.push({id: ++st.id, x, y, h: Math.atan2(ty - y, tx - x), heli, jet, r: heli ? 15 : jet ? 19 : 15, v: (heli ? 26 : jet ? 46 : 34) * speedMul(), ri, col: heli ? '#ef6c2f' : two ? RW[ri].col : PC[st.id % PC.length], path: [], lp: false, warn: 1.6, land: 0});
       return;
     }
   }
-  const runwayFor = p => RW.find((r, i) => !two || i === p.ri);
-  function canLand(p){ const r = runwayFor(p); return r && near([p.x, p.y], [r.x1, r.y1]) < 28 && Math.cos(p.h) * r.dx + Math.sin(p.h) * r.dy > .5 ? r : null; }
-  const btnStop = [826, 10, 124, 40];
-  const inBtn = (x, y, b) => x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3];
+  const runwayFor = p => p.heli ? null : RW[two ? p.ri : 0];
+  function canLand(p){
+    if (p.heli) return HP && near([p.x, p.y], [HP.x, HP.y]) < 16 ? HP : null;
+    const r = runwayFor(p); return r && near([p.x, p.y], [r.x1, r.y1]) < 26 && Math.cos(p.h) * r.dx + Math.sin(p.h) * r.dy > .5 ? r : null;
+  }
+  const btnStop = [826, 10, 124, 40], inBtn = (x, y, b) => x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3];
   gmOpen({
-    title: '✈️ ' + D.name, help: `Drag from a plane to draw its path to the ${two ? 'runway with the same color' : 'runway'}. It lands at the ▶ end. Keep planes apart!`,
+    title: '✈️ ' + D.name, help: `Drag from a plane to the ▶ end of its ${two ? 'same-color ' : ''}runway${HP ? ', and from a 🚁 helicopter to the H' : ''}. Keep them apart!`,
     step(dt){
       gmStats(`🛬 <b>${st.landed}</b> landed · Level ${lvl()}${st.best ? ` · Best ${st.best}` : ''}`);
+      for (const c of st.clouds) { c.x += c.v * dt; if (c.x > 1060) c.x = -120; }
       if (st.ready) return;
       if (st.crash) { st.crash.t += dt; if (st.crash.t > 1.8) this.over = true; return; }
       st.spawn -= dt; if (st.spawn <= 0 && st.planes.filter(p => !p.land).length < maxPlanes()) { spawn(); st.spawn = spawnGap(); }
       for (const p of st.planes) {
         if (p.warn > 0) { p.warn -= dt; continue; }
-        if (p.land) { p.land += dt; const r = p.rw; p.x += r.dx * p.v * Math.max(.15, 1 - p.land) * dt; p.y += r.dy * p.v * Math.max(.15, 1 - p.land) * dt; continue; }
+        if (p.land) { p.land += dt; if (p.heli) continue; const r = p.rw; p.x += r.dx * p.v * Math.max(.15, 1 - p.land) * dt; p.y += r.dy * p.v * Math.max(.15, 1 - p.land) * dt; continue; }
         if (p.path.length) { const [tx, ty] = p.path[0]; if (near([p.x, p.y], [tx, ty]) < 7) p.path.shift(); else p.h = Math.atan2(ty - p.y, tx - p.x); }
         else if (p.x < 24 || p.x > 936 || p.y < 24 || p.y > 576) {   // reaching the edge: turn back toward the airport
           const want = Math.atan2(300 - p.y, 480 - p.x); let dh = want - p.h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; p.h += Math.sign(dh) * Math.min(Math.abs(dh), 2.2 * dt); }
         p.x += Math.cos(p.h) * p.v * dt; p.y += Math.sin(p.h) * p.v * dt;
-        const r = canLand(p); if (r) { p.land = .001; p.rw = r; p.path = []; st.landed++; try { playSound('cash'); } catch (e) {} gmPop(p.x, p.y - 20, '+25¢', '#1f9a5a'); if (st.drag === p) st.drag = null; }
+        const r = canLand(p); if (r) { p.land = .001; p.rw = r; p.path = []; if (p.heli) { p.x = HP.x; p.y = HP.y; } st.landed++; try { playSound('cash'); } catch (e) {} gmPop(p.x, p.y - 20, '+25¢', '#1f9a5a'); if (st.drag === p) st.drag = null; }
       }
       st.planes = st.planes.filter(p => !(p.land && p.land > 1.5));
       const fly = st.planes.filter(p => !p.land && p.warn <= 0);
       for (let i = 0; i < fly.length; i++) for (let j = i + 1; j < fly.length; j++) { const a = fly[i], b = fly[j];
-        if (near([a.x, a.y], [b.x, b.y]) < (a.r + b.r) * .72) { st.crash = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, t: 0}; try { playSound('boom'); } catch (e) { try { playSound('tap'); } catch (e2) {} } return; } }
+        if (near([a.x, a.y], [b.x, b.y]) < (a.r + b.r) * .72) { st.crash = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, t: 0}; try { playSound('boom'); } catch (e) {} return; } }
     },
     tap(e){
       const [x, y] = gmXY(e);
@@ -13647,74 +13720,77 @@ function airportStart(){
       const [x, y] = gmXY(e), last = p.path.length ? p.path[p.path.length - 1] : [p.x, p.y];
       if (near(last, [x, y]) < 10) return;
       p.path.push([x, y]);
+      if (p.heli) { if (HP && near([x, y], [HP.x, HP.y]) < 30) { p.path.push([HP.x, HP.y]); p.lp = true; st.drag = null; try { playSound('tap'); } catch (e2) {} } return; }
       const r = runwayFor(p); if (r && near([x, y], [r.x1, r.y1]) < 30) { p.path.push([r.x1, r.y1], [r.x1 + r.dx * 40, r.y1 + r.dy * 40]); p.lp = true; st.drag = null; try { playSound('tap'); } catch (e2) {} }
     },
     up(){ st.drag = null; },
     draw(c){
-      c.fillStyle = '#8cc86b'; c.fillRect(0, 0, 960, 600);
-      c.fillStyle = '#82bf61'; for (let i = 0; i < 12; i++) c.fillRect(0, i * 50, 960, 25);
-      c.fillStyle = '#c9ced3'; c.beginPath(); c.roundRect ? c.roundRect(250, two ? 190 : 255, 460, two ? 230 : 90, 18) : c.rect(250, 190, 460, 230); c.fill();
-      for (const r of RW) {   // runways with the landing end marked
-        const nx = -r.dy, ny = r.dx, w = 17;
-        c.fillStyle = '#3f454c'; c.beginPath(); c.moveTo(r.x1 + nx * w, r.y1 + ny * w); c.lineTo(r.x2 + nx * w, r.y2 + ny * w); c.lineTo(r.x2 - nx * w, r.y2 - ny * w); c.lineTo(r.x1 - nx * w, r.y1 - ny * w); c.fill();
-        c.strokeStyle = r.col; c.lineWidth = 4; c.stroke();
-        c.strokeStyle = '#fff'; c.lineWidth = 3; c.setLineDash([16, 14]); c.beginPath(); c.moveTo(r.x1 + r.dx * 50, r.y1 + r.dy * 50); c.lineTo(r.x2, r.y2); c.stroke(); c.setLineDash([]);
-        for (let i = -3; i <= 3; i++) { c.fillStyle = '#fff'; c.fillRect(r.x1 + r.dx * 8 + nx * i * 4.5 - 1.2, r.y1 + r.dy * 8 + ny * i * 4.5 - 1.2, 2.4 + Math.abs(r.dx) * 10, 2.4 + Math.abs(r.dy) * 10); }
-        const pulse = 1 + Math.sin(gm.t * 5) * .15; c.fillStyle = r.col; c.beginPath(); c.arc(r.x1, r.y1, 12 * pulse, 0, 7); c.fill();
-        c.fillStyle = '#fff'; c.font = 'bold 13px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('▶', r.x1 + (r.dx < 0 ? -1 : 1), r.y1 + 1);
-        c.save(); c.translate(r.x1 - r.dx * 34, r.y1 - r.dy * 34); c.fillStyle = r.col; c.font = 'bold 14px Fredoka, sans-serif'; c.fillText('LAND', 0, 0); c.restore(); c.textBaseline = 'alphabetic';
+      // your town from the sky
+      if (sky) { c.fillStyle = '#2b7da3'; c.fillRect(0, 0, 960, 600); c.drawImage(sky.shot, sky.ox, sky.oy, sky.shot.width * sky.sc, sky.shot.height * sky.sc); }
+      else { c.fillStyle = '#8cc86b'; c.fillRect(0, 0, 960, 600); }
+      c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(0, 0, 960, 600);
+      for (const r of RW) {   // the runway glows so you can see where to land, with its ▶ end flashing
+        const nx = -r.dy, ny = r.dx, w = r.half;
+        c.strokeStyle = r.col; c.lineWidth = 3; c.globalAlpha = .9; c.beginPath(); c.moveTo(r.x1 + nx * w, r.y1 + ny * w); c.lineTo(r.x2 + nx * w, r.y2 + ny * w); c.lineTo(r.x2 - nx * w, r.y2 - ny * w); c.lineTo(r.x1 - nx * w, r.y1 - ny * w); c.closePath(); c.stroke(); c.globalAlpha = 1;
+        const pulse = 1 + Math.sin(gm.t * 5) * .15; c.fillStyle = r.col; c.beginPath(); c.arc(r.x1, r.y1, 13 * pulse, 0, 7); c.fill();
+        c.save(); c.translate(r.x1, r.y1); c.rotate(Math.atan2(r.dy, r.dx)); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(6, 0); c.lineTo(-4, -6); c.lineTo(-4, 6); c.fill(); c.restore();
+        c.fillStyle = r.col; c.font = 'bold 14px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#fff'; c.strokeText('LAND', r.x1 - r.dx * 36, r.y1 - r.dy * 36 + 5); c.fillText('LAND', r.x1 - r.dx * 36, r.y1 - r.dy * 36 + 5);
       }
-      // terminal and tower
-      const tc = AP_COLORS[D.col] || AP_COLORS[0]; c.fillStyle = '#eef2f6'; c.fillRect(360, 478, 240, 64); c.fillStyle = tc; c.fillRect(356, 470, 248, 12); c.fillStyle = '#7fc4ff'; c.fillRect(372, 496, 216, 18);
-      c.fillStyle = tc; c.font = 'bold 15px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('✈ ' + D.name, 480, 560);
-      const th = D.tower === 2 ? 110 : D.tower === 1 ? 80 : 90; c.fillStyle = D.tower === 1 ? '#dfe5ea' : '#e9e2d0'; c.fillRect(690, 540 - th, 26, th); c.fillStyle = '#9fd3ff'; c.fillRect(678, 520 - th, 50, 22); c.fillStyle = D.tower === 1 ? tc : '#5b6470'; c.fillRect(674, 514 - th, 58, 7);
-      c.fillStyle = Math.floor(gm.t * 2) % 2 ? '#ff4040' : '#ffd0d0'; c.beginPath(); c.arc(703, 506 - th, 4, 0, 7); c.fill();
+      if (HP) { const pulse = 1 + Math.sin(gm.t * 5) * .12; c.strokeStyle = '#ef6c2f'; c.lineWidth = 4; c.beginPath(); c.arc(HP.x, HP.y, HP.r * pulse, 0, 7); c.stroke();
+        c.fillStyle = '#ef6c2f'; c.font = 'bold 20px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#fff'; c.strokeText('H', HP.x, HP.y + 7); c.fillText('H', HP.x, HP.y + 7); }
+      // cloud shadows drifting by, so it feels like you're up in the sky
+      c.fillStyle = 'rgba(255,255,255,.28)'; for (const k of st.clouds) { c.beginPath(); c.arc(k.x, k.y, 34 * k.s, 0, 7); c.arc(k.x + 36 * k.s, k.y - 12 * k.s, 40 * k.s, 0, 7); c.arc(k.x + 76 * k.s, k.y, 30 * k.s, 0, 7); c.fill(); }
       // paths
-      for (const p of st.planes) if (p.path.length && !p.land) { c.strokeStyle = p.lp ? '#1f9a5a' : (two ? p.col : '#ffffff'); c.lineWidth = 4; c.setLineDash(p.lp ? [] : [8, 8]); c.globalAlpha = .85;
+      for (const p of st.planes) if (p.path.length && !p.land) { c.strokeStyle = p.lp ? '#1f9a5a' : (two || p.heli ? p.col : '#ffffff'); c.lineWidth = 4; c.setLineDash(p.lp ? [] : [8, 8]); c.globalAlpha = .9;
         c.beginPath(); c.moveTo(p.x, p.y); for (const q of p.path) c.lineTo(q[0], q[1]); c.stroke(); c.setLineDash([]); c.globalAlpha = 1; }
-      // warnings: planes getting close
+      // warnings: getting too close
       const fly = st.planes.filter(p => !p.land && p.warn <= 0);
       for (let i = 0; i < fly.length; i++) for (let j = i + 1; j < fly.length; j++) { const a = fly[i], b = fly[j];
         if (near([a.x, a.y], [b.x, b.y]) < (a.r + b.r) * 2.3) for (const p of [a, b]) { c.strokeStyle = '#ff3030'; c.lineWidth = 3; c.globalAlpha = .5 + Math.sin(gm.t * 14) * .3; c.beginPath(); c.arc(p.x, p.y, p.r + 12, 0, 7); c.stroke(); c.globalAlpha = 1; } }
-      // planes (and arrows at the edge for planes about to come in)
+      // planes and helicopters (and flashing arrows at the edge for ones about to fly in)
       for (const p of st.planes) {
         if (p.warn > 0) { const x = Math.min(940, Math.max(20, p.x)), y = Math.min(580, Math.max(20, p.y)); c.fillStyle = Math.floor(gm.t * 6) % 2 ? '#ff3030' : '#ffd34d';
           c.save(); c.translate(x, y); c.rotate(p.h); c.beginPath(); c.moveTo(14, 0); c.lineTo(-8, -10); c.lineTo(-8, 10); c.fill(); c.restore(); continue; }
         const s = p.land ? Math.max(.55, 1 - p.land * .3) : 1;
-        c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(p.x + 8 * s, p.y + 10 * s, p.r * .9 * s, p.r * .4 * s, p.h, 0, 7); c.fill();
-        c.save(); c.translate(p.x, p.y); c.rotate(p.h); c.scale(s, s);
-        const L = p.r * 1.2, body = p.col, trim = two ? '#ffffff' : '#2f6fd0';
-        c.fillStyle = body; c.strokeStyle = '#1f2d3d'; c.lineWidth = 1.5;
-        c.beginPath(); c.ellipse(0, 0, L, p.r * .28, 0, 0, 7); c.fill(); c.stroke();   // body
-        c.beginPath(); c.moveTo(p.jet ? 2 : 4, 0); c.lineTo(p.jet ? -8 : -2, -p.r * 1.05); c.lineTo(p.jet ? -14 : -8, -p.r * 1.05); c.lineTo(p.jet ? -8 : -4, 0); c.lineTo(p.jet ? -14 : -8, p.r * 1.05); c.lineTo(p.jet ? -8 : -2, p.r * 1.05); c.closePath(); c.fill(); c.stroke();   // wings
-        c.beginPath(); c.moveTo(-L + 3, 0); c.lineTo(-L - 2, -p.r * .45); c.lineTo(-L + 1, -p.r * .45); c.lineTo(-L + 7, 0); c.lineTo(-L + 1, p.r * .45); c.lineTo(-L - 2, p.r * .45); c.closePath(); c.fill(); c.stroke();   // tail
-        c.fillStyle = trim; c.beginPath(); c.ellipse(L * .55, 0, 3.5, 2.5, 0, 0, 7); c.fill();
-        if (!p.jet) { c.strokeStyle = '#1f2d3d'; c.lineWidth = 2; c.beginPath(); c.moveTo(L + 1, -6 * Math.cos(gm.t * 40)); c.lineTo(L + 1, 6 * Math.cos(gm.t * 40)); c.stroke(); }
+        c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(p.x + 10 * s, p.y + 14 * s, p.r * .9 * s, p.r * .45 * s, p.h, 0, 7); c.fill();
+        c.save(); c.translate(p.x, p.y); c.rotate(p.h); c.scale(s, s); c.strokeStyle = '#1f2d3d'; c.lineWidth = 1.5;
+        if (p.heli) {   // a helicopter: round body, tail, and a spinning rotor
+          c.fillStyle = p.col; c.beginPath(); c.ellipse(2, 0, 11, 8, 0, 0, 7); c.fill(); c.stroke(); c.fillRect(-18, -2, 14, 4); c.strokeRect(-18, -2, 14, 4);
+          c.fillStyle = '#9fd3ff'; c.beginPath(); c.ellipse(7, 0, 4, 5, 0, 0, 7); c.fill();
+          c.rotate(gm.t * 25); c.strokeStyle = '#2b2f36'; c.lineWidth = 3; c.beginPath(); c.moveTo(-20, 0); c.lineTo(20, 0); c.moveTo(0, -20); c.lineTo(0, 20); c.stroke();
+        } else {
+          const L = p.r * 1.2; c.fillStyle = p.col;
+          c.beginPath(); c.ellipse(0, 0, L, p.r * .28, 0, 0, 7); c.fill(); c.stroke();
+          c.beginPath(); c.moveTo(p.jet ? 2 : 4, 0); c.lineTo(p.jet ? -8 : -2, -p.r * 1.05); c.lineTo(p.jet ? -14 : -8, -p.r * 1.05); c.lineTo(p.jet ? -8 : -4, 0); c.lineTo(p.jet ? -14 : -8, p.r * 1.05); c.lineTo(p.jet ? -8 : -2, p.r * 1.05); c.closePath(); c.fill(); c.stroke();
+          c.beginPath(); c.moveTo(-L + 3, 0); c.lineTo(-L - 2, -p.r * .45); c.lineTo(-L + 1, -p.r * .45); c.lineTo(-L + 7, 0); c.lineTo(-L + 1, p.r * .45); c.lineTo(-L - 2, p.r * .45); c.closePath(); c.fill(); c.stroke();
+          c.fillStyle = two ? '#ffffff' : '#2f6fd0'; c.beginPath(); c.ellipse(L * .55, 0, 3.5, 2.5, 0, 0, 7); c.fill();
+          if (!p.jet) { c.strokeStyle = '#1f2d3d'; c.lineWidth = 2; c.beginPath(); c.moveTo(L + 1, -6 * Math.cos(gm.t * 40)); c.lineTo(L + 1, 6 * Math.cos(gm.t * 40)); c.stroke(); }
+        }
         c.restore();
       }
       if (st.crash) { const k = st.crash.t; for (let i = 0; i < 12; i++) { const a = i * .52, r = 10 + k * 90; c.fillStyle = i % 2 ? '#ff6a00' : '#ffd34d'; c.globalAlpha = Math.max(0, 1 - k / 1.8); c.beginPath(); c.arc(st.crash.x + Math.cos(a) * r, st.crash.y + Math.sin(a) * r, 16 - k * 6, 0, 7); c.fill(); }
         c.globalAlpha = 1; c.fillStyle = '#c8202f'; c.font = 'bold 44px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#fff'; c.strokeText('💥 CRASH!', 480, 120); c.fillText('💥 CRASH!', 480, 120); }
-      // the Clock out button
       if (!st.ready && !st.crash) { c.fillStyle = '#1f3550'; c.beginPath(); c.roundRect ? c.roundRect(...btnStop, 12) : c.rect(...btnStop); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 16px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('✋ Clock out', btnStop[0] + btnStop[2] / 2, btnStop[1] + 26); }
       if (st.ready) {
         c.fillStyle = 'rgba(15,30,50,.72)'; c.fillRect(0, 0, 960, 600); c.textAlign = 'center'; c.fillStyle = '#fff';
-        c.font = 'bold 34px Fredoka, sans-serif'; c.fillText('🗼 You\'re the air traffic controller!', 480, 190);
+        c.font = 'bold 34px Fredoka, sans-serif'; c.fillText('🗼 You\'re the air traffic controller!', 480, 180);
         c.font = '20px Fredoka, sans-serif';
-        c.fillText(`Put your finger on a plane and drag a path to the ${two ? 'runway with its color' : 'runway'}.`, 480, 250);
-        c.fillText('Planes land at the ▶ end. Keep planes apart: if two crash, the game is over!', 480, 284);
-        c.fillText('More planes come, faster, the longer you go. 25¢ for every landing.', 480, 318);
-        c.fillStyle = '#1f9a5a'; c.beginPath(); c.roundRect ? c.roundRect(370, 370, 220, 60, 18) : c.rect(370, 370, 220, 60); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 26px Fredoka, sans-serif'; c.fillText('Tap to start', 480, 410);
+        c.fillText(`Put your finger on a plane and drag a path to the ▶ end of ${two ? 'the runway with its color' : 'the runway'}.`, 480, 236);
+        if (HP) c.fillText('🚁 Helicopters land on the H at the heliport.', 480, 268);
+        c.fillText('Keep them apart: if two crash, the game is over!', 480, HP ? 300 : 270);
+        c.fillText('More come, faster, the longer you go. 25¢ for every landing.', 480, HP ? 332 : 302);
+        c.fillStyle = '#1f9a5a'; c.beginPath(); c.roundRect ? c.roundRect(370, 376, 220, 60, 18) : c.rect(370, 376, 220, 60); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 26px Fredoka, sans-serif'; c.fillText('Tap to start', 480, 416);
       }
     },
     result(){
       S.jobBest = S.jobBest || {}; const nb = st.landed > (S.jobBest.airport || 0); if (nb) S.jobBest.airport = st.landed;
-      return [r2(st.landed * .25), `✈️ You landed ${st.landed} plane${st.landed === 1 ? '' : 's'}${nb && st.landed ? ' (a new best!)' : ''}.${st.crash ? ' 💥 Two planes crashed, so the shift ended.' : ''}`];
+      return [r2(st.landed * .25), `✈️ You landed ${st.landed} plane${st.landed === 1 ? '' : 's'}${nb && st.landed ? ' (a new best!)' : ''}.${st.crash ? ' 💥 Two of them crashed, so the shift ended.' : ''}`];
     }
   });
 }
 function drawJobPlaces(objs, now){
   const list = Object.entries(S.jobPlaces || {});
-  list.forEach(([id, pos], i) => { if (!pos || !JOB_PLACES[id]) return; if (id === 'airport') { objs.push([pos[0] + pos[1] + 1, () => drawAirport(pos[0], pos[1], now)]); return; } if (id === 'mowtown') { objs.push([pos[0] + pos[1] + 1, () => drawShed(pos[0], pos[1], now)]); return; } if (id === 'agent') { objs.push([pos[0] + pos[1] + 1, () => DOLCI_OFFICE(pos[0], pos[1], now)]); return; } const b = {x: pos[0], y: pos[1], name: JOB_PLACES[id], k: 3 + i, size: 1, jobPlace: id}; objs.push([pos[0] + pos[1] + 1, () => drawBiz(b, now, false, false)]); });
+  list.forEach(([id, pos], i) => { if (!pos || !JOB_PLACES[id]) return; if (id === 'airport') { apPush(objs, pos, now); return; } if (id === 'mowtown') { objs.push([pos[0] + pos[1] + 1, () => drawShed(pos[0], pos[1], now)]); return; } if (id === 'agent') { objs.push([pos[0] + pos[1] + 1, () => DOLCI_OFFICE(pos[0], pos[1], now)]); return; } const b = {x: pos[0], y: pos[1], name: JOB_PLACES[id], k: 3 + i, size: 1, jobPlace: id}; objs.push([pos[0] + pos[1] + 1, () => drawBiz(b, now, false, false)]); });
   if (jobPlacing) for (const [x, y] of freeTiles()) { if (S.map.trees && S.map.trees[K(x, y)]) continue; objs.push([x + y - .5, () => poly(tileDiamond(x, y, .08), `rgba(255,200,0,${.62 + Math.sin(now / 250) * .18})`, '#e0a000', 1.6)]); }
 }
 
