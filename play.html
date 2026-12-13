@@ -13582,6 +13582,15 @@ function airportDesign(then){
   };
   draw();
 }
+/* tapping the airport in town: a little window with Start work */
+function apMenu(){
+  const d = apDesign(), best = (S.jobBest && S.jobBest.airport) || 0;
+  hsPop(`<div class="hsbig">✈️</div><h2>${esc(d.name)}</h2><p>Be the air traffic controller: guide planes${d.heli ? ' and helicopters' : ''} in to land. 25¢ a landing!${best ? `<br>⭐ Your best: <b>${best}</b> landings` : ''}</p>
+    <div class="hsbtns"><button type="button" class="hslater">Close</button><button type="button" class="hslater apdesbtn">🎨 Redesign</button><button type="button" class="hsgo">▶ Start work</button></div>`,
+    () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose;
+      b.querySelector('.apdesbtn').onclick = () => { hsPopClose(); airportDesign(); };
+      b.querySelector('.hsgo').onclick = () => { hsPopClose(); startJob('airport'); }; });
+}
 /* drawing the airport in town: the flat parts (runways, apron, heliport) go down first, then the terminal and tower */
 function drawAirportGround(x, y, now, d, thumb){
   d = d || apDesign(); const R = d.runways, t = thumb ? 0 : now;
@@ -18614,7 +18623,7 @@ function evTap(x, y){
     if (landAt(w.x, w.y)) { evMe.tx = w.x; evMe.ty = w.y; evMe.arrive = null; }
     return true;
   }
-  { const o0 = pick(x, y); if (o0 && o0.type === 'job') { startJob(o0.id); return true; } }
+  { const o0 = pick(x, y); if (o0 && o0.type === 'job') { if (o0.id === 'airport') apMenu(); else startJob(o0.id); return true; } }
   evMeInit();
   if (thb && thb.mode === 'spot') { thPickSpot(x, y); return true; }
   if (S.treehouse && thStage() < TH_STEPS.length) { const tt = tileAt(x, y); if (tt[0] === S.treehouse[0] && tt[1] === S.treehouse[1]) { openThBuilder(); return true; } }
