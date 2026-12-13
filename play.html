@@ -5720,18 +5720,23 @@ function tpVisitors(st, price, jitter){
 }
 const tpState = () => S.tpark || (S.tpark = {price: .05, day: todayISO(), earned: 0, name: ''});
 const tpName = (s = S) => ((s.tpark && s.tpark.name) || 'Fun Park').slice(0, 16);
-/* paying for park things: from Investments, the same way taking money out of mutual funds works */
+/* all the investment money a kid can build with: Investment Cash plus what's in mutual funds */
+const tpMoney = () => r2(Math.max(0, S.cash || 0) + (S.invested || 0));
+const tpMoneyShow = () => document.querySelectorAll('.tpmoney').forEach(e => { e.textContent = fmt(tpMoney(), true); });
+/* paying for park things: Investment Cash first, then out of mutual funds (the same way taking money out of them works) */
 function tpSpend(amt){
   amt = r2(amt); if (amt <= 0) return true;
-  if ((S.invested || 0) + 0.001 < amt) return false;
-  const before = S.invested;
-  S.invested = r2(S.invested - amt);
+  if (tpMoney() + 0.001 < amt) return false;
+  const fromCash = r2(Math.min(Math.max(0, S.cash || 0), amt)); S.cash = r2((S.cash || 0) - fromCash);
+  const rest = r2(amt - fromCash);
+  if (rest > 0) { const before = S.invested;
+  S.invested = r2(S.invested - rest);
   S.contributed = before > 0 ? r2(S.contributed * (S.invested / before)) : 0;
   S.growth = r2(S.invested - S.contributed);
   const share = before > 0 ? S.invested / before : 0;
-  for (const b of S.biz || []) if (!b.civ) { b.value = r2(b.value * share); b.put = r2(b.put * share); }
-  tpSpent = r2(tpSpent + amt); clearTimeout(tpSpentT);
-  tpSpentT = setTimeout(() => { if (tpSpent > 0) { act('tpark', `Built theme park stuff with money from Investments`, -tpSpent); tpSpent = 0; save(); try { ui(); } catch (e) {} } }, 1800);
+  for (const b of S.biz || []) if (!b.civ) { b.value = r2(b.value * share); b.put = r2(b.put * share); } }
+  tpSpent = r2(tpSpent + amt); clearTimeout(tpSpentT); tpMoneyShow();
+  tpSpentT = setTimeout(() => { if (tpSpent > 0) { act('tpark', `Built theme park stuff with investment money`, -tpSpent); tpSpent = 0; save(); try { ui(); } catch (e) {} } }, 1800);
   return true;
 }
 /* once a day: visitors from town buy tickets, and running the rides costs a little */
@@ -5773,7 +5778,7 @@ function tpPanel(){
         <div class="${net >= 0 ? 'good' : 'bad'}"><span>💰 ${net >= 0 ? 'Profit' : 'Loss'} a day</span><b>${fmt(net, true)}</b></div>
       </div>
       ${cLine ? `<p class="tpco">${cLine}</p>` : ''}
-      <p class="hssub">Ticket money goes into Investment Cash every day. So far your park has made <b>${fmt(P0.earned || 0, true)}</b>. Building it cost ${fmt(st.cost, true)} from Investments.</p>
+      <p class="hssub">Ticket money goes into Investment Cash every day. So far your park has made <b>${fmt(P0.earned || 0, true)}</b>. Building it cost ${fmt(st.cost, true)} of investment money.</p>
       <div class="hsbtns"><button type="button" class="hsgo">✅ Done</button></div>`;
     const b = $('hsPopBody');
     b.querySelectorAll('[data-tp]').forEach(x => x.onclick = () => { const d = price < .5 ? .01 : price < 1 ? .05 : .1; P0.price = step(price + (x.dataset.tp === '+' ? d : -d)); playSound('tap'); draw(); });
@@ -9748,12 +9753,12 @@ function applyTool(x, y, first){
       const p = TP[tpPick];
       if (p.cat === 'coaster' && o && o.type === 'play' && isTrack(M.play[k])) {   // Hill on flat track raises it; Track on a hill lowers it
         const cur = tpOf(M.play[k]).k; if (cur === 'station' || cur === p.k || p.k === 'station') return false;
-        if (p.k === 'hill' && !tpSpend(TP[TPK.hill].cost - TP[TPK.track].cost)) { if (first) toast(`💸 Your Investments only have ${fmt(S.invested || 0, true)}.`, 'warn'); return false; }
+        if (p.k === 'hill' && !tpSpend(TP[TPK.hill].cost - TP[TPK.track].cost)) { if (first) toast(`💸 You only have ${fmt(tpMoney(), true)} in Investment Cash and Investments.`, 'warn'); return false; }
         M.play[k] = TP_BASE + TPK[p.k]; buildOcc(); if (first) playSound('tap'); return true;
       }
       if (!land || road || lake || fence || o) { if (first) toast('Theme park things go on empty grass.', 'warn'); return false; }
       if ((p.k === 'gate' || p.k === 'exit') && Object.values(M.play).some(v => isTP(v) && tpOf(v).k === p.k)) { if (first) toast(`Your park already has ${p.k === 'gate' ? 'an entrance' : 'an exit'}. Use ✋ Move to put it somewhere else.`, 'warn'); return false; }
-      if (!tpSpend(p.cost)) { if (!strokeNote) { strokeNote = true; toast(`💸 The ${p.name} costs ${fmt(p.cost, true)}, but your Investments only have ${fmt(S.invested || 0, true)}. Put more money into mutual funds to build more!`, 'warn'); } return false; }
+      if (!tpSpend(p.cost)) { if (!strokeNote) { strokeNote = true; toast(`💸 The ${p.name} costs ${fmt(p.cost, true)}, but you only have ${fmt(tpMoney(), true)} in Investment Cash and Investments. Save up to build more!`, 'warn'); } return false; }
       delete M.trees[k]; M.play[k] = TP_BASE + tpPick; buildOcc();
       if (first) playSound('cash');
       if (first && p.k === 'gate') toast('🎟️ Your park entrance is built! Close Build and tap it any time to name your park and set the ticket price.', 'good');
@@ -10261,7 +10266,7 @@ function kidHint(){
   $('tparkBtn').setAttribute('aria-pressed', tool === 'tpark' ? 'true' : 'false');
   if (list && tool === 'tpark') {   // 🎢 Theme Park: gates, rides and coaster pieces, each with its price
     const sec = [['🎟️ Gates & Snacks', ['gate', 'exit', 'food']], ['🎡 Rides', ['carousel', 'teacups', 'ferris', 'bumper', 'drop', 'swing', 'ship']], ['🎢 Roller Coaster · make a loop!', ['station', 'track', 'hill']]];
-    fp.innerHTML = `<div class="fplabel"><span>💰 Investments: ${fmt(S.invested || 0, true)} <button type="button" class="tpset" data-tpset="1">🎟️ Tickets & money</button></span></div>` +
+    fp.innerHTML = `<div class="fplabel"><span>💰 To build with: <b class="tpmoney">${fmt(tpMoney(), true)}</b> <button type="button" class="tpset" data-tpset="1">🎟️ Tickets & money</button></span></div>` +
       sec.map(([h, ks], n) => `<div class="fplabel fpsub"><span>${h}</span></div>` + ks.map(k => { const i = TPK[k], f = TP[i], c = mapCount('tpark', i), u = evThumb('tp' + i, 900, 900, () => drawTP(900, 900, 0, TP_BASE + i, true));
         return `<button type="button" data-tpi="${i}" aria-pressed="${tpPick === i}" title="${esc(f.name + ': ' + f.info)}"${c ? ` data-n="${c}"` : ''}><span aria-hidden="true">${u ? `<img class="fpic" src="${u}" alt="">` : f.icon}</span>${esc(f.short || f.name)}<small class="tpcost">${fmt(f.cost, true)}</small></button>`; }).join('')).join('');
     fp.style.setProperty('--n', 4);
@@ -10303,7 +10308,7 @@ $('expandBtn').onclick = () => { expandOpen = true; tool = 'land'; held = null; 
 $('farmBtn').onclick = () => { expandOpen = false; tool = farmCat === 'animals' || farmCat === 'fence' || farmCat === 'crop' ? farmCat : 'farmobj'; held = null; kidHint(); };
 /* 🎢 Theme Park button in Build, its hint, and the daily park report */
 TOOL_UNDO.tpark = 'building the theme park';
-HINTS.tpark = () => `🎢 Pick something, then tap empty grass. It's paid from your Investments (${fmt(S.invested || 0, true)}). Drag to lay coaster track, and make a loop back to the station!`;
+HINTS.tpark = () => `🎢 Pick something, then tap empty grass. It's paid from Investment Cash first, then Investments (${fmt(tpMoney(), true)} in all). Drag to lay coaster track, and make a loop back to the station!`;
 $('tparkBtn').onclick = () => { expandOpen = false; tool = 'tpark'; held = null; kidHint(); };
 setInterval(() => { try { if (S && !KIDS_BUSY()) tpReport(); } catch (e) {} }, 2500);
 function KIDS_BUSY(){ return !!(typeof buildOpen !== 'undefined' && buildOpen); }
@@ -18101,7 +18106,7 @@ if (/(^|[.-])test[.-]/.test(location.hostname)) {
       S.growth = r2(S.invested - S.contributed);
     } else S[key] = r2((S[key] || 0) + 500);
     act('test', `🧪 Test money: +$500 to ${TEST_ACCTS.find(a => a[0] === key)[1].replace(/^\S+ /, '')}`, 500);
-    playSound('cash'); afterChange(); try { ui(); } catch (e) {}
+    playSound('cash'); afterChange(); try { ui(); } catch (e) {} try { tpMoneyShow(); } catch (e) {}
     toast(`🧪 Added $500 to ${TEST_ACCTS.find(a => a[0] === key)[1]}!`, 'good');
   };
   const openTestMoney = () => hsPop(`<div class="hsbig">🧪</div><h2>Add test money</h2><p class="hssub">Test site only. Adds $500 each tap to <b>${esc((S && S.name) || 'this town')}</b>. Undo takes it back.</p>
