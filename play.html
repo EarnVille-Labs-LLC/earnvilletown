@@ -13444,29 +13444,25 @@ function apPush(objs, pos, now){
   objs.push([pos[0] + pos[1] + w + h - 1, () => drawAirportBuildings(pos[0], pos[1], now, d)]);
 }
 
-/* 🛬 The air traffic controller game: a sky view over your own town */
-function apSkyShot(){   // point the town camera at the airport, draw one frame, and keep that picture
+/* 🛬 The air traffic controller game, right on your town map: the camera zooms to the airport and planes fly over your real town.
+   The game itself works in a 960 × 600 space laid over the screen, so it's the same game at any zoom. */
+let apGame = null;
+function apFrame(){   // aim the town camera at the airport (and work out where the game's 960 × 600 space sits in the town)
   const pos = S.jobPlaces && S.jobPlaces.airport; if (!pos) return null;
-  const d = apDesign(), [w, h] = apSize(d), sv = {zoom: cam.zoom, px: cam.px, py: cam.py};
-  try {
-    const c0 = P(pos[0], pos[1] + h), c1 = P(pos[0] + w, pos[1]), wwid = Math.abs(c1[0] - c0[0]) + TW, mid = P(pos[0] + w / 2, pos[1] + h / 2);
-    const fit = Math.min((cw - 16) / (BB.w + 40), (ch - 16) / BB.h), want = Math.min(cw / (wwid * 1.9), ch / (TH * 9));
-    cam.zoom = Math.max(.2, want / fit); const SCw = fit * cam.zoom;
-    cam.px = (BB.mx - mid[0]) * SCw; cam.py = (BB.my - mid[1]) * SCw;
-    drawFrame(performance.now());
-    const shot = document.createElement('canvas'); shot.width = cv.width; shot.height = cv.height; shot.getContext('2d').drawImage(cv, 0, 0);
-    const ox = OX, oy = OY, sc = SC, dp = dpr, map = wpt => [(ox + wpt[0] * sc) * dp, (oy + wpt[1] * sc) * dp];   // a spot in town → a pixel in the picture (the camera as it was for this picture)
-    return {shot, map};
-  } catch (e) { console.warn('sky view', e); return null; }
-  finally { Object.assign(cam, sv); }
+  const d = apDesign(), [w, h] = apSize(d), c0 = P(pos[0], pos[1] + h), c1 = P(pos[0] + w, pos[1]), wwid = Math.abs(c1[0] - c0[0]) + TW, mid = P(pos[0] + w / 2, pos[1] + h / 2);
+  const fit = Math.min((cw - 16) / (BB.w + 40), (ch - 16) / BB.h), want = Math.min(cw / (wwid * 1.9), ch / (TH * 9));
+  const zoom = Math.max(.2, want / fit), SCw = fit * zoom, lock = {zoom, px: (BB.mx - mid[0]) * SCw, py: (BB.my - mid[1]) * SCw};
+  Object.assign(cam, lock); updateCam();
+  const vx0 = -OX / SC, vy0 = -OY / SC, vw = cw / SC, vh = ch / SC, k = Math.min(vw / 960, vh / 600);
+  return {lock, k, x0: vx0 + (vw - 960 * k) / 2, y0: vy0 + (vh - 600 * k) / 2};
 }
 function airportStart(){
   const D = apDesign(), two = D.runways === 2, pos = (S.jobPlaces && S.jobPlaces.airport) || [0, 0];
-  const sky = apSkyShot();
-  // the picture fills the game (cut off evenly at the sides if it's a different shape)
+  const camWas = {zoom: cam.zoom, px: cam.px, py: cam.py}, F = apFrame(), sky = null;
   let fx = p => p, sc = 1;
-  if (sky) { const iw = sky.shot.width, ih = sky.shot.height; sc = Math.max(960 / iw, 600 / ih); const ox = (960 - iw * sc) / 2, oy = (600 - ih * sc) / 2; fx = w => { const [a, b] = sky.map(w); return [ox + a * sc, oy + b * sc]; }; sky.ox = ox; sky.oy = oy; sky.sc = sc; }
-  else { const [w, h] = apSize(D), c0 = P(pos[0], pos[1] + h), c1 = P(pos[0] + w, pos[1]), m = P(pos[0] + w / 2, pos[1] + h / 2), k = 560 / Math.max(1, c1[0] - c0[0]); fx = q => [480 + (q[0] - m[0]) * k, 300 + (q[1] - m[1]) * k]; }   // no picture: the airport fills the middle
+  if (F) fx = w => [(w[0] - F.x0) / F.k, (w[1] - F.y0) / F.k];   // a spot in town → the game's 960 × 600 space
+  else if (sky) { const iw = sky.shot.width, ih = sky.shot.height; sc = Math.max(960 / iw, 600 / ih); const ox = (960 - iw * sc) / 2, oy = (600 - ih * sc) / 2; fx = w => { const [a, b] = sky.map(w); return [ox + a * sc, oy + b * sc]; }; sky.ox = ox; sky.oy = oy; sky.sc = sc; }
+  if (!F) { const [w, h] = apSize(D), c0 = P(pos[0], pos[1] + h), c1 = P(pos[0] + w, pos[1]), m = P(pos[0] + w / 2, pos[1] + h / 2), k = 560 / Math.max(1, c1[0] - c0[0]); fx = q => [480 + (q[0] - m[0]) * k, 300 + (q[1] - m[1]) * k]; }   // no picture: the airport fills the middle
   // runways and the heliport, where they really are in your town
   const RW = [];
   for (let r = 0; r < D.runways; r++) {
@@ -13500,10 +13496,11 @@ function airportStart(){
     const r = runwayFor(p); return r && near([p.x, p.y], [r.x1, r.y1]) < 26 && Math.cos(p.h) * r.dx + Math.sin(p.h) * r.dy > .5 ? r : null;
   }
   const btnStop = [826, 10, 124, 40], inBtn = (x, y, b) => x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3];
-  gmOpen({
+  let T = 0; const pops = [];
+  const G = {
     title: '✈️ ' + D.name, help: `Drag from a plane to the ▶ end of its ${two ? 'same-color ' : ''}runway${HP ? ', and from a 🚁 helicopter to the H' : ''}. Keep them apart!`,
     step(dt){
-      gmStats(`🛬 <b>${st.landed}</b> landed · Level ${lvl()}${st.best ? ` · Best ${st.best}` : ''}`);
+      apHud(`🛬 <b>${st.landed}</b> landed · Level ${lvl()}${st.best ? ` · Best ${st.best}` : ''}`, st);
       for (const c of st.clouds) { c.x += c.v * dt; if (c.x > 1060) c.x = -120; }
       if (st.ready) return;
       if (st.crash) { st.crash.t += dt; if (st.crash.t > 1.8) this.over = true; return; }
@@ -13515,24 +13512,22 @@ function airportStart(){
         else if (p.x < 24 || p.x > 936 || p.y < 24 || p.y > 576) {   // reaching the edge: turn back toward the airport
           const want = Math.atan2(300 - p.y, 480 - p.x); let dh = want - p.h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; p.h += Math.sign(dh) * Math.min(Math.abs(dh), 2.2 * dt); }
         p.x += Math.cos(p.h) * p.v * dt; p.y += Math.sin(p.h) * p.v * dt;
-        const r = canLand(p); if (r) { p.land = .001; p.rw = r; p.path = []; if (p.heli) { p.x = HP.x; p.y = HP.y; } st.landed++; try { playSound('cash'); } catch (e) {} gmPop(p.x, p.y - 20, '+25¢', '#1f9a5a'); if (st.drag === p) st.drag = null; }
+        const r = canLand(p); if (r) { p.land = .001; p.rw = r; p.path = []; if (p.heli) { p.x = HP.x; p.y = HP.y; } st.landed++; try { playSound('cash'); } catch (e) {} pops.push({x: p.x, y: p.y - 20, t: '+25¢', life: 1.4}); if (st.drag === p) st.drag = null; }
       }
       st.planes = st.planes.filter(p => !(p.land && p.land > 1.5));
       const fly = st.planes.filter(p => !p.land && p.warn <= 0);
       for (let i = 0; i < fly.length; i++) for (let j = i + 1; j < fly.length; j++) { const a = fly[i], b = fly[j];
         if (near([a.x, a.y], [b.x, b.y]) < (a.r + b.r) * .72) { st.crash = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, t: 0}; try { playSound('boom'); } catch (e) {} return; } }
     },
-    tap(e){
-      const [x, y] = gmXY(e);
+    tap([x, y]){
       if (st.ready) { st.ready = false; st.spawn = .6; spawn(); try { playSound('tap'); } catch (e2) {} return; }
       if (st.crash) return;
-      if (inBtn(x, y, btnStop)) { this.over = true; return; }
       let best = null, bd = 46; for (const p of st.planes) { if (p.land || p.warn > 0) continue; const d = near([p.x, p.y], [x, y]); if (d < bd) { bd = d; best = p; } }
       if (best) { st.drag = best; best.path = []; best.lp = false; }
     },
-    move(e){
+    move([x, y]){
       const p = st.drag; if (!p || p.lp || p.land) return;
-      const [x, y] = gmXY(e), last = p.path.length ? p.path[p.path.length - 1] : [p.x, p.y];
+      const last = p.path.length ? p.path[p.path.length - 1] : [p.x, p.y];
       if (near(last, [x, y]) < 10) return;
       p.path.push([x, y]);
       if (p.heli) { if (HP && near([x, y], [HP.x, HP.y]) < 30) { p.path.push([HP.x, HP.y]); p.lp = true; st.drag = null; try { playSound('tap'); } catch (e2) {} } return; }
@@ -13541,17 +13536,14 @@ function airportStart(){
     up(){ st.drag = null; },
     draw(c){
       // your town from the sky
-      if (sky) { c.fillStyle = '#2b7da3'; c.fillRect(0, 0, 960, 600); c.drawImage(sky.shot, sky.ox, sky.oy, sky.shot.width * sky.sc, sky.shot.height * sky.sc); }
-      else { c.fillStyle = '#8cc86b'; c.fillRect(0, 0, 960, 600); }
-      c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(0, 0, 960, 600);
       for (const r of RW) {   // the runway glows so you can see where to land, with its ▶ end flashing
         const nx = -r.dy, ny = r.dx, w = r.half;
         c.strokeStyle = r.col; c.lineWidth = 3; c.globalAlpha = .9; c.beginPath(); c.moveTo(r.x1 + nx * w, r.y1 + ny * w); c.lineTo(r.x2 + nx * w, r.y2 + ny * w); c.lineTo(r.x2 - nx * w, r.y2 - ny * w); c.lineTo(r.x1 - nx * w, r.y1 - ny * w); c.closePath(); c.stroke(); c.globalAlpha = 1;
-        const pulse = 1 + Math.sin(gm.t * 5) * .15; c.fillStyle = r.col; c.beginPath(); c.arc(r.x1, r.y1, 13 * pulse, 0, 7); c.fill();
+        const pulse = 1 + Math.sin(T * 5) * .15; c.fillStyle = r.col; c.beginPath(); c.arc(r.x1, r.y1, 13 * pulse, 0, 7); c.fill();
         c.save(); c.translate(r.x1, r.y1); c.rotate(Math.atan2(r.dy, r.dx)); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(6, 0); c.lineTo(-4, -6); c.lineTo(-4, 6); c.fill(); c.restore();
         c.fillStyle = r.col; c.font = 'bold 14px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#fff'; c.strokeText('LAND', r.x1 - r.dx * 36, r.y1 - r.dy * 36 + 5); c.fillText('LAND', r.x1 - r.dx * 36, r.y1 - r.dy * 36 + 5);
       }
-      if (HP) { const pulse = 1 + Math.sin(gm.t * 5) * .12; c.strokeStyle = '#ef6c2f'; c.lineWidth = 4; c.beginPath(); c.arc(HP.x, HP.y, HP.r * pulse, 0, 7); c.stroke();
+      if (HP) { const pulse = 1 + Math.sin(T * 5) * .12; c.strokeStyle = '#ef6c2f'; c.lineWidth = 4; c.beginPath(); c.arc(HP.x, HP.y, HP.r * pulse, 0, 7); c.stroke();
         c.fillStyle = '#ef6c2f'; c.font = 'bold 20px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#fff'; c.strokeText('H', HP.x, HP.y + 7); c.fillText('H', HP.x, HP.y + 7); }
       // cloud shadows drifting by, so it feels like you're up in the sky
       c.fillStyle = 'rgba(255,255,255,.28)'; for (const k of st.clouds) { c.beginPath(); c.arc(k.x, k.y, 34 * k.s, 0, 7); c.arc(k.x + 36 * k.s, k.y - 12 * k.s, 40 * k.s, 0, 7); c.arc(k.x + 76 * k.s, k.y, 30 * k.s, 0, 7); c.fill(); }
@@ -13561,10 +13553,10 @@ function airportStart(){
       // warnings: getting too close
       const fly = st.planes.filter(p => !p.land && p.warn <= 0);
       for (let i = 0; i < fly.length; i++) for (let j = i + 1; j < fly.length; j++) { const a = fly[i], b = fly[j];
-        if (near([a.x, a.y], [b.x, b.y]) < (a.r + b.r) * 2.3) for (const p of [a, b]) { c.strokeStyle = '#ff3030'; c.lineWidth = 3; c.globalAlpha = .5 + Math.sin(gm.t * 14) * .3; c.beginPath(); c.arc(p.x, p.y, p.r + 12, 0, 7); c.stroke(); c.globalAlpha = 1; } }
+        if (near([a.x, a.y], [b.x, b.y]) < (a.r + b.r) * 2.3) for (const p of [a, b]) { c.strokeStyle = '#ff3030'; c.lineWidth = 3; c.globalAlpha = .5 + Math.sin(T * 14) * .3; c.beginPath(); c.arc(p.x, p.y, p.r + 12, 0, 7); c.stroke(); c.globalAlpha = 1; } }
       // planes and helicopters (and flashing arrows at the edge for ones about to fly in)
       for (const p of st.planes) {
-        if (p.warn > 0) { const x = Math.min(940, Math.max(20, p.x)), y = Math.min(580, Math.max(20, p.y)); c.fillStyle = Math.floor(gm.t * 6) % 2 ? '#ff3030' : '#ffd34d';
+        if (p.warn > 0) { const x = Math.min(940, Math.max(20, p.x)), y = Math.min(580, Math.max(20, p.y)); c.fillStyle = Math.floor(T * 6) % 2 ? '#ff3030' : '#ffd34d';
           c.save(); c.translate(x, y); c.rotate(p.h); c.beginPath(); c.moveTo(14, 0); c.lineTo(-8, -10); c.lineTo(-8, 10); c.fill(); c.restore(); continue; }
         const s = p.land ? Math.max(.55, 1 - p.land * .3) : 1;
         c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(p.x + 10 * s, p.y + 14 * s, p.r * .9 * s, p.r * .45 * s, p.h, 0, 7); c.fill();
@@ -13572,22 +13564,22 @@ function airportStart(){
         if (p.heli) {   // a helicopter: round body, tail, and a spinning rotor
           c.fillStyle = p.col; c.beginPath(); c.ellipse(2, 0, 11, 8, 0, 0, 7); c.fill(); c.stroke(); c.fillRect(-18, -2, 14, 4); c.strokeRect(-18, -2, 14, 4);
           c.fillStyle = '#9fd3ff'; c.beginPath(); c.ellipse(7, 0, 4, 5, 0, 0, 7); c.fill();
-          c.rotate(gm.t * 25); c.strokeStyle = '#2b2f36'; c.lineWidth = 3; c.beginPath(); c.moveTo(-20, 0); c.lineTo(20, 0); c.moveTo(0, -20); c.lineTo(0, 20); c.stroke();
+          c.rotate(T * 25); c.strokeStyle = '#2b2f36'; c.lineWidth = 3; c.beginPath(); c.moveTo(-20, 0); c.lineTo(20, 0); c.moveTo(0, -20); c.lineTo(0, 20); c.stroke();
         } else {
           const L = p.r * 1.2; c.fillStyle = p.col;
           c.beginPath(); c.ellipse(0, 0, L, p.r * .28, 0, 0, 7); c.fill(); c.stroke();
           c.beginPath(); c.moveTo(p.jet ? 2 : 4, 0); c.lineTo(p.jet ? -8 : -2, -p.r * 1.05); c.lineTo(p.jet ? -14 : -8, -p.r * 1.05); c.lineTo(p.jet ? -8 : -4, 0); c.lineTo(p.jet ? -14 : -8, p.r * 1.05); c.lineTo(p.jet ? -8 : -2, p.r * 1.05); c.closePath(); c.fill(); c.stroke();
           c.beginPath(); c.moveTo(-L + 3, 0); c.lineTo(-L - 2, -p.r * .45); c.lineTo(-L + 1, -p.r * .45); c.lineTo(-L + 7, 0); c.lineTo(-L + 1, p.r * .45); c.lineTo(-L - 2, p.r * .45); c.closePath(); c.fill(); c.stroke();
           c.fillStyle = two ? '#ffffff' : '#2f6fd0'; c.beginPath(); c.ellipse(L * .55, 0, 3.5, 2.5, 0, 0, 7); c.fill();
-          if (!p.jet) { c.strokeStyle = '#1f2d3d'; c.lineWidth = 2; c.beginPath(); c.moveTo(L + 1, -6 * Math.cos(gm.t * 40)); c.lineTo(L + 1, 6 * Math.cos(gm.t * 40)); c.stroke(); }
+          if (!p.jet) { c.strokeStyle = '#1f2d3d'; c.lineWidth = 2; c.beginPath(); c.moveTo(L + 1, -6 * Math.cos(T * 40)); c.lineTo(L + 1, 6 * Math.cos(T * 40)); c.stroke(); }
         }
         c.restore();
       }
       if (st.crash) { const k = st.crash.t; for (let i = 0; i < 12; i++) { const a = i * .52, r = 10 + k * 90; c.fillStyle = i % 2 ? '#ff6a00' : '#ffd34d'; c.globalAlpha = Math.max(0, 1 - k / 1.8); c.beginPath(); c.arc(st.crash.x + Math.cos(a) * r, st.crash.y + Math.sin(a) * r, 16 - k * 6, 0, 7); c.fill(); }
         c.globalAlpha = 1; c.fillStyle = '#c8202f'; c.font = 'bold 44px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#fff'; c.strokeText('💥 CRASH!', 480, 120); c.fillText('💥 CRASH!', 480, 120); }
-      if (!st.ready && !st.crash) { c.fillStyle = '#1f3550'; c.beginPath(); c.roundRect ? c.roundRect(...btnStop, 12) : c.rect(...btnStop); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 16px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText('✋ Clock out', btnStop[0] + btnStop[2] / 2, btnStop[1] + 26); }
+      for (const q of pops) { c.globalAlpha = Math.min(1, q.life * 1.5); c.font = 'bold 18px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#fff'; c.strokeText(q.t, q.x, q.y); c.fillStyle = '#1f9a5a'; c.fillText(q.t, q.x, q.y); } c.globalAlpha = 1;
       if (st.ready) {
-        c.fillStyle = 'rgba(15,30,50,.72)'; c.fillRect(0, 0, 960, 600); c.textAlign = 'center'; c.fillStyle = '#fff';
+        c.fillStyle = 'rgba(15,30,50,.62)'; c.beginPath(); c.roundRect ? c.roundRect(40, 120, 880, 340, 30) : c.rect(40, 120, 880, 340); c.fill(); c.textAlign = 'center'; c.fillStyle = '#fff';
         c.font = 'bold 34px Fredoka, sans-serif'; c.fillText('🗼 You\'re the air traffic controller!', 480, 180);
         c.font = '20px Fredoka, sans-serif';
         c.fillText(`Put your finger on a plane and drag a path to the ▶ end of ${two ? 'the runway with its color' : 'the runway'}.`, 480, 236);
@@ -13601,8 +13593,55 @@ function airportStart(){
       S.jobBest = S.jobBest || {}; const nb = st.landed > (S.jobBest.airport || 0); if (nb) S.jobBest.airport = st.landed;
       return [r2(st.landed * .25), `✈️ You landed ${st.landed} plane${st.landed === 1 ? '' : 's'}${nb && st.landed ? ' (a new best!)' : ''}.${st.crash ? ' 💥 Two of them crashed, so the shift ended.' : ''}`];
     }
-  });
+  };
+  // play it on the town map
+  $('evJobDlg').hidden = true; if (buildOpen) setBuild(false);
+  const me = {G, st, F, camWas, T: () => T, last: 0, raf: 0, job};
+  apGame = me; job.atc = me;
+  const loop = now => {
+    if (apGame !== me) return;
+    if (!job || job.atc !== me) { apEnd(me, true); return; }   // the job was closed some other way
+    const dt = Math.min(.05, me.last ? (now - me.last) / 1000 : 0); me.last = now;
+    if (F) Object.assign(cam, F.lock);   // the camera stays on the airport
+    T += dt; for (const q of pops) { q.life -= dt; q.y -= 30 * dt; } for (let i = pops.length - 1; i >= 0; i--) if (pops[i].life <= 0) pops.splice(i, 1);
+    G.step(dt);
+    if (G.over) { apEnd(me, false); return; }
+    me.raf = requestAnimationFrame(loop);
+  };
+  me.raf = requestAnimationFrame(loop);
+  toast(`🗼 You're the air traffic controller at ${D.name}! Tap the map to start.`, 'good');
 }
+/* the game is drawn on top of the town, in the sky */
+function apDraw(objs){
+  const me = apGame; if (!me || !me.F) return;
+  objs.push([1e9, () => { ctx.save(); ctx.translate(me.F.x0, me.F.y0); ctx.scale(me.F.k, me.F.k); try { me.G.draw(ctx); } finally { ctx.restore(); } }]);
+}
+function apHud(html, st){
+  let h = $('apHud');
+  if (!h) { h = document.createElement('div'); h.id = 'apHud'; h.className = 'pthud'; ($('stage') || document.body).appendChild(h);
+    h.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (!b || !apGame) return; if (b.dataset.ap === 'out') apGame.G.over = true; else toast('✈️ Drag from a plane to the ▶ end of its runway' + (apDesign().heli ? ', and from a 🚁 helicopter to the H' : '') + '. Keep them apart!', 'good'); }); }
+  const s = `<span class="ptname">✈️ Airport</span><span class="ptline">${html}</span><span class="ptbtns"><button type="button" data-ap="how" aria-label="How to play">❓</button>${st.ready || st.crash ? '' : '<button type="button" class="go" data-ap="out">✋ Clock out</button>'}</span>`;
+  if (h.dataset.s !== s) { h.dataset.s = s; h.innerHTML = s; }
+  h.hidden = false;
+}
+function apEnd(me, quiet){
+  cancelAnimationFrame(me.raf); if (apGame === me) apGame = null;
+  Object.assign(cam, me.camWas);
+  const h = $('apHud'); if (h) h.hidden = true;
+  if (quiet || !job || job.atc !== me) return;
+  delete job.atc; const [pay, line] = me.G.result();
+  $('evJobDlg').hidden = false; jobDone(pay, line);
+}
+/* while the game is on, touches on the map steer the planes (and the map doesn't pan or zoom) */
+{
+  const toGame = e => { const [x, y] = localXY(e), wx = (x - OX) / SC, wy = (y - OY) / SC, F = apGame.F; return [(wx - F.x0) / F.k, (wy - F.y0) / F.k]; };
+  const grab = (e, fn) => { if (!apGame || !apGame.F) return false; e.stopImmediatePropagation(); e.preventDefault(); fn(); return true; };
+  cv.addEventListener('pointerdown', e => grab(e, () => { try { cv.setPointerCapture(e.pointerId); } catch (x) {} apGame.G.tap(toGame(e)); }), true);
+  cv.addEventListener('pointermove', e => grab(e, () => { if (e.buttons) apGame.G.move(toGame(e)); }), true);
+  for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, e => grab(e, () => apGame.G.up()), true);
+  cv.addEventListener('wheel', e => { if (apGame) { e.stopImmediatePropagation(); e.preventDefault(); } }, {capture: true, passive: false});
+}
+
 function drawJobPlaces(objs, now){
   const list = Object.entries(S.jobPlaces || {});
   list.forEach(([id, pos], i) => { if (!pos || !JOB_PLACES[id]) return; if (id === 'airport') { apPush(objs, pos, now); return; } if (id === 'mowtown') { objs.push([pos[0] + pos[1] + 1, () => drawShed(pos[0], pos[1], now)]); return; } if (id === 'agent') { objs.push([pos[0] + pos[1] + 1, () => DOLCI_OFFICE(pos[0], pos[1], now)]); return; } const b = {x: pos[0], y: pos[1], name: JOB_PLACES[id], k: 3 + i, size: 1, jobPlace: id}; objs.push([pos[0] + pos[1] + 1, () => drawBiz(b, now, false, false)]); });
@@ -16476,6 +16515,7 @@ function liveFollow(){
   cam.px += (cw / 2 - s0[0]) * k; cam.py += (ch / 2 - s0[1]) * k;
 }
 function liveOthers(objs, now){
+  apDraw(objs);
   for (const p of Object.values(livePl)) {
     const d = p.d; if (!liveFresh(d) || d.role === 'watch') continue;
     const tNow = performance.now(), fdt = Math.min(.1, ((tNow - (p.lt || tNow)) / 1000) || 0); p.lt = tNow;
