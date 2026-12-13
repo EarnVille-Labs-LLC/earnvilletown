@@ -1189,6 +1189,7 @@ async function trade(kind,sym,name,n,bd){
         if(have){const upd={shares:+(have.shares+n).toFixed(6)};upd.costPerShare=+have.costPerShare>0?+((have.shares*have.costPerShare+n*px)/(have.shares+n)).toFixed(4):px;if(bd&&(!have.addedOn||bd.date<have.addedOn))upd.addedOn=bd.date;await H.doc(have.id).update(upd);}
         else await H.doc(docId(sym)).set({symbol:sym,name,shares:n,costPerShare:px,addedOn:bd?bd.date:TODAY,order:holdings.length});
       }catch(e){await kref().collection('tx').doc(tid).delete().catch(()=>{});throw e;}
+      celebrateStock(sym);
       return {ok:true,text:`🎉 You bought ${sharesTxt(n)} of ${name}${when} for ${money(amt)}. Investment Savings has ${money(before-amt)} left.`};
     }else{
       if(!have)return {ok:false,text:`You don't own any ${name}.`};
@@ -1345,6 +1346,10 @@ function rainEmoji(list,n){
   document.body.appendChild(box);setTimeout(()=>box.remove(),4500);
 }
 function celebratePay(){playCoins();rainEmoji(['💵','🪙','💵','✨'],26);}
+/* new stock: a rocket whoosh up, then a bright ka-ching */
+function playRocket(){sfx((c,o,t)=>{const osc=c.createOscillator(),g=c.createGain();osc.type='triangle';osc.frequency.setValueAtTime(300,t);osc.frequency.exponentialRampToValueAtTime(1500,t+0.45);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.18,t+0.05);g.gain.exponentialRampToValueAtTime(0.0001,t+0.5);osc.connect(g);g.connect(o);osc.start(t);osc.stop(t+0.55);
+  [1319,1568,2093].forEach((f,i)=>tone(c,o,f,t+0.5+i*0.08,i===2?0.6:0.2,'triangle',0.3));tone(c,o,3136,t+0.66,0.5,'sine',0.12);});}
+function celebrateStock(sym){playRocket();throwConfetti(true);rainEmoji([emojiFor(sym)||'📈','📈','🚀','💵','⭐'],28);}
 function celebrateHome(){playFanfare();rainEmoji(['🔑','🏠','🎉','✨'],30);}
 function celebrateGive(){playHallelujah();throwConfetti();}
 
