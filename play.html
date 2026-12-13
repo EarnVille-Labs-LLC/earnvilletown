@@ -905,6 +905,11 @@ body.evvisit .hstab{display:none}
 .tmbtns button{border:0;border-radius:14px;background:#f1ecfb;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-family:Fredoka,sans-serif;color:#2b2150}
 .tmbtns button b{font-size:20px;color:#1f9a5a}.tmbtns button span{font-weight:700}.tmbtns button small{font-size:11px;color:#6a5a90}.tmbtns button i{font-style:normal;font-size:12px;color:#5a6670}
 .tmbtns button:active{transform:scale(.97)}
+.tprate{display:flex;flex-direction:column;align-items:center;gap:2px;margin:2px 0 6px}.tprate small{font-weight:700;color:#5a6670}
+.tpstars{color:#f4b400;font-size:26px;letter-spacing:2px;text-shadow:0 1px 0 #b8860b55}
+.tpthink{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;background:#f3f0fb;border-radius:12px;padding:7px;margin:6px 0}.tpthink b{width:100%;text-align:center;font-size:13px}
+.tpthink span{background:#fff;border-radius:999px;padding:3px 9px;font-weight:700;font-size:13px}
+.tpmode{display:flex;gap:6px;justify-content:center;margin:8px 0 2px}.tpmode button{border:2px solid #d7dfe8;background:#fff;border-radius:999px;padding:7px 12px;font:700 13px Fredoka,sans-serif;cursor:pointer}.tpmode button.on{border-color:#1f9a5a;background:#effaf3}
 .funpick .tpcost{display:block;font-size:9px;color:#1f7a45;font-weight:800;line-height:1}
 .funpick .tpset{border:0;border-radius:999px;padding:3px 9px;margin-left:6px;background:#7b4bd0;color:#fff;font:700 11px Fredoka,sans-serif;cursor:pointer}
 .tpname{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:700;margin:4px 0 8px}.tpname input{font:700 16px Fredoka,sans-serif;border:2px solid #d7dfe8;border-radius:10px;padding:5px 9px;width:12em}
@@ -5679,7 +5684,13 @@ const TP = [
   {k: 'path', name: 'Park Path', short: 'Path', icon: '🟫', cost: .1, fun: 0, cat: 'path', ground: '#dcc9a3', info: 'Sidewalks for your guests. Drag from the entrance to every ride, or guests can\'t get to it!'},
   {k: 'tall', name: 'Tall Hill', short: 'Tall', icon: '🗻', cost: .5, fun: 0, cat: 'coaster', info: 'Track way up high! Tap track to raise it. Taller hills make a coaster more exciting.'},
   {k: 'sky', name: 'Sky Hill', short: 'Sky', icon: '☁️', cost: .8, fun: 0, cat: 'coaster', info: 'The highest track there is. Hold on tight!'},
-  {k: 'loop', name: 'Loop-the-Loop', short: 'Loop', icon: '➰', cost: 1, fun: 0, cat: 'coaster', info: 'Upside down! It goes on straight track (track on both sides, in a line). Tap track to add one.'}
+  {k: 'loop', name: 'Loop-the-Loop', short: 'Loop', icon: '➰', cost: 1, fun: 0, cat: 'coaster', info: 'Upside down! It goes on straight track (track on both sides, in a line). Tap track to add one.'},
+  {k: 'flume', name: 'Log Flume', short: 'Flume', icon: '🪵', cost: 6, fun: 7, cat: 'ride', ground: '#eadfc6', info: 'Ride a log down a big drop. SPLASH!'},
+  {k: 'boats', name: 'Splash Boats', short: 'Boats', icon: '🚤', cost: 5, fun: 5, cat: 'ride', ground: '#eadfc6', info: 'Little boats zooming around a pool.'},
+  {k: 'haunted', name: 'Haunted House', short: 'Haunted', icon: '👻', cost: 5, fun: 6, cat: 'ride', ground: '#d8cfe0', info: 'Spooky! Extra fun in October.'},
+  {k: 'bench', name: 'Bench', short: 'Bench', icon: '🪑', cost: .5, fun: 0, cat: 'decor', info: 'A place to rest. Put benches next to paths, about 1 for every 3 rides.'},
+  {k: 'trash', name: 'Trash Can', short: 'Trash', icon: '🗑️', cost: .3, fun: 0, cat: 'decor', info: 'Keeps the park clean. Put them next to paths, about 1 for every 4 rides.'},
+  {k: 'flowers', name: 'Flower Bed', short: 'Flowers', icon: '🌷', cost: .2, fun: 0, cat: 'decor', info: 'Makes the park pretty. Put them next to paths.'}
 ];
 const TPK = Object.fromEntries(TP.map((p, i) => [p.k, i]));
 /* All the money numbers in one place, so they're easy to change */
@@ -5733,26 +5744,6 @@ function tpReach(town){
   return ok;
 }
 const tpNeedsPath = v => { const c = tpOf(v).cat; return c === 'ride' || c === 'snack' || tpOf(v).k === 'exit' || tpOf(v).k === 'station'; };
-function tpStats(town){
-  const s = town || S, P2 = (s.map && s.map.play) || {}, T = TP_TUNE;
-  const ent = Object.entries(P2).filter(([, v]) => isTP(v)), vals = ent.map(([, v]) => v), reach = tpReach(s);
-  const n = k => vals.filter(v => tpOf(v).k === k).length;
-  let fun = 0, upkeep = 0, rides = 0, cost = 0; const cut = [];
-  for (const [k, v] of ent) { const p = tpOf(v); cost += p.cost; upkeep += p.cost * T.upkeepPct;   // a ride guests can't reach still costs money to run
-    if (tpNeedsPath(v) && p.k !== 'station' && !reach.has(k)) { if (p.cat === 'ride' || p.cat === 'snack' || p.k === 'exit') cut.push(p.short || p.name); continue; }
-    fun += p.fun || 0; if (p.cat === 'ride') rides++; }
-  const cs = s === S ? tpCoasters() : [];
-  for (const c of cs) if (c.ok) { const st = c.loop[0]; if (!reach.has(st)) { cut.push('Roller coaster'); continue; } fun += c.fun; rides++; }
-  const homes = (s.homes || []).length, biz = (s.biz || []).filter(b => b && b.x != null).length;
-  const crowd = Math.min(T.crowdMax, T.crowdBase + homes * T.perHome + biz * T.perBiz);
-  return {fun, upkeep: r2(upkeep), rides, gate: n('gate') > 0, snacks: Math.min(3, ent.filter(([k, v]) => tpOf(v).k === 'food' && reach.has(k)).length), cut, crowd, fair: r2(T.fairBase + fun * T.fairPerFun), coasters: cs, any: vals.length > 0, cost: r2(cost), open: n('gate') > 0 && fun > 0};
-}
-function tpVisitors(st, price, jitter){
-  if (!st.open) return 0;
-  const interest = Math.min(1, st.fun / TP_TUNE.funFull), f = Math.max(.01, st.fair);
-  const pf = price <= f ? 1 + .25 * (f - price) / f : Math.max(0, 1 - (price - f) / (f * 2));   // too pricey and people stay home
-  return Math.max(0, Math.round(st.crowd * interest * pf * (1 + st.snacks * TP_TUNE.snackBoost) * (jitter || 1)));
-}
 const tpState = () => S.tpark || (S.tpark = {price: .05, day: todayISO(), earned: 0, name: ''});
 const tpName = (s = S) => ((s.tpark && s.tpark.name) || 'Fun Park').slice(0, 16);
 /* all the investment money a kid can build with: Investment Cash plus what's in mutual funds */
@@ -5774,50 +5765,136 @@ function tpSpend(amt){
   tpSpentT = setTimeout(() => { if (tpSpent > 0) { act('tpark', `Built theme park stuff with investment money`, -tpSpent); tpSpent = 0; save(); try { ui(); } catch (e) {} } }, 1800);
   return true;
 }
-/* once a day: visitors from town buy tickets, and running the rides costs a little */
+
+/* ---------- 🎢 Theme park, part 2: star rating, guest thoughts, litter, breakdowns, ticket choices, gift shop, fireworks, riding your coaster, and the park jobs ---------- */
+const TP_GIFT = .1;   // a souvenir costs 10¢; about 1 in 5 visitors buys one at the gift shop (the exit)
+const tpP0 = (s = S) => s.tpark || {};
+function tpBrokenList(s = S){   // keys of rides that are broken right now (and still there)
+  const P0 = tpP0(s), P2 = (s.map && s.map.play) || {};
+  return (P0.broken || []).filter(k => isTP(P2[k]) && (tpOf(P2[k]).cat === 'ride' || tpOf(P2[k]).k === 'station'));
+}
+const tpIsBroken = (k, s = S) => tpBrokenList(s).includes(k);
+function tpStats(town){
+  const s = town || S, P2 = (s.map && s.map.play) || {}, T = TP_TUNE, P0 = tpP0(s);
+  const ent = Object.entries(P2).filter(([, v]) => isTP(v)), vals = ent.map(([, v]) => v), reach = tpReach(s), broken = tpBrokenList(s);
+  const n = k => vals.filter(v => tpOf(v).k === k).length, near = k => ent.filter(([kk, v]) => tpOf(v).k === k && reach.has(kk)).length;
+  let fun = 0, upkeep = 0, rides = 0, cost = 0; const cut = [];
+  for (const [k, v] of ent) { const p = tpOf(v); cost += p.cost; upkeep += p.cost * T.upkeepPct;   // a ride guests can't reach still costs money to run
+    if (tpNeedsPath(v) && p.k !== 'station' && !reach.has(k)) { if (p.cat === 'ride' || p.cat === 'snack' || p.k === 'exit') cut.push(p.short || p.name); continue; }
+    if (broken.includes(k)) continue;   // broken rides aren't any fun
+    let f = p.fun || 0; if (p.k === 'haunted' && new Date().getMonth() === 9) f += 3;   // extra spooky in October
+    fun += f; if (p.cat === 'ride') rides++; }
+  const cs = s === S ? tpCoasters() : [];
+  for (const c of cs) if (c.ok) { const st = c.loop[0]; if (!reach.has(st)) { cut.push('Roller coaster'); continue; } if (broken.includes(st)) continue; fun += c.fun; rides++; }
+  const homes = (s.homes || []).length, biz = (s.biz || []).filter(b => b && b.x != null).length;
+  const crowd = Math.min(T.crowdMax, T.crowdBase + homes * T.perHome + biz * T.perBiz);
+  const fair = r2(T.fairBase + fun * T.fairPerFun), ridesPer = Math.max(1, Math.min(rides || 1, 2 + fun / 15)), fairRide = Math.max(.01, r2(fair / ridesPer * 1.25));
+  const benches = near('bench'), cans = near('trash'), flowers = near('flowers'), snacks = Math.min(3, near('food')), exit = near('exit') > 0, dirt = Math.max(0, Math.min(100, P0.dirt || 0));
+  const mode = P0.mode === 'rides' ? 'rides' : 'gate', price = P0.price || .05, ridePrice = P0.ridePrice || .02;
+  // ⭐ the star rating (½ to 5): fun, food, places to sit, trash cans, a clean park, flowers, a fair price, and everything reachable and working
+  let sc = 2 * Math.min(1, fun / 30);
+  sc += snacks ? .5 : 0;
+  sc += benches >= Math.max(1, Math.ceil(rides / 3)) ? .5 : benches ? .25 : 0;
+  sc += cans >= Math.max(1, Math.ceil(rides / 4)) ? .5 : cans ? .25 : 0;
+  sc += .5 * (1 - dirt / 100);
+  sc += flowers >= 2 ? .3 : flowers ? .15 : 0;
+  const pr = mode === 'rides' ? ridePrice / fairRide : price / Math.max(.01, fair); sc += pr <= 1.15 ? .7 : Math.max(0, .7 * (1 - (pr - 1.15)));
+  sc -= cut.length ? .4 : 0; sc -= .3 * broken.length;
+  const stars = Math.max(.5, Math.min(5, Math.round(sc * 2) / 2));
+  return {fun, upkeep: r2(upkeep), rides, gate: n('gate') > 0, snacks, cut, crowd, fair, fairRide, ridesPer, coasters: cs, any: vals.length > 0, cost: r2(cost), open: n('gate') > 0 && fun > 0,
+    benches, cans, flowers, exit, dirt, broken, stars, mode, price, ridePrice, priceRatio: pr};
+}
+/* visitors and money for one day: one gate ticket, or pay for each ride; plus the gift shop */
+function tpDay(st, jitter){
+  if (!st.open) return {v: 0, rev: 0, gift: 0};
+  const interest = Math.min(1, st.fun / TP_TUNE.funFull), rate = .6 + .12 * st.stars;
+  const pf = (price, f) => price <= f ? 1 + .25 * (f - price) / f : Math.max(0, 1 - (price - f) / (f * 2));   // too pricey and people stay home
+  const base = st.crowd * interest * (1 + st.snacks * TP_TUNE.snackBoost) * rate * (jitter || 1);
+  let v, rev;
+  if (st.mode === 'rides') { v = Math.max(0, Math.round(base * pf(st.ridePrice, st.fairRide) * 1.1)); rev = r2(v * st.ridesPer * st.ridePrice); }   // free to walk in, so a few more come
+  else { v = Math.max(0, Math.round(base * pf(st.price, Math.max(.01, st.fair)))); rev = r2(v * st.price); }
+  const gift = st.exit ? r2(Math.round(v * .2) * TP_GIFT) : 0;
+  return {v, rev, gift};
+}
+function tpVisitors(st, price, jitter){ return tpDay(st, jitter).v; }
+/* what guests are thinking: the problems show up first, so kids can see what to fix */
+function tpThoughts(st){
+  const t = [];
+  if (st.priceRatio > 1.3) t.push(['💸', 'Too pricey!', 3]);
+  if (!st.snacks && st.rides >= 2) t.push(['😋', 'I\'m hungry!', 2]);
+  if (st.dirt > 35) t.push(['🤢', 'So messy!', 2]);
+  if (!st.cans && st.dirt > 15) t.push(['🗑️', 'No trash cans?', 1]);
+  if (!st.benches && st.rides >= 3) t.push(['😩', 'My feet hurt!', 2]);
+  if (st.broken.length) t.push(['😞', 'A ride is broken', 2]);
+  if (st.cut.length) t.push(['🚧', 'Can\'t reach a ride', 1]);
+  if (st.fun < 10) t.push(['🥱', 'Not much to do', 2]);
+  if (st.stars >= 4.5) t.push(['🤩', 'Best park ever!', 3]);
+  if (st.coasters.some(c => c.ok)) t.push(['🎢', 'Wheee!', 2]);
+  if (st.flowers >= 2) t.push(['🌷', 'So pretty!', 1]);
+  t.push(['😄', 'So fun!', 1]);
+  return t;
+}
+const tpStarsHTML = n => '<span class="tpstars" aria-label="' + n + ' stars">' + [1, 2, 3, 4, 5].map(i => n >= i ? '★' : n >= i - .5 ? '⯪' : '☆').join('') + '</span>';
+/* once a day: visitors, tickets, souvenirs, running costs, litter, and sometimes a ride breaks */
 function tpDaily(){
   if (!S || !S.map || (typeof hsVisit !== 'undefined' && hsVisit)) return;
-  const st = tpStats(); if (!st.any && !S.tpark) return;
+  const st0 = tpStats(); if (!st0.any && !S.tpark) return;
   const P0 = tpState(), today = todayISO();
   if (!P0.day) { P0.day = today; return; }
   let days = Math.round((parseISO(today) - parseISO(P0.day)) / 864e5); if (days <= 0) return;
   days = Math.min(days, TP_TUNE.maxDays); P0.day = today;
-  if (!st.open) return;   // a closed park makes nothing and costs nothing
-  let v = 0, rev = 0, up = 0;
-  for (let i = 0; i < days; i++) { const n = tpVisitors(st, P0.price, .85 + Math.random() * .3); v += n; rev = r2(rev + n * P0.price); up = r2(up + st.upkeep); }
-  let net = r2(rev - up); if (net < 0) net = -Math.min(-net, Math.max(0, S.cash));
+  if (!st0.open) return;   // a closed park makes nothing and costs nothing
+  let v = 0, rev = 0, gift = 0, up = 0; const newly = [];
+  for (let i = 0; i < days; i++) {
+    const st = tpStats(), d = tpDay(st, .85 + Math.random() * .3); v += d.v; rev = r2(rev + d.rev); gift = r2(gift + d.gift); up = r2(up + st.upkeep);
+    P0.dirt = Math.min(100, (P0.dirt || 0) + d.v * .6 / (1 + st.cans * 1.5));   // litter piles up; trash cans help a lot
+    const P2 = S.map.play, ridesNow = Object.keys(P2).filter(k => isTP(P2[k]) && (tpOf(P2[k]).cat === 'ride' || tpOf(P2[k]).k === 'station') && tpReach().has(k) && !tpIsBroken(k));
+    for (const k of ridesNow) if (tpBrokenList().length < 3 && Math.random() < (tpOf(P2[k]).k === 'station' ? .03 : .05)) { P0.broken = [...tpBrokenList(), k]; newly.push(tpOf(P2[k]).name); }
+  }
+  let net = r2(rev + gift - up); if (net < 0) net = -Math.min(-net, Math.max(0, S.cash));
+  const st = tpStats();
   S.cash = r2(S.cash + net); P0.earned = r2((P0.earned || 0) + net); P0.visitors = (P0.visitors || 0) + v;
-  P0.last = {d: today, days, v, rev, up, net, price: P0.price}; P0.seen = false;
-  act('tpark', `🎢 ${tpName()}: ${v} visitors bought tickets for ${fmt(rev, true)}, rides cost ${fmt(up, true)} to run`, net);
+  P0.last = {d: today, days, v, rev, gift, up, net, price: st.mode === 'rides' ? st.ridePrice : st.price, mode: st.mode, stars: st.stars, broke: newly, dirt: Math.round(P0.dirt)}; P0.seen = false;
+  act('tpark', `🎢 ${tpName()}: ${v} visitors, tickets ${fmt(rev, true)}${gift ? `, souvenirs ${fmt(gift, true)}` : ''}, rides cost ${fmt(up, true)} to run`, net);
 }
-/* the park's own window: name, ticket price, and how the money works */
+/* the park's own window: name, stars, tickets, what guests think, and how the money works */
 function tpPanel(){
   const visit = typeof hsVisit !== 'undefined' && hsVisit;
-  if (visit) { hsPop(`<div class="hsbig">🎢</div><h2>Welcome to ${esc(tpName())}!</h2><p>Friends ride for free. Have fun!</p><div class="hsbtns"><button type="button" class="hsgo">🎉 Thanks!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); return; }
+  if (visit) { const st = tpStats(); hsPop(`<div class="hsbig">🎢</div><h2>Welcome to ${esc(tpName())}!</h2>${tpStarsHTML(st.stars)}<p>Friends ride for free. Have fun!</p><div class="hsbtns"><button type="button" class="hsgo">🎉 Thanks!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); return; }
   const P0 = tpState(), draw = () => {
-    const st = tpStats(), price = P0.price, v = tpVisitors(st, price, 1), rev = r2(v * price), net = r2(rev - (st.open ? st.upkeep : 0));
+    const st = tpStats(), d = tpDay(st, 1), net = r2(d.rev + d.gift - (st.open ? st.upkeep : 0)), rides = st.mode === 'rides';
+    const other = tpDay(Object.assign({}, st, {mode: rides ? 'gate' : 'rides'}), 1);
     const cs = st.coasters, cLine = cs.length ? cs.map((c, i) => c.ok ? `🎢 Coaster ${cs.length > 1 ? i + 1 : ''}: ${c.tiles.length} pieces, ${c.hills} ${c.hills === 1 ? 'hill' : 'hills'}, ${c.loops} ${c.loops === 1 ? 'loop' : 'loops'}, ${c.curves} ${c.curves === 1 ? 'curve' : 'curves'} · fun +${c.fun}` : `🚧 Coaster ${cs.length > 1 ? i + 1 : ''} isn't finished. ${c.why}`).join('<br>') : '';
-    const step = p => r2(Math.min(TP_TUNE.maxPrice, Math.max(TP_TUNE.minPrice, p)));
+    const step = p => r2(Math.min(TP_TUNE.maxPrice, Math.max(rides ? .01 : TP_TUNE.minPrice, p)));
+    const thoughts = tpThoughts(st).sort((a, b) => b[2] - a[2]).slice(0, 4);
     $('hsPopBody').innerHTML = `<div class="hsbig">🎢</div>
       <label class="tpname">Park name <input id="tpName" maxlength="16" value="${esc(tpName())}" autocomplete="off"></label>
+      <div class="tprate">${tpStarsHTML(st.stars)}<small>${st.stars >= 4.5 ? 'Amazing park!' : st.stars >= 3.5 ? 'Great park!' : st.stars >= 2.5 ? 'Pretty good' : 'Needs work'}</small></div>
       ${st.gate ? '' : '<p class="tpwarn">🎟️ Build a <b>Park Entrance</b> so visitors can come in! (Build → 🎢 Theme Park)</p>'}
       ${st.gate && st.cut.length ? `<p class="tpwarn">🚧 Guests can't get to: <b>${st.cut.map(esc).join(', ')}</b>. Build 🟫 Park Paths from the entrance to them! (They still cost money to run.)</p>` : ''}
-      ${st.gate && !st.fun && !st.cut.length ? '<p class="tpwarn">🎡 Add some rides so people want to come!</p>' : ''}
-      <div class="tpprice"><span>🎟️ Ticket price</span><button type="button" data-tp="-">−</button><b>${fmt(price, true)}</b><button type="button" data-tp="+">+</button></div>
-      <p class="tpfair">For this much fun, people think about <b>${fmt(st.fair, true)}</b> is fair. Charge more and fewer people come. Charge less and a few more come.</p>
+      ${st.broken.length ? `<p class="tpwarn">🔧 Broken: <b>${st.broken.map(k => esc(tpOf(S.map.play[k]).name)).join(', ')}</b>. Work the <b>🔧 Ride Mechanic</b> job in Go to Work to fix ${st.broken.length > 1 ? 'them' : 'it'}!</p>` : ''}
+      ${st.gate && !st.fun && !st.cut.length && !st.broken.length ? '<p class="tpwarn">🎡 Add some rides so people want to come!</p>' : ''}
+      <div class="tpthink"><b>💭 What guests are saying</b>${thoughts.map(t => `<span>${t[0]} ${esc(t[1])}</span>`).join('')}</div>
+      <div class="tpmode"><button type="button" data-mode="gate" class="${rides ? '' : 'on'}">🎟️ One gate ticket</button><button type="button" data-mode="rides" class="${rides ? 'on' : ''}">🎠 Pay for each ride</button></div>
+      <div class="tpprice"><span>${rides ? '🎠 Each ride costs' : '🎟️ Ticket price'}</span><button type="button" data-tp="-">−</button><b>${fmt(rides ? st.ridePrice : st.price, true)}</b><button type="button" data-tp="+">+</button></div>
+      <p class="tpfair">${rides ? `Guests ride about <b>${Math.round(st.ridesPer * 10) / 10}</b> rides each. About <b>${fmt(st.fairRide, true)}</b> a ride feels fair.` : `For this much fun, people think about <b>${fmt(st.fair, true)}</b> is fair.`} Charge more and fewer people come. <i>The other way would make about ${fmt(r2(other.rev + other.gift), true)} a day.</i></p>
       <div class="tpstats">
         <div><span>⭐ Fun score</span><b>${st.fun}</b></div>
-        <div><span>👨‍👩‍👧 People in town</span><b>${st.crowd}</b></div>
-        <div><span>🚶 Visitors a day</span><b>about ${v}</b></div>
-        <div><span>🎟️ Tickets a day</span><b>${fmt(rev, true)}</b></div>
+        <div><span>🚶 Visitors a day</span><b>about ${d.v}</b></div>
+        <div><span>${rides ? '🎠 Ride tickets' : '🎟️ Tickets'} a day</span><b>${fmt(d.rev, true)}</b></div>
+        <div><span>🎁 Gift shop</span><b>${st.exit ? fmt(d.gift, true) : 'build an Exit'}</b></div>
         <div><span>🔧 Running the rides</span><b>−${fmt(st.open ? st.upkeep : 0, true)}</b></div>
         <div class="${net >= 0 ? 'good' : 'bad'}"><span>💰 ${net >= 0 ? 'Profit' : 'Loss'} a day</span><b>${fmt(net, true)}</b></div>
+        <div><span>🧹 Clean</span><b>${Math.round(100 - st.dirt)}%</b></div>
+        <div><span>🪑 Benches · 🗑️ Cans · 🌷 Flowers</span><b>${st.benches} · ${st.cans} · ${st.flowers}</b></div>
       </div>
+      ${st.dirt > 30 ? '<p class="tpfair">🧹 The park is getting messy. Work the <b>Park Janitor</b> job in Go to Work, and add 🗑️ trash cans!</p>' : ''}
       ${cLine ? `<p class="tpco">${cLine}</p>` : ''}
-      <p class="hssub">Ticket money goes into Investment Cash every day. So far your park has made <b>${fmt(P0.earned || 0, true)}</b>. Building it cost ${fmt(st.cost, true)} of investment money.</p>
+      <p class="hssub">Money goes into Investment Cash every day. So far your park has made <b>${fmt(P0.earned || 0, true)}</b>. Building it cost ${fmt(st.cost, true)} of investment money.</p>
       <div class="hsbtns"><button type="button" class="hsgo">✅ Done</button></div>`;
     const b = $('hsPopBody');
-    b.querySelectorAll('[data-tp]').forEach(x => x.onclick = () => { const d = price < .5 ? .01 : price < 1 ? .05 : .1; P0.price = step(price + (x.dataset.tp === '+' ? d : -d)); playSound('tap'); draw(); });
+    b.querySelectorAll('[data-mode]').forEach(x => x.onclick = () => { P0.mode = x.dataset.mode; if (P0.mode === 'rides' && !P0.ridePrice) P0.ridePrice = Math.max(.01, r2(st.fairRide)); playSound('tap'); draw(); });
+    b.querySelectorAll('[data-tp]').forEach(x => x.onclick = () => { const key = rides ? 'ridePrice' : 'price', cur = rides ? st.ridePrice : st.price, dd = cur < .5 ? .01 : cur < 1 ? .05 : .1; P0[key] = step(cur + (x.dataset.tp === '+' ? dd : -dd)); playSound('tap'); draw(); });
     b.querySelector('#tpName').onchange = e => { P0.name = String(e.target.value || '').trim().slice(0, 16); };
     b.querySelector('.hsgo').onclick = () => { const nm = b.querySelector('#tpName'); if (nm) P0.name = String(nm.value || '').trim().slice(0, 16); save(); hsPopClose(); };
   };
@@ -5827,11 +5904,14 @@ function tpReport(){
   const P0 = S && S.tpark; if (!P0 || !P0.last || P0.seen !== false || (typeof hsVisit !== 'undefined' && hsVisit)) return;
   if (!$('hsPopDlg') || !$('hsPopDlg').hidden || document.querySelector('.overlay:not([hidden])')) return;
   const L = P0.last; P0.seen = true; save();
-  hsPop(`<div class="hsbig">🎢</div><h2>${esc(tpName())} ${L.days > 1 ? `the last ${L.days} days` : 'yesterday'}</h2>
-    <div class="tpstats"><div><span>🚶 Visitors</span><b>${L.v}</b></div><div><span>🎟️ Tickets at ${fmt(L.price, true)}</span><b>${fmt(L.rev, true)}</b></div><div><span>🔧 Running the rides</span><b>−${fmt(L.up, true)}</b></div>
+  hsPop(`<div class="hsbig">🎢</div><h2>${esc(tpName())} ${L.days > 1 ? `the last ${L.days} days` : 'yesterday'}</h2>${L.stars ? tpStarsHTML(L.stars) : ''}
+    <div class="tpstats"><div><span>🚶 Visitors</span><b>${L.v}</b></div><div><span>${L.mode === 'rides' ? `🎠 Rides at ${fmt(L.price, true)}` : `🎟️ Tickets at ${fmt(L.price, true)}`}</span><b>${fmt(L.rev, true)}</b></div>
+    ${L.gift ? `<div><span>🎁 Gift shop</span><b>${fmt(L.gift, true)}</b></div>` : ''}<div><span>🔧 Running the rides</span><b>−${fmt(L.up, true)}</b></div>
     <div class="${L.net >= 0 ? 'good' : 'bad'}"><span>💰 ${L.net >= 0 ? 'Profit' : 'Loss'}</span><b>${fmt(L.net, true)}</b></div></div>
-    <p class="hssub">${L.net >= 0 ? `${fmt(L.net, true)} went into your Investment Cash.` : 'The rides cost more to run than tickets brought in. Try a better price or more rides!'}</p>
-    <div class="hsbtns"><button type="button" class="hslater">OK</button><button type="button" class="hsgo">🎟️ Change ticket price</button></div>`,
+    ${L.broke && L.broke.length ? `<p class="tpwarn">🔧 Uh oh! ${L.broke.map(esc).join(' and ')} broke down. The Ride Mechanic job (Go to Work) can fix ${L.broke.length > 1 ? 'them' : 'it'}.</p>` : ''}
+    ${L.dirt > 40 ? `<p class="tpwarn">🧹 The park is only ${100 - L.dirt}% clean. Try the Park Janitor job, and add trash cans!</p>` : ''}
+    <p class="hssub">${L.net >= 0 ? `${fmt(L.net, true)} went into your Investment Cash.` : 'The rides cost more to run than you made. Try a better price or more rides!'}</p>
+    <div class="hsbtns"><button type="button" class="hslater">OK</button><button type="button" class="hsgo">🎢 My park</button></div>`,
     () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelector('.hsgo').onclick = () => { hsPopClose(); tpPanel(); }; });
   if (L.net > 0) { try { playSound('cash'); } catch (e) {} }
 }
@@ -5839,24 +5919,170 @@ function tpPoke(key){
   const v = S.map.play[key], p = tpOf(v), [x, y] = unK(key);
   if (p.k === 'gate') { tpPanel(); return true; }
   if (tpNeedsPath(v) && !tpReach().has(key)) { popText(x + .5, y + .5, 34, '🚧 No path!', '#c8553d'); toast(`🚧 Guests can't get to the ${p.name.toLowerCase()}! Build 🟫 Park Paths from the entrance right up to it.`, 'warn'); playSound('tap'); return true; }
-  if (p.cat === 'coaster') { const c = tpCoasters().find(c => c.tiles.includes(key)); popText(x + .5, y + .5, 34, c && c.ok ? `🎢 Fun +${c.fun}!` : '🚧 Not finished yet', c && c.ok ? '#2f8f3a' : '#c8553d');
-    if (c && !c.ok) toast(`🎢 ${c.why}`, 'warn'); playSound('tap'); return true; }
+  if (tpIsBroken(key)) { popText(x + .5, y + .5, 34, '🔧 Broken!', '#c8553d'); toast(`🔧 The ${p.name.toLowerCase()} is broken. Work the Ride Mechanic job in Go to Work to fix it!`, 'warn'); playSound('tap'); return true; }
+  if (p.cat === 'coaster') { const c = tpCoasters().find(c => c.tiles.includes(key));
+    if (c && c.ok && !(typeof hsVisit !== 'undefined' && hsVisit && false)) {
+      hsPop(`<div class="hsbig">🎢</div><h2>Ride the roller coaster?</h2><p>${c.tiles.length} pieces, ${c.hills} ${c.hills === 1 ? 'hill' : 'hills'}, ${c.loops} ${c.loops === 1 ? 'loop' : 'loops'}. Fun +${c.fun}!</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🎢 Ride it!</button></div>`,
+        () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelector('.hsgo').onclick = () => { hsPopClose(); tpRideStart(c.loop[0]); }; });
+      return true; }
+    popText(x + .5, y + .5, 34, '🚧 Not finished yet', '#c8553d'); if (c && !c.ok) toast(`🎢 ${c.why}`, 'warn'); playSound('tap'); return true; }
+  if (p.cat === 'decor') { popText(x + .5, y + .5, 34, `${p.icon} ${p.short}`, '#2f8f3a'); playSound('tap'); return true; }
   popText(x + .5, y + .5, 34, `${p.icon} ${p.fun ? 'Fun +' + p.fun : p.short}`, '#7b4bd0'); playSound('tap'); return true;
 }
+/* 🎢 ride your coaster: the camera rides along with the front car */
+let tpRide = null;
+function tpRideStart(stationKey){
+  if (tpRide) return;
+  tpRide = {k: stationKey, cam: {zoom: cam.zoom, px: cam.px, py: cam.py}, started: 0, moved: false};
+  let h = $('tpRideHud'); if (!h) { h = document.createElement('div'); h.id = 'tpRideHud'; h.className = 'pthud'; ($('stage') || document.body).appendChild(h); h.addEventListener('click', e => { if (e.target.closest('[data-off]')) tpRideEnd(); }); }
+  h.innerHTML = '<span class="ptname">🎢 Riding the coaster!</span><span class="ptline">Hold on tight! 😆</span><span class="ptbtns"><button type="button" data-off="1">✋ Get off</button></span>'; h.hidden = false;
+  try { playSound('stars'); } catch (e) {}
+}
+function tpRideEnd(){
+  if (!tpRide) return; Object.assign(cam, tpRide.cam); tpRide = null;
+  const h = $('tpRideHud'); if (h) h.hidden = true; toast('🎢 What a ride! 🤩', 'good');
+}
+function tpRideCam(wpt){
+  const fit = Math.min((cw - 16) / (BB.w + 40), (ch - 16) / BB.h), zoom = 2.6, SCw = fit * zoom;
+  cam.zoom = zoom; cam.px = (BB.mx - wpt[0]) * SCw; cam.py = (BB.my - wpt[1]) * SCw;
+}
+/* 🎆 fireworks over the park at night */
+let tpFw = {list: [], next: 0};
+function tpFireworks(objs, t, gateKey){
+  const night = typeof DARK !== 'undefined' && DARK > .18; if (!night && !tpFw.list.length) return;
+  const [gx, gy] = unK(gateKey);
+  if (night && t > tpFw.next) { tpFw.next = t + 900 + Math.random() * 900; const col = ['#ff5a7a', '#ffd34d', '#7fe0ff', '#9dff7a', '#d08bff', '#ff9a3d'][Math.floor(Math.random() * 6)];
+    tpFw.list.push({x: gx + .5 + (Math.random() - .5) * 4, y: gy + .5 + (Math.random() - .5) * 4, z: 80 + Math.random() * 40, t0: t, col}); }
+  tpFw.list = tpFw.list.filter(f => t - f.t0 < 1600);
+  for (const f of tpFw.list) objs.push([1e8, () => { const k = (t - f.t0) / 1600, c0 = P(f.x, f.y, f.z), r = 4 + k * 26; ctx.globalAlpha = Math.max(0, 1 - k);
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; circ(c0[0] + Math.cos(a) * r, c0[1] + Math.sin(a) * r + k * k * 10, 1.6, f.col); }
+    circ(c0[0], c0[1], 2.4 * (1 - k), '#ffffff'); ctx.globalAlpha = 1; }]);
+}
+/* drawing: the new rides, benches, trash cans, flowers, and a 🔧 sign on broken rides */
+function drawTPExtra(x, y, now, p, thumb){
+  const t = thumb ? 0 : now, cx = x + .5, cy = y + .5, shadow = () => poly(tileDiamond(x, y, .06), 'rgba(0,0,0,.08)');
+  if (p.k === 'flume') {   // a log flume: a water channel with a big drop and a splash
+    shadow(); box(x + .06, y + .06, x + .94, y + .94, 0, 2, '#7a5233');
+    ctx.strokeStyle = C('#3aa0e0'); ctx.lineWidth = 4; ctx.beginPath(); for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI * 2, g = P(cx + Math.cos(a) * .33, cy + Math.sin(a) * .33, 3); i ? ctx.lineTo(g[0], g[1]) : ctx.moveTo(g[0], g[1]); } ctx.stroke();
+    box(x + .58, y + .2, x + .82, y + .44, 0, 30, '#a8784a'); poly([P(x + .58, y + .2, 30), P(x + .82, y + .2, 30), P(x + .82, y + .44, 3), P(x + .58, y + .44, 3)], C('#5fc0e0'));
+    const cyc = (t / 1000) % 6, k = cyc < 3 ? cyc / 3 : 1, a = cyc >= 3 ? (cyc - 3) / 3 * Math.PI * 2 : 0;
+    const lx = cyc < 3 ? x + .7 : cx + Math.cos(a + 1.2) * .33, ly = cyc < 3 ? y + .2 + .24 * k : cy + Math.sin(a + 1.2) * .33, lz = cyc < 3 ? 30 - 27 * k : 4;
+    box(lx - .08, ly - .05, lx + .08, ly + .05, lz, lz + 3, '#8a5a2b'); const h = P(lx, ly, lz + 6); circ(h[0], h[1], 1.6, C('#f2c9a0'));
+    if (cyc > 2.8 && cyc < 3.8) { const s = P(x + .7, y + .5, 4); ctx.fillStyle = 'rgba(255,255,255,.85)'; for (let i = 0; i < 6; i++) { const aa = i * 1.05; ctx.beginPath(); ctx.arc(s[0] + Math.cos(aa) * 6, s[1] - 4 + Math.sin(aa) * 3, 2, 0, 7); ctx.fill(); } }
+    return;
+  }
+  if (p.k === 'boats') {   // splash boats going around a pool
+    shadow(); box(x + .06, y + .06, x + .94, y + .94, 0, 2.5, '#c9b38a'); poly([P(x + .12, y + .12, 2.6), P(x + .88, y + .12, 2.6), P(x + .88, y + .88, 2.6), P(x + .12, y + .88, 2.6)], C('#4fb6e0'));
+    for (let i = 0; i < 3; i++) { const a = t / 1400 + i * 2.1, bx = cx + Math.cos(a) * .25, by = cy + Math.sin(a) * .25; box(bx - .08, by - .06, bx + .08, by + .06, 2.6, 5, ['#e5372a', '#f4b400', '#1f9a5a'][i]); const h = P(bx, by, 8); circ(h[0], h[1], 1.5, C('#f2c9a0')); }
+    return;
+  }
+  if (p.k === 'haunted') {   // a spooky house with a floating ghost
+    shadow(); box(x + .12, y + .18, x + .88, y + .86, 0, 22, '#5a3d7a'); poly([P(x + .1, y + .16, 22), P(x + .9, y + .16, 22), P(x + .5, y + .5, 36)], C('#2b1f3a'));
+    box(x + .66, y + .22, x + .84, y + .4, 22, 36, '#4a3266'); poly([P(x + .64, y + .2, 36), P(x + .86, y + .2, 36), P(x + .75, y + .31, 46)], C('#2b1f3a'));
+    for (const [u, z] of [[.3, 9], [.6, 9], [.45, 16]]) { const w = P(x + u, y + .86, z); ctx.fillStyle = C(Math.floor(t / 600 + u * 10) % 3 ? '#ffd34d' : '#ff8a3d'); ctx.fillRect(w[0] - 2, w[1] - 3, 4, 4); }
+    const gh = P(x + .3, y + .5, 40 + Math.sin(t / 500) * 4); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(gh[0], gh[1], 4, Math.PI, 0); ctx.lineTo(gh[0] + 4, gh[1] + 5); ctx.lineTo(gh[0] + 1.3, gh[1] + 3.5); ctx.lineTo(gh[0] - 1.3, gh[1] + 5); ctx.lineTo(gh[0] - 4, gh[1] + 3.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1f1f1f'; ctx.fillRect(gh[0] - 2, gh[1] - 1, 1.2, 1.6); ctx.fillRect(gh[0] + .8, gh[1] - 1, 1.2, 1.6);
+    return;
+  }
+  if (p.k === 'bench') { box(x + .25, y + .42, x + .75, y + .58, 3, 4.5, '#a8784a'); box(x + .25, y + .56, x + .75, y + .6, 4.5, 9, '#8a5a2b'); for (const u of [.3, .7]) line(P(x + u, y + .5, 0), P(x + u, y + .5, 3), C('#3f4a52'), 1); return; }
+  if (p.k === 'trash') { box(x + .4, y + .4, x + .6, y + .6, 0, 9, '#2f8f3a'); box(x + .38, y + .38, x + .62, y + .62, 9, 10.5, '#1f6b2a'); const s = P(x + .6, y + .5, 5); ctx.fillStyle = '#fff'; ctx.font = '4px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♻', s[0] + 1, s[1] + 1); return; }
+  if (p.k === 'flowers') { box(x + .2, y + .2, x + .8, y + .8, 0, 2.5, '#8a5a2b'); poly([P(x + .23, y + .23, 2.6), P(x + .77, y + .23, 2.6), P(x + .77, y + .77, 2.6), P(x + .23, y + .77, 2.6)], C('#4f8a3a'));
+    for (let i = 0; i < 12; i++) { const u = .28 + hash(x * 3.1 + y * 7.3 + i) * .44, w = .28 + hash(x * 5.7 + y * 1.9 + i * 3) * .44, g = P(x + u, y + w, 4); circ(g[0], g[1], 1.4, C(['#ff5a7a', '#ffd34d', '#d08bff', '#ffffff'][i % 4])); }
+    return;
+  }
+}
+function tpBrokenSign(x, y, t){
+  const h = P(x + .5, y + .5, 30 + Math.sin(t / 300) * 1.5); ctx.fillStyle = '#c8202f'; ctx.beginPath(); ctx.arc(h[0], h[1], 5.5, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.font = '7px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔧', h[0], h[1] + .5); ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = 'rgba(90,90,90,.35)'; for (let i = 0; i < 3; i++) { const k = ((t / 1200 + i / 3) % 1); ctx.beginPath(); ctx.arc(h[0] + 6 + i * 2, h[1] - 6 - k * 12, 2 + k * 3, 0, 7); ctx.fill(); }
+}
+/* the sidewalk itself is part of the ground (so people never walk "under" it); litter shows up on it when the park gets messy */
+function tpPathGround(x, y){
+  for (let i = 1; i < 4; i++) { line(P(x + i / 4, y + .02, 0), P(x + i / 4, y + .98, 0), C('#b9a37a', 1, .7), .5); line(P(x + .02, y + i / 4, 0), P(x + .98, y + i / 4, 0), C('#b9a37a', 1, .7), .5); }
+  const dirt = (S.tpark && S.tpark.dirt) || 0, n = Math.floor(dirt / 22);
+  for (let i = 0; i < n; i++) { const g = P(x + .15 + hash(x * 9.1 + y * 3.3 + i) * .7, y + .15 + hash(x * 2.7 + y * 8.1 + i * 5) * .7, .5); ctx.fillStyle = C(['#e5372a', '#ffffff', '#f4b400', '#7b4bd0'][i % 4]); ctx.fillRect(g[0] - 1.2, g[1] - .8, 2.4, 1.6); }
+}
 
+/* ---------- 🧹 Park Janitor and 🔧 Ride Mechanic: jobs that show up in Go to Work when you have a park ---------- */
+function tpJobs(){
+  if (!S || !S.map || !Object.values(S.map.play || {}).some(v => isTP(v) && tpOf(v).k === 'gate')) return [];
+  const out = [JOBS.find(o => o.id === 'janitor')]; if (tpBrokenList().length) out.push(JOBS.find(o => o.id === 'mechanic'));
+  return out.filter(Boolean);
+}
+function tpJanitorStart(){
+  const P0 = tpState(), litter = [], E = ['🥤', '🍬', '📄', '🍿', '🧃', '🍦'];
+  const st = {left: 30, picked: 0, spawn: 0, ready: true};
+  gmOpen({
+    title: '🧹 Park Janitor', help: 'Tap the litter to pick it up!',
+    step(dt){
+      gmStats(`🧹 <b>${st.picked}</b> picked up · ${Math.ceil(st.left)}s · ${Math.round(100 - Math.max(0, (P0.dirt || 0)))}% clean`);
+      if (st.ready) return;
+      st.left -= dt; if (st.left <= 0) { this.over = true; return; }
+      st.spawn -= dt; const busy = Math.max(.35, 1.4 - (P0.dirt || 0) / 80);
+      if (st.spawn <= 0 && litter.length < 10) { st.spawn = busy; litter.push({x: 80 + Math.random() * 800, y: 140 + Math.random() * 400, e: E[Math.floor(Math.random() * E.length)], r: (Math.random() - .5) * .8, t: 0}); }
+      for (const l of litter) l.t += dt;
+    },
+    tap(e){
+      const [x, y] = gmXY(e); if (st.ready) { st.ready = false; return; }
+      const i = litter.findIndex(l => Math.hypot(l.x - x, l.y - y) < 42); if (i < 0) return;
+      const l = litter.splice(i, 1)[0]; st.picked++; P0.dirt = Math.max(0, (P0.dirt || 0) - 3); gmPop(l.x, l.y - 30, '+2¢', '#1f9a5a'); try { playSound('tap'); } catch (e2) {}
+    },
+    draw(c){
+      c.fillStyle = '#8cc86b'; c.fillRect(0, 0, 960, 600);
+      c.fillStyle = '#dcc9a3'; c.fillRect(0, 290, 960, 70); c.fillRect(440, 100, 80, 500);
+      c.font = '64px sans-serif'; c.textAlign = 'center'; c.fillText('🎡', 170, 200); c.fillText('🎠', 790, 200); c.fillText('🎢', 200, 500); c.fillText('🌭', 780, 500);
+      c.font = '44px sans-serif'; for (const l of litter) { c.save(); c.translate(l.x, l.y); c.rotate(l.r); c.fillText(l.e, 0, 14); c.restore(); }
+      if (st.ready) { c.fillStyle = 'rgba(15,30,50,.7)'; c.fillRect(0, 0, 960, 600); c.fillStyle = '#fff'; c.font = 'bold 34px Fredoka, sans-serif'; c.fillText('🧹 Tap the litter to pick it up!', 480, 260); c.font = '22px Fredoka, sans-serif'; c.fillText('30 seconds. 2¢ for every piece. Tap to start.', 480, 310); }
+    },
+    result(){ save(); return [r2(st.picked * .02), `🧹 You picked up ${st.picked} piece${st.picked === 1 ? '' : 's'} of litter. ${tpName()} is ${Math.round(100 - (P0.dirt || 0))}% clean now!`]; }
+  });
+}
+function tpMechStart(){
+  const P0 = tpState(), todo = tpBrokenList().slice(), st = {ready: true, fixed: [], cur: null, failed: 0};
+  const next = () => { const k = todo.shift(); if (!k) return null; const bolts = []; for (let i = 0; i < 5; i++) { let x, y, ok; do { x = 220 + Math.random() * 520; y = 170 + Math.random() * 330; ok = bolts.every(b => Math.hypot(b.x - x, b.y - y) > 90); } while (!ok); bolts.push({x, y, n: i + 1, done: false}); } return {k, bolts, left: 12, n: 1, shake: 0}; };
+  gmOpen({
+    title: '🔧 Ride Mechanic', help: 'Tap the bolts in order: 1, 2, 3, 4, 5!',
+    step(dt){
+      const r = st.cur; gmStats(`🔧 Fixed <b>${st.fixed.length}</b>${r ? ` · ${Math.ceil(r.left)}s` : ''} · ${todo.length + (r ? 1 : 0)} to go`);
+      if (st.ready || !r) return;
+      r.left -= dt; r.shake = Math.max(0, r.shake - dt);
+      if (r.left <= 0) { st.failed++; gmPop(480, 120, '⏱️ Out of time!', '#c8202f'); st.cur = next(); if (!st.cur) this.over = true; }
+    },
+    tap(e){
+      const [x, y] = gmXY(e); if (st.ready) { st.ready = false; st.cur = next(); if (!st.cur) this.over = true; return; }
+      const r = st.cur; if (!r) return; const b = r.bolts.find(q => !q.done && Math.hypot(q.x - x, q.y - y) < 44); if (!b) return;
+      if (b.n !== r.n) { r.shake = .3; return; }
+      b.done = true; r.n++; try { playSound('tap'); } catch (e2) {}
+      if (r.n > 5) { P0.broken = (P0.broken || []).filter(k => k !== r.k); st.fixed.push(tpOf(S.map.play[r.k]).name); gmPop(480, 120, '✅ Fixed!', '#1f9a5a'); try { playSound('cash'); } catch (e2) {} st.cur = next(); if (!st.cur) this.over = true; }
+    },
+    draw(c){
+      c.fillStyle = '#e9eef3'; c.fillRect(0, 0, 960, 600);
+      const r = st.cur;
+      if (r) { const p = tpOf(S.map.play[r.k]) || {icon: '🎢', name: 'Ride'}, sx = r.shake ? Math.sin(r.shake * 80) * 6 : 0;
+        c.fillStyle = '#c9d1d8'; c.beginPath(); c.roundRect ? c.roundRect(170 + sx, 130, 620, 400, 30) : c.rect(170, 130, 620, 400); c.fill();
+        c.font = '120px sans-serif'; c.textAlign = 'center'; c.globalAlpha = .25; c.fillText(p.icon, 480 + sx, 380); c.globalAlpha = 1;
+        c.fillStyle = '#1f3550'; c.font = 'bold 26px Fredoka, sans-serif'; c.fillText(`Fix the ${p.name}!`, 480, 100);
+        for (const b of r.bolts) { c.fillStyle = b.done ? '#1f9a5a' : '#8a8f96'; c.beginPath(); c.arc(b.x + sx, b.y, 30, 0, 7); c.fill(); c.strokeStyle = '#5b6470'; c.lineWidth = 4; c.stroke();
+          c.fillStyle = '#fff'; c.font = 'bold 28px Fredoka, sans-serif'; c.fillText(b.done ? '✓' : b.n, b.x + sx, b.y + 10); } }
+      if (st.ready) { c.fillStyle = 'rgba(15,30,50,.7)'; c.fillRect(0, 0, 960, 600); c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 34px Fredoka, sans-serif'; c.fillText(`🔧 ${todo.length} ride${todo.length === 1 ? '' : 's'} to fix!`, 480, 250); c.font = '22px Fredoka, sans-serif'; c.fillText('Tap the bolts in order: 1, 2, 3, 4, 5. You have 12 seconds for each ride.', 480, 300); c.fillText('Tap to start.', 480, 340); }
+    },
+    result(){ save(); return [r2(st.fixed.length * .25), st.fixed.length ? `🔧 You fixed the ${st.fixed.join(' and the ')}!${st.failed ? ` ${st.failed} still need${st.failed === 1 ? 's' : ''} fixing.` : ''}` : '🔧 Nothing got fixed this time. Try again!']; }
+  });
+}
 /* ---------- drawing the park ---------- */
-function drawTP(x, y, now, v, thumb){   // the ride, plus a 🚧 sign on top if guests can't get to it
+function drawTP(x, y, now, v, thumb){   // the ride, plus a 🚧 sign on top if guests can't get to it, or 🔧 if it's broken
   drawTPBody(x, y, now, v, thumb);
   if (!thumb && tpNeedsPath(v) && !tpReach().has(K(x, y))) tpNoPathSign(x, y, now);
+  else if (!thumb && tpIsBroken(K(x, y))) tpBrokenSign(x, y, now);
 }
 function drawTPBody(x, y, now, v, thumb){
   const p = tpOf(v), t = thumb ? 0 : now, cx = x + .5, cy = y + .5;
+  if (p.cat === 'decor' || p.k === 'flume' || p.k === 'boats' || p.k === 'haunted') return drawTPExtra(x, y, now, p, thumb);
   if (p.k === 'carousel') return drawFun(x, y, thumb ? 0 : funTime(x, y, now), 3, 1);
   if (p.k === 'ferris') return drawFun(x, y, thumb ? 0 : funTime(x, y, now), 3, 2);
   if (p.k === 'teacups') return drawFun(x, y, thumb ? 0 : funTime(x, y, now), 3, 3);
   if (p.k === 'path') {   // pavers, with a lamp post here and there
-    const pts = tileDiamond(x, y, .02); poly(pts, C('#d6c19a'));
-    for (let i = 1; i < 4; i++) { line(P(x + i / 4, y + .02, 0), P(x + i / 4, y + .98, 0), C('#b9a37a', 1, .7), .5); line(P(x + .02, y + i / 4, 0), P(x + .98, y + i / 4, 0), C('#b9a37a', 1, .7), .5); }
+    if (thumb) { const pts = tileDiamond(x, y, .02); poly(pts, C('#d6c19a')); tpPathGround(x, y); }   // in town the pavers are drawn with the ground
     if (thumb || hash(x * 13.1 + y * 7.7) < .22) { const b = P(x + .15, y + .15, 0), tp2 = P(x + .15, y + .15, 18); line(b, tp2, C('#3f4a52'), 1.1); circ(tp2[0], tp2[1] - 1, 2.2, C(((Math.floor(t / 900) + x) % 3) ? '#fff6c8' : '#ffe680')); }
     return;
   }
@@ -5996,7 +6222,7 @@ function tpGuestTick(dt, now){
       const [x, y] = unK(k); for (const [dx, dy] of TP_DIRS) { const n = K(x + dx, y + dy); if (walk.has(n)) (stops[n] = stops[n] || []).push({k, p: tpOf(v), dir: [-dx, -dy]}); } }
     const gates = [...walk].filter(k => tpOf(P2[k]).k === 'gate');
     const v = (S.tpark && S.tpark.last && S.tpark.last.v) || tpVisitors(st, (S.tpark && S.tpark.price) || .05, 1);
-    G.map = {walk, stops, gates}; G.want = st.open && gates.length && walk.size > 1 ? Math.min(14, Math.max(2, Math.ceil(v / 3))) : 0;
+    G.map = {walk, stops, gates}; G.thoughts = tpThoughts(st); G.want = st.open && gates.length && walk.size > 1 ? Math.min(14, Math.max(2, Math.ceil(v / 3))) : 0;
   }
   const M = G.map; if (!M) return;
   G.list = G.list.filter(g => M.walk.has(g.at) && (g.next == null || M.walk.has(g.next)) && g.life > -25);
@@ -6006,13 +6232,17 @@ function tpGuestTick(dt, now){
       skin: TP_SKIN[Math.floor(Math.random() * TP_SKIN.length)], hair: TP_HAIR[Math.floor(Math.random() * TP_HAIR.length)], shirt: TP_SHIRT[Math.floor(Math.random() * TP_SHIRT.length)], pants: Math.random() < .5 ? '#2b3a55' : '#5a4636', seed: Math.random() * 100}); }
   for (const g of G.list) {
     g.life -= dt;
-    if (g.wait > 0) { g.wait -= dt; if (g.wait <= 0) g.say = ''; continue; }
+    if (g.sayT && now > g.sayUntil && g.wait <= 0) { g.say = ''; g.sayT = ''; }
+    if (!g.say && G.thoughts && Math.random() < dt * .06) {   // what they're thinking (problems come up more often)
+      const th = G.thoughts, tot = th.reduce((a, q) => a + q[2], 0); let r = Math.random() * tot; const q = th.find(q => (r -= q[2]) < 0) || th[0];
+      g.say = q[0]; g.sayT = q[1]; g.sayUntil = now + 2600; }
+    if (g.wait > 0) { g.wait -= dt; if (g.wait <= 0) { g.say = ''; g.sayT = ''; } continue; }
     if (g.next == null) {   // pick where to go next: mostly forward, sometimes stop at a ride
       const [x, y] = unK(g.at), opts = TP_DIRS.map(([dx, dy]) => K(x + dx, y + dy)).filter(n => M.walk.has(n));
       if (g.life < 0 && tpOf(P2[g.at]).k === 'gate') { g.gone = true; continue; }
       const st = M.stops[g.at];
       if (st && g.life > 0 && Math.random() < .35) { const s2 = st[Math.floor(Math.random() * st.length)]; g.wait = 2.5 + Math.random() * 4; g.face = s2.dir;
-        g.say = s2.p.cat === 'snack' ? (Math.random() < .5 ? '🌭' : '🍿') : s2.p.k === 'exit' ? '👋' : ['😄', '🤩', '😆', '🎉', s2.p.icon][Math.floor(Math.random() * 5)]; continue; }
+        g.sayT = ''; g.say = s2.p.cat === 'snack' ? (Math.random() < .5 ? '🌭' : '🍿') : s2.p.k === 'exit' ? '👋' : ['😄', '🤩', '😆', '🎉', s2.p.icon][Math.floor(Math.random() * 5)]; continue; }
       const fwd = opts.filter(n => n !== g.prev);
       let pick = (fwd.length ? fwd : opts)[Math.floor(Math.random() * (fwd.length ? fwd : opts).length)];
       if (g.life < 0 && M.gates.length) {   // time to go home: head toward the gate
@@ -6037,7 +6267,8 @@ function tpGuestDraw(g, t){
     ctx.fillStyle = C(g.skin); ctx.beginPath(); ctx.arc(0, -18, 3.6, 0, 7); ctx.fill();
     ctx.fillStyle = C(g.hair); ctx.beginPath(); ctx.arc(0, -18.8, 3.7, Math.PI, 0); ctx.fill();
     if (g.balloon) { const bx = 6 + Math.sin(t / 700 + g.seed) * 1.5, by = -34; line([4, -15], [bx, by + 5], C('#5b6470'), .6); ctx.fillStyle = C(TP_SHIRT[Math.floor(g.seed) % TP_SHIRT.length]); ctx.beginPath(); ctx.ellipse(bx, by, 4, 5, 0, 0, 7); ctx.fill(); }
-    if (g.say) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -31, 8, 6.5, 0, 0, 7); ctx.fill(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(g.say, 0, -30.5); ctx.textBaseline = 'alphabetic'; }
+    if (g.say) { const txt = g.sayT ? g.say + ' ' + g.sayT : g.say; ctx.font = g.sayT ? 'bold 8px Fredoka, sans-serif' : '9px sans-serif'; const w = Math.max(16, ctx.measureText(txt).width + 8);
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(-w / 2, -38, w, 13, 6) : ctx.rect(-w / 2, -38, w, 13); ctx.fill(); ctx.fillStyle = '#1f3550'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 0, -31.3); ctx.textBaseline = 'alphabetic'; }
     ctx.lineCap = 'butt'; ctx.restore();
   }];
 }
@@ -6055,7 +6286,9 @@ function tpDrawLive(objs, now){
       if (tpOf(P2[c.loop[ni]]).k === 'loop' && Math.abs(g) < .5) { const ph = (g + .5) * Math.PI * 2, n = unK(c.loop[ni]), nx = unK(c.loop[(ni + 1) % L]), dx = nx[0] - n[0], dy = nx[1] - n[1];
         z += 20 * (1 - Math.cos(ph)); x = n[0] + .5 + dx * Math.sin(ph) * .3; y = n[1] + .5 + dy * Math.sin(ph) * .3; }
       return [x, y, z]; };
-    for (let n = 0; n < 3; n++) { const [x, y, z] = pt(u0 - n * .42), col = ['#2f6fd0', '#f4b400', '#1f9a5a'][n];
+    const riding = tpRide && tpRide.k === c.loop[0];
+    if (riding) { if (u0 > 0) tpRide.moved = true; else if (tpRide.moved) tpRideEnd(); if (tpRide) { const [fx, fy, fz] = pt(u0); tpRideCam(P(fx, fy, fz + 10)); } }
+    for (let n = 0; n < 3; n++) { const [x, y, z] = pt(u0 - n * .42), col = riding && n === 0 ? C((myLook() || {}).shirt || '#e5372a') : ['#2f6fd0', '#f4b400', '#1f9a5a'][n];
       objs.push([x + y + .07 + z / 400, () => { box(x - .13, y - .13, x + .13, y + .13, z + 1.5, z + 5.5, col); const h1 = P(x - .04, y + .04, z + 8), h2 = P(x + .05, y - .05, z + 8); circ(h1[0], h1[1], 1.6, C('#f2c9a0')); circ(h2[0], h2[1], 1.6, C('#e0b48a')); }]); }
   }
   const tp = S.tpark, open = tp && tp.last && tp.last.v > 0;
@@ -6066,6 +6299,8 @@ function tpDrawLive(objs, now){
         circ(g[0], g[1] - 9 + bob, 1.7, C(['#f2c9a0', '#e0b48a', '#c68c5a'][i % 3])); }]); }
   }
   try { tpGuestTick(dt, t); for (const g of tpGuests.list) objs.push(tpGuestDraw(g, t)); } catch (e) { console.warn('park guests', e); }
+  if (tpRide && !tpCoasters().some(c => c.ok && c.loop[0] === tpRide.k)) tpRideEnd();
+  if (open) { const gk = Object.keys(P2).find(k => isTP(P2[k]) && tpOf(P2[k]).k === 'gate'); if (gk) tpFireworks(objs, t, gk); }
 }
 function drawPlayground(x, y, now, v){
   if (isTP(v)) return drawTP(x, y, now, v);
@@ -7853,6 +8088,7 @@ function drawFrame(now){
     const nearRoad = isRoad(x + 1, y) || isRoad(x - 1, y) || isRoad(x, y + 1) || isRoad(x, y - 1);
     if (nearRoad) { const walk = C('#cfd6d6'); poly(pts, walk, walk, 1); poly(tileDiamond(x, y, .07), C(col)); }
     else { const c = C(col); poly(pts, c, c, 1); }
+    if (o && o.type === 'play' && isTP(M.play[k]) && tpOf(M.play[k]).k === 'path') tpPathGround(x, y);   // 🎢 park sidewalks are flat, part of the ground
     if (!o && !M.trees[k] && !penNow[k] && !hsVisit) grassTile(x, y, k, now);
     // little flowers: lots in spring, some in summer, fallen leaves in fall, none under the snow
     const fa = 1 - SW[0], fmax = .3 + SW[1] * .4 + SW[2] * .25 + SW[3] * .35;
@@ -10404,7 +10640,7 @@ function kidHint(){
   fp.classList.toggle('farmpick', FARM_TOOLS.has(tool) || tool === 'tpark');
   $('tparkBtn').setAttribute('aria-pressed', tool === 'tpark' ? 'true' : 'false');
   if (list && tool === 'tpark') {   // 🎢 Theme Park: gates, rides and coaster pieces, each with its price
-    const sec = [['🎟️ Gates, Paths & Snacks', ['gate', 'path', 'exit', 'food']], ['🎡 Rides', ['carousel', 'teacups', 'ferris', 'bumper', 'drop', 'swing', 'ship']], ['🎢 Roller Coaster · tap track to make it higher or add a loop!', ['station', 'track', 'hill', 'tall', 'sky', 'loop']]];
+    const sec = [['🎟️ Gates, Paths & Snacks', ['gate', 'path', 'exit', 'food']], ['🎡 Rides', ['carousel', 'teacups', 'ferris', 'bumper', 'drop', 'swing', 'ship', 'flume', 'boats', 'haunted']], ['🌷 Benches, Trash Cans & Flowers · put them next to paths', ['bench', 'trash', 'flowers']], ['🎢 Roller Coaster · tap track to make it higher or add a loop!', ['station', 'track', 'hill', 'tall', 'sky', 'loop']]];
     fp.innerHTML = `<div class="fplabel"><span>💰 To build with: <b class="tpmoney">${fmt(tpMoney(), true)}</b> <button type="button" class="tpset" data-tpset="1">🎟️ Tickets & money</button></span></div>` +
       sec.map(([h, ks], n) => `<div class="fplabel fpsub"><span>${h}</span></div>` + ks.map(k => { const i = TPK[k], f = TP[i], c = mapCount('tpark', i), u = evThumb('tp' + i, 900, 900, () => drawTP(900, 900, 0, TP_BASE + i, true));
         return `<button type="button" data-tpi="${i}" aria-pressed="${tpPick === i}" title="${esc(f.name + ': ' + f.info)}"${c ? ` data-n="${c}"` : ''}><span aria-hidden="true">${u ? `<img class="fpic" src="${u}" alt="">` : f.icon}</span>${esc(f.short || f.name)}<small class="tpcost">${fmt(f.cost, true)}</small></button>`; }).join('')).join('');
@@ -13636,6 +13872,9 @@ const DOLCI_OFFICE = (x, y, now) => {   // Vito's real estate office: the Real E
    It covers a block of squares: 4 long, with 1 or 2 runway rows and a front row for the terminal, control tower and heliport.
    The controller game is a sky view over your own town: drag from a plane to its runway's ▶ end, and from a helicopter to the heliport.
    More planes come, faster, the longer you go. If two crash, it's game over. 25¢ a landing (with the usual job limits). */
+JOBS.push({id: 'janitor', e: '🧹', name: 'Park Janitor', pay: '2¢ a piece of litter', text: 'Tap the litter to pick it up before time runs out. A cleaner park gets better stars!'});
+JOBS.push({id: 'mechanic', e: '🔧', name: 'Ride Mechanic', pay: '25¢ a fixed ride', text: 'Tighten the bolts in order (1, 2, 3…) to fix each broken ride before time runs out.'});
+JOB_SHORT.janitor = ['Park Janitor', '2¢ a piece of litter']; JOB_SHORT.mechanic = ['Ride Mechanic', '25¢ a fix'];
 JOBS.push({id: 'airport', e: '✈️', name: 'Airport', pay: '25¢ a landing', text: 'Be the air traffic controller over your town: drag a path from each plane to the runway and each helicopter to the heliport. Keep them apart, or they crash!'});
 JOB_SHORT.airport = ['Airport', '25¢ a landing'];
 JOB_PLACES.airport = 'Airport';
@@ -13964,7 +14203,7 @@ function bizJobs(){
 function jobsAll(){
   const order = OPEN_BIZ.flatMap(r => r.ids), rank = id => { const i = order.indexOf(id); return i < 0 ? 99 : i; };
   const own = JOBS.filter(o => order.includes(o.id) && (obOpen(o.id) || STARTER_JOBS.includes(o.id))).sort((a, b) => rank(a.id) - rank(b.id));   // in Open Business order
-  return [...own, ...bizJobs()];
+  return [...own, ...bizJobs(), ...tpJobs()];   // 🧹🔧 the park jobs show up when you have a park
 }
 const jobById = id => jobsAll().find(o => o.id === id) || JOBS.find(o => o.id === id);
 const isJobId = id => JOBS.some(j => j.id === id) || String(id).startsWith('b:');
@@ -14048,7 +14287,7 @@ function runJob(id){
   washPet = game === 'wash' && o.theme === 'pet'; WASH_TOOLS = washPet ? WASH_PET : WASH_CAR;
   $('evJobTitle').textContent = o.e + ' ' + o.name;
   if (game === 'diner' && o.theme === 'bakery') { bakeryStart(); return; }   // 🧁 the bakery is its own game now
-  ({airport: airportStart, mowtown: mowTownStart, diner: dinerStart, mow: mowStart, wash: washStart, pizza: pizzaStart, quiz: quizStart, lemon: lemonStart, coins: coinsStart, park: parkStart, paper: paperStart, agent: agentStart})[game]();
+  ({janitor: tpJanitorStart, mechanic: tpMechStart, airport: airportStart, mowtown: mowTownStart, diner: dinerStart, mow: mowStart, wash: washStart, pizza: pizzaStart, quiz: quizStart, lemon: lemonStart, coins: coinsStart, park: parkStart, paper: paperStart, agent: agentStart})[game]();
 }
 const JOB_TIRED = 3, JOB_LVL_EVERY = 5, JOB_LVL_MAX = 5;
 const jobXP = id => (S.jobXP && S.jobXP[id]) || 0;
