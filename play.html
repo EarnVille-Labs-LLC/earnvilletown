@@ -5743,11 +5743,14 @@ const tpOf = v => TP[tpKind(v)];
 const isTrack = v => isTP(v) && tpOf(v).cat === 'coaster';
 const TP_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const TP_H = {hill: 22, tall: 40, sky: 58}, tpTrackH = v => TP_H[tpOf(v).k] || 5;   // how high each kind of track is
+/* 🏠 Tall Track and Sky Track can go over houses, businesses and playgrounds: that track is kept in S.map.tpOver (the house stays in its square) */
+const TP_OVER_OK = ['tall', 'sky'], tpOverAt = k => (S && S.map && S.map.tpOver && S.map.tpOver[k]) || 0;
+const tpTrackAt = k => { const v = S && S.map && S.map.play && S.map.play[k]; return isTrack(v) ? v : tpOverAt(k) || undefined; };
 let tpPick = TPK.carousel, tpSpent = 0, tpSpentT = 0, tpCache = {sig: '', list: []};
 
 /* every roller coaster in town: its pieces, the loop in order, and whether it's finished */
 function tpCoasters(){
-  const P2 = (S && S.map && S.map.play) || {}, keys = Object.keys(P2).filter(k => isTrack(P2[k]));
+  const P0 = (S && S.map && S.map.play) || {}, P2 = Object.assign({}, P0, (S && S.map && S.map.tpOver) || {}), keys = Object.keys(P2).filter(k => isTrack(P2[k]));   // track on the ground and track over buildings
   const sig = keys.map(k => k + ':' + P2[k]).join('|'); if (sig === tpCache.sig) return tpCache.list;
   const isT = k => isTrack(P2[k]), seen = new Set(), out = [];
   const nb = c => { const [x, y] = unK(c); return TP_DIRS.map(([dx, dy]) => K(x + dx, y + dy)).filter(isT); };
@@ -6359,13 +6362,14 @@ function tpNoPathSign(x, y, t){   // guests can't get here: no path
 }
 function drawTrack(x, y, v, thumb){
   const P2 = S.map.play || {}, cx = x + .5, cy = y + .5, h = tpTrackH(v), kind = tpOf(v).k;
-  let nbs = thumb ? [[1, 0], [-1, 0]] : TP_DIRS.filter(([dx, dy]) => isTrack(P2[K(x + dx, y + dy)]));
-  const hs = nbs.map(([dx, dy]) => thumb ? h : (h + tpTrackH(P2[K(x + dx, y + dy)])) / 2);
+  let nbs = thumb ? [[1, 0], [-1, 0]] : TP_DIRS.filter(([dx, dy]) => isTrack(tpTrackAt(K(x + dx, y + dy))));
+  const hs = nbs.map(([dx, dy]) => thumb ? h : (h + tpTrackH(tpTrackAt(K(x + dx, y + dy)))) / 2);
   if (kind === 'station') { box(x + .08, y + .08, x + .92, y + .92, 0, 3, '#c9b38a');
     for (const [u, w] of [[.12, .12], [.88, .12], [.12, .88], [.88, .88]]) line(P(x + u, y + w, 3), P(x + u, y + w, 22), C('#7a5233'), 1.2); }
   // wooden supports under raised track
-  const posts = []; if (h > 8) posts.push([cx, cy, h]);
-  nbs.forEach(([dx, dy], i) => { if (hs[i] > 8) posts.push([cx + dx * .42, cy + dy * .42, hs[i] - (hs[i] - h) * .16]); });
+  const over = !thumb && !!tpOverAt(K(x, y)) && !isTrack(P2[K(x, y)]), posts = []; if (h > 8 && !over) posts.push([cx, cy, h]);
+  nbs.forEach(([dx, dy], i) => { if (hs[i] > 8 && !over && !tpOverAt(K(x + dx, y + dy))) posts.push([cx + dx * .42, cy + dy * .42, hs[i] - (hs[i] - h) * .16]); });
+  if (over) for (const [u, w] of [[.08, .08], [.92, .92]]) { line(P(x + u, y + w, 0), P(x + u, y + w, h - 1), C('#8a8f96'), 1.3); }   // thin steel legs at the corners
   for (const [px, py, ph] of posts) { line(P(px - .07, py, 0), P(px - .05, py, ph - 1), C('#8a5a2b'), 1.3); line(P(px + .07, py, 0), P(px + .05, py, ph - 1), C('#8a5a2b'), 1.3);
     for (let z = 8; z < ph - 4; z += 14) line(P(px - .06, py, z + 8), P(px + .06, py, z), C('#a8784a'), .7); }
   const rails = (ptsA, ptsB, ties) => {   // two red rails and the wooden ties between them
@@ -6474,23 +6478,23 @@ function tpDrawLive(objs, now){
   const P2 = S.map.play, t = performance.now(), dt = Math.min(.1, (t - (tpGuests.last || t)) / 1000); tpGuests.last = t;
   for (const c of tpCoasters()) {
     if (!c.ok) continue;
-    const L = c.loop.length, speed = 1.7, pause = 2200, sIdx = c.loop.map((k, i) => tpOf(P2[k]).k === 'station' ? i : -1).filter(i => i >= 0);
+    const L = c.loop.length, speed = 1.7, pause = 2200, sIdx = c.loop.map((k, i) => tpOf(tpTrackAt(k)).k === 'station' ? i : -1).filter(i => i >= 0);
     const total = sIdx.length * pause + L / speed * 1000, stopped = !tpCoasterServed(c) || tpCoasterBroken(c);
     let u0 = 0;
     if (!stopped) { let cyc = (t + (unK(c.loop[0])[0] * 977)) % total;
       for (let j = 0; j < sIdx.length; j++) { const a = sIdx[j], b = j + 1 < sIdx.length ? sIdx[j + 1] : L, run = (b - a) / speed * 1000;   // wait at this station, then ride to the next one
         if (cyc < pause) { u0 = a; break; } cyc -= pause;
         if (cyc < run) { u0 = a + cyc / 1000 * speed; break; } cyc -= run; } }
-    const pt = u => { u = ((u % L) + L) % L; const i = Math.floor(u), f = u - i, a = unK(c.loop[i]), b = unK(c.loop[(i + 1) % L]), ha = tpTrackH(P2[c.loop[i]]), hb = tpTrackH(P2[c.loop[(i + 1) % L]]);
+    const pt = u => { u = ((u % L) + L) % L; const i = Math.floor(u), f = u - i, a = unK(c.loop[i]), b = unK(c.loop[(i + 1) % L]), ha = tpTrackH(tpTrackAt(c.loop[i])), hb = tpTrackH(tpTrackAt(c.loop[(i + 1) % L]));
       let x = a[0] + .5 + (b[0] - a[0]) * f, y = a[1] + .5 + (b[1] - a[1]) * f, z = ha + (hb - ha) * f;
       const ni = Math.round(u) % L, g = u - Math.round(u);   // going around a loop-the-loop
-      if (tpOf(P2[c.loop[ni]]).k === 'loop' && Math.abs(g) < .5) { const ph = (g + .5) * Math.PI * 2, n = unK(c.loop[ni]), nx = unK(c.loop[(ni + 1) % L]), dx = nx[0] - n[0], dy = nx[1] - n[1];
+      if (tpOf(tpTrackAt(c.loop[ni])).k === 'loop' && Math.abs(g) < .5) { const ph = (g + .5) * Math.PI * 2, n = unK(c.loop[ni]), nx = unK(c.loop[(ni + 1) % L]), dx = nx[0] - n[0], dy = nx[1] - n[1];
         z += 20 * (1 - Math.cos(ph)); x = n[0] + .5 + dx * Math.sin(ph) * .3; y = n[1] + .5 + dy * Math.sin(ph) * .3; }
       return [x, y, z]; };
     const riding = tpRide && tpRide.k === c.loop[0];
     if (riding) { if (u0 > 0) tpRide.moved = true; else if (tpRide.moved) tpRideEnd(); if (tpRide) { const [fx, fy, fz] = pt(u0); tpRideCam(P(fx, fy, fz + 10)); } }
     for (let n = 0; n < 3; n++) { const [x, y, z] = pt(u0 - n * .42), col = riding && n === 0 ? C((myLook() || {}).shirt || '#e5372a') : ['#2f6fd0', '#f4b400', '#1f9a5a'][n];
-      objs.push([x + y + .07 + z / 400, () => { box(x - .13, y - .13, x + .13, y + .13, z + 1.5, z + 5.5, col); const h1 = P(x - .04, y + .04, z + 8), h2 = P(x + .05, y - .05, z + 8); circ(h1[0], h1[1], 1.6, C('#f2c9a0')); circ(h2[0], h2[1], 1.6, C('#e0b48a')); }]); }
+      objs.push([x + y + .07 + z / 400 + (tpOverAt(K(Math.floor(x), Math.floor(y))) ? .9 : 0), () => { box(x - .13, y - .13, x + .13, y + .13, z + 1.5, z + 5.5, col); const h1 = P(x - .04, y + .04, z + 8), h2 = P(x + .05, y - .05, z + 8); circ(h1[0], h1[1], 1.6, C('#f2c9a0')); circ(h2[0], h2[1], 1.6, C('#e0b48a')); }]); }
   }
   const tp = S.tpark, open = tp && tp.last && tp.last.v > 0;
   if (open) for (const [k, v] of Object.entries(P2)) if (isTP(v) && tpOf(v).k === 'gate') {
@@ -8366,6 +8370,7 @@ function drawFrame(now){
     const hh = hash(x * 31.7 + y * 57.3 + HOL_SEED[HOL.id]);
     if (hh < HOL_DENS[HOL.id]) objs.push([x + y + 1, () => drawHolProp(x, y, hh, now)]);
   }
+  for (const [k, v] of Object.entries(M.tpOver || {})) { if (!isTrack(v)) continue; const [x, y] = unK(k); objs.push([x + y + 1.6, () => drawTrack(x, y, v)]); }   // 🎢 coaster track over a house
   for (const k of Object.keys(M.play)) { if (drive && drive.key === k) continue; const [x, y] = unK(k); objs.push([x + y + 1, () => drawPlayground(x, y, now, M.play[k])]); }
   for (const k of Object.keys(M.fence)) { if (!M.land[k]) continue; const [x, y] = unK(k); objs.push([x + y + 1, () => drawFence(x, y, M.fence[k])]); }
   for (const a of M.animals) { const r = stepAnimal(a, dt); objs.push([r.px + r.py + .01, () => drawAnimal(a, now)]); }
@@ -10356,8 +10361,14 @@ function applyTool(x, y, first){
         if (M.tpUnder && M.tpUnder[k] && !['hill', 'tall', 'sky'].includes(p.k)) { if (first) toast('🟫 There\'s a path under this track, so it has to stay high (Medium Track, Tall Track or Sky Track). Bulldoze it to take the path away first.', 'warn'); return false; }   // Hill on flat track raises it; Track on a hill lowers it
         const cur = tpOf(M.play[k]); if (cur.k === 'station' || cur.k === p.k || p.k === 'station') return false;
         const diff = r2(p.cost - cur.cost); if (diff > 0 && !tpSpend(diff)) { if (first) toast(`💸 You only have ${fmt(tpMoney(), true)} in Investment Cash and Investments.`, 'warn'); return false; }
-        if (first && p.k === 'loop') { const [x0, y0] = unK(k), n = TP_DIRS.filter(([dx, dy]) => isTrack(M.play[K(x0 + dx, y0 + dy)])); if (!(n.length === 2 && n[0][0] === -n[1][0] && n[0][1] === -n[1][1])) toast('➰ A loop needs straight track: track on both sides, in a line.', 'warn'); }
+        if (first && p.k === 'loop') { const [x0, y0] = unK(k), n = TP_DIRS.filter(([dx, dy]) => isTrack(tpTrackAt(K(x0 + dx, y0 + dy)))); if (!(n.length === 2 && n[0][0] === -n[1][0] && n[0][1] === -n[1][1])) toast('➰ A loop needs straight track: track on both sides, in a line.', 'warn'); }
         M.play[k] = TP_BASE + TPK[p.k]; buildOcc(); if (first) playSound('tap'); return true;
+      }
+      if (p.cat === 'coaster' && (tpOverAt(k) || (o && ['home', 'biz', 'flip'].includes(o.type)) || (o && o.type === 'play' && !isTP(M.play[k])))) {   // 🏠 track over a building
+        if (!TP_OVER_OK.includes(p.k)) { if (first) toast('🏠 Only Tall Track and Sky Track can go over houses, businesses and playgrounds. Pick one of those to go over!', 'warn'); return false; }
+        M.tpOver = M.tpOver || {}; const cur = M.tpOver[k] ? tpOf(M.tpOver[k]) : null; if (cur && cur.k === p.k) return false;
+        const cost = r2(p.cost - (cur ? cur.cost : 0)); if (cost > 0 && !tpSpend(cost)) { if (!strokeNote) { strokeNote = true; toast(`💸 You only have ${fmt(tpMoney(), true)} in Investment Cash and Investments.`, 'warn'); } return false; }
+        M.tpOver[k] = TP_BASE + TPK[p.k]; if (first) { playSound('cash'); if (!cur) toast('🎢 Track over the building! Wheee! Bulldoze takes the track away first.', 'good'); } return true;
       }
       if (!land || road || lake || fence || o) { if (first) toast('Theme park things go on empty grass.', 'warn'); return false; }
       if ((p.k === 'gate' || p.k === 'exit') && Object.values(M.play).some(v => isTP(v) && tpOf(v).k === p.k)) { if (first) toast(`Your park already has ${p.k === 'gate' ? 'an entrance' : 'an exit'}. Use ✋ Move to put it somewhere else.`, 'warn'); return false; }
@@ -10371,6 +10382,7 @@ function applyTool(x, y, first){
       return true;
     }
     case 'bulldoze':
+      if (M.tpOver && M.tpOver[k]) { const back = r2(tpOf(M.tpOver[k]).cost / 2); delete M.tpOver[k]; S.cash = r2(S.cash + back); if (back >= .05) popText(x + .5, y + .5, 30, '+' + fmt(back, true), '#138552'); return true; }   // 🎢 the track above goes first, then whatever is under it
       if (o && o.type === 'home') { if (first) toast('Houses can\'t be bulldozed. Use Move to put them somewhere else.', 'warn'); return false; }
       if (o && o.type === 'biz') { if (first) toast('Businesses can\'t be bulldozed. Use Move to put them somewhere else.', 'warn'); return false; }
       if (o && o.type === 'bld') { if (first) toast('Buildings can\'t be bulldozed. Use Move to put them somewhere else.', 'warn'); return false; }
