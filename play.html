@@ -17363,7 +17363,7 @@ function kdUI(){
   eb.hidden = !kdEdit;
   if (kdEdit) {
     const n = kdEdit.pts.length;
-    eb.innerHTML = `<b>✏️ Draw your own track</b><span>${n ? 'Tap the next spot. The track goes point to point. Crossing over your track makes a 🌉 bridge!' : 'Tap where the 🏁 start goes, then tap spot after spot to draw your track.'} ${n >= 3 ? 'When you\'re done, tap ✅ Done and it connects back to the start.' : n ? `Tap ${3 - n} more.` : ''}</span>
+    eb.innerHTML = `<b>✏️ Draw your own track</b><span>${n ? 'Tap the next spot to keep drawing your line. Crossing over your line makes a 🌉 bridge!' : 'Tap where the 🏁 start goes, then tap spot after spot to draw your track.'} ${n >= 3 ? 'When you\'re done, tap ✅ Done and your line turns into a real race track!' : n ? `Tap ${3 - n} more.` : ''}</span>
       <div><button type="button" data-ke="undo"${n ? '' : ' disabled'}>↩️ Undo</button><button type="button" data-ke="cancel">✖ Cancel</button><button type="button" data-ke="save" class="go"${n >= 3 ? '' : ' disabled'}>✅ Done &amp; race</button></div>`;
     eb.querySelectorAll('[data-ke]').forEach(b => b.onclick = () => {
       const w = b.dataset.ke;
@@ -17413,9 +17413,9 @@ function kdEditTap(sx, sy){
 function kdEditObjs(objs, now){
   const e = kdEdit, pts = e.pts;
   objs.push([-1e9, () => {
-    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(229,72,77,.85)'; ctx.lineWidth = 7;
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = C('#e5484d'); ctx.lineWidth = 3.5;
+    if (e.L) { ctx.beginPath(); e.L.s.forEach((q, i) => { const p = P(q[0], q[1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); }   // while you draw: just a line. It becomes a real track when you race
     ctx.restore();
-    if (e.L) kdDrawTrack(e.L);
   }]);
   pts.forEach((q, i) => objs.push([q[0] + q[1] + .5, () => {
     const g0 = P(q[0], q[1], 0), bob = Math.sin(now / 300 + i) * 1.5;
