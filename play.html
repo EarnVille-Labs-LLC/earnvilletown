@@ -892,6 +892,11 @@ body.evvisit .hstab{display:none}
 .ptinv b{color:#c2182b;font-size:15px}.pthide{background:#fff7e0;border-color:#f0a020}.pthide b{color:#a35a00}.ptinv.pthide button{background:#f08a00}.ptinv span{font-size:13px;font-weight:700;color:#5a3a40}.ptinv button{align-self:flex-start;border:0;border-radius:12px;padding:8px 12px;background:#e5323f;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .lwgh{margin:4px 0 8px;font-family:var(--display);font-size:18px;color:#1f3550}
 .lwgames{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.testmoney{position:fixed;left:8px;bottom:6px;z-index:2147483646;border:0;border-radius:999px;background:#7a2fd0;color:#fff;font:800 12px system-ui,sans-serif;padding:5px 12px;cursor:pointer;box-shadow:0 2px 8px #0003}
+.tmbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.tmbtns button{border:0;border-radius:14px;background:#f1ecfb;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-family:Fredoka,sans-serif;color:#2b2150}
+.tmbtns button b{font-size:20px;color:#1f9a5a}.tmbtns button span{font-weight:700}.tmbtns button small{font-size:11px;color:#6a5a90}.tmbtns button i{font-style:normal;font-size:12px;color:#5a6670}
+.tmbtns button:active{transform:scale(.97)}
 .funpick .tpcost{display:block;font-size:9px;color:#1f7a45;font-weight:800;line-height:1}
 .funpick .tpset{border:0;border-radius:999px;padding:3px 9px;margin-left:6px;background:#7b4bd0;color:#fff;font:700 11px Fredoka,sans-serif;cursor:pointer}
 .tpname{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:700;margin:4px 0 8px}.tpname input{font:700 16px Fredoka,sans-serif;border:2px solid #d7dfe8;border-radius:10px;padding:5px 9px;width:12em}
@@ -18082,6 +18087,31 @@ function landAt(x, y){ return !!(S.map.land && S.map.land[K(Math.floor(x), Math.
    S.storm = {at, plowed: {k: 1}, done}. On the test site a storm starts by itself; it melts after 3 days. */
 const STORM_DAYS = 3, PLOW_PAY = .05, PLOW_SECS = 60;
 const isTestSite = /(^|[.-])test[.-]/.test(location.hostname) || /[?&]snow=1/.test(location.search);
+/* 🧪 TEST SITE ONLY: a button to add $500 at a time to any account, for trying things out (like building the theme park) */
+if (/(^|[.-])test[.-]/.test(location.hostname)) {
+  const TEST_ACCTS = [['invested', '📈 Investments', 'builds businesses and the theme park'], ['cash', '💵 Investment Cash', 'ready to invest'], ['savings', '🐷 Savings Account', ''], ['spending', '💳 Checking Account', '']];
+  const testAdd = key => {
+    if (!S || (typeof hsVisit !== 'undefined' && hsVisit)) { toast('Open one of your own towns first.', 'warn'); return; }
+    checkpoint('adding test money');
+    if (key === 'invested') {   // spread over your businesses, like money that grew in them
+      const before = S.invested || 0, own = (S.biz || []).filter(b => !b.civ);
+      S.invested = r2(before + 500); S.contributed = r2((S.contributed || 0) + 500);
+      const tot = own.reduce((a, b) => a + (b.value || 0), 0);
+      if (tot > 0) for (const b of own) { const add = 500 * (b.value || 0) / tot; b.value = r2(b.value + add); b.put = r2((b.put || 0) + add); }
+      S.growth = r2(S.invested - S.contributed);
+    } else S[key] = r2((S[key] || 0) + 500);
+    act('test', `🧪 Test money: +$500 to ${TEST_ACCTS.find(a => a[0] === key)[1].replace(/^\S+ /, '')}`, 500);
+    playSound('cash'); afterChange(); try { ui(); } catch (e) {}
+    toast(`🧪 Added $500 to ${TEST_ACCTS.find(a => a[0] === key)[1]}!`, 'good');
+  };
+  const openTestMoney = () => hsPop(`<div class="hsbig">🧪</div><h2>Add test money</h2><p class="hssub">Test site only. Adds $500 each tap to <b>${esc((S && S.name) || 'this town')}</b>. Undo takes it back.</p>
+    <div class="tmbtns">${TEST_ACCTS.map(([k, n, d]) => `<button type="button" data-tm="${k}"><b>+$500</b><span>${n}</span>${d ? `<small>${d}</small>` : ''}<i>now ${fmt((S && S[k]) || 0, true)}</i></button>`).join('')}</div>
+    <div class="hsbtns"><button type="button" class="hsgo">Done</button></div>`,
+    () => { const b = $('hsPopBody'); b.querySelector('.hsgo').onclick = hsPopClose;
+      b.querySelectorAll('[data-tm]').forEach(x => x.onclick = () => { testAdd(x.dataset.tm); x.querySelector('i').textContent = 'now ' + fmt((S && S[x.dataset.tm]) || 0, true); }); });
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'testmoney'; btn.textContent = '🧪 Add money'; btn.onclick = openTestMoney;
+  document.body.appendChild(btn);
+}
 function stormOn(){ return !!(S && S.storm && !S.storm.done && Date.now() - S.storm.at < STORM_DAYS * 864e5); }
 const stormStreets = () => Object.keys(S.map.road || {}).filter(k => S.map.road[k] === 1);
 const stormLeft = () => stormOn() ? stormStreets().filter(k => !S.storm.plowed[k]).length : 0;
