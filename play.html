@@ -5789,12 +5789,27 @@ function tpLineLooks(q){
   const pick = a => a[Math.floor(Math.random() * a.length)];
   return (G.looks[q] = Array.from({length: 8}, () => ({at: q, next: null, f: 0, wait: 1, say: '', kid: Math.random() < .45, balloon: Math.random() < .2, skin: pick(TP_SKIN), hair: pick(TP_HAIR), shirt: pick(TP_SHIRT), pants: Math.random() < .5 ? '#2b3a55' : '#5a4636', seed: Math.random() * 100})));
 }
-function tpQueueDraw(x, y, now, thumb){   // the line: little posts with red ropes, so people zig-zag, and a sign with the ride on it
+/* which way a line faces: 'a' runs from the sidewalk end (0) to the ride (1), 'c' goes across the lanes, starting on the sidewalk side */
+function tpQueueFrame(q, thumb){
+  const P2 = S.map.play, [x, y] = unK(q);
+  let d = [1, 0];
+  if (!thumb) { const r = tpLines().byQueue[q] || TP_DIRS.map(([dx, dy]) => K(x + dx, y + dy)).find(n => tpIsRideish(P2[n])); if (r) { const [rx, ry] = unK(r); d = [rx - x, ry - y]; } }
+  let n = [-d[1], d[0]];
+  if (!thumb) { const walk = k => isTP(P2[k]) && (tpOf(P2[k]).k === 'path' || tpOf(P2[k]).k === 'gate');
+    if (walk(K(x + n[0], y + n[1])) && !walk(K(x - n[0], y - n[1]))) n = [-n[0], -n[1]]; }   // the first lane starts next to the sidewalk
+  return {d, n, at: (a, c) => [x + .5 + d[0] * (a - .5) + n[0] * (c - .5), y + .5 + d[1] * (a - .5) + n[1] * (c - .5)]};
+}
+const TP_QSLOTS = [[.18, .18], [.48, .18], [.78, .18], [.78, .5], [.48, .5], [.18, .5], [.18, .82], [.48, .82], [.8, .82]];   // the zig-zag, from the sidewalk end to the ride
+function tpQueueDraw(x, y, now, thumb){   // the line: posts and red ropes in lanes pointing at the ride, so people zig-zag up to it, and a sign showing which ride
   if (thumb) { poly(tileDiamond(x, y, .02), C('#cdb68a')); tpPathGround(x, y); }
-  for (const [u, w] of [[.1, .35], [.72, .35], [.28, .65], [.9, .65]]) { line(P(x + u, y + w, 0), P(x + u, y + w, 6), C('#c9a227'), 1.1); const tp = P(x + u, y + w, 6.5); circ(tp[0], tp[1], .9, C('#f4d35e')); }
-  line(P(x + .1, y + .35, 5), P(x + .72, y + .35, 5), C('#c8202f'), .8); line(P(x + .28, y + .65, 5), P(x + .9, y + .65, 5), C('#c8202f'), .8);
-  const r = thumb ? null : tpLines().byQueue[K(x, y)], ic = thumb ? '🚶' : r ? (tpOf(S.map.play[r]).k === 'station' ? '🎢' : tpOf(S.map.play[r]).icon) : '❔';
-  const b = P(x + .94, y + .08, 0), tp2 = P(x + .94, y + .08, 15); line(b, tp2, C('#5b6470'), 1);
+  const q = K(x, y), F = tpQueueFrame(q, thumb), at = (a, c, z) => P(...F.at(a, c), z);
+  const rope = (a0, a1, c) => { for (const a of [a0, a1]) { line(at(a, c, 0), at(a, c, 6), C('#c9a227'), 1.1); const tp = at(a, c, 6.5); circ(tp[0], tp[1], .9, C('#f4d35e')); }
+    ctx.strokeStyle = C('#c8202f'); ctx.lineWidth = .8; ctx.beginPath(); for (let i = 0; i <= 6; i++) { const a = a0 + (a1 - a0) * i / 6, g = at(a, c, 5 - Math.sin(i / 6 * Math.PI) * .8); i ? ctx.lineTo(g[0], g[1]) : ctx.moveTo(g[0], g[1]); } ctx.stroke(); };
+  rope(.04, .66, .34); rope(.34, .96, .66);   // gaps at the ride end, then the sidewalk end, then out to the ride
+  for (const c of [.04, .96]) rope(.04, .96, c);   // the outside rails
+  { const g = at(1.02, .82, 0); ctx.fillStyle = C('#1f9a5a'); ctx.beginPath(); const tip = at(1.1, .82, 0), l = at(.94, .74, 0), r2_ = at(.94, .9, 0); ctx.moveTo(tip[0], tip[1]); ctx.lineTo(l[0], l[1]); ctx.lineTo(r2_[0], r2_[1]); ctx.closePath(); ctx.fill(); }   // ➜ the way onto the ride
+  const r = thumb ? null : tpLines().byQueue[q], ic = thumb ? '🚶' : r ? (tpOf(S.map.play[r]).k === 'station' ? '🎢' : tpOf(S.map.play[r]).icon) : '❔';
+  const b = at(.02, .02, 0), tp2 = at(.02, .02, 15); line(b, tp2, C('#5b6470'), 1);
   ctx.fillStyle = r || thumb ? '#ffffff' : '#ffd34d'; roundRect(tp2[0] - 5.5, tp2[1] - 9, 11, 9, 2); ctx.fill();
   ctx.font = '6px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#1f3550'; ctx.fillText(ic, tp2[0], tp2[1] - 4.3); ctx.textBaseline = 'alphabetic';
 }
@@ -6437,9 +6452,10 @@ function tpDrawLive(objs, now){
   try {   // 🚶 the lines: more people wait at the popular rides
     const L = tpLines(), N = (open && tpGuests.lineN) || {}, top = Math.max(0, ...Object.values(N));
     for (const [q, r] of Object.entries(L.byQueue)) { const n = tpIsBroken(r) ? 0 : (N[r] || 0); if (!n) continue; const [qx, qy] = unK(q), looks = tpLineLooks(q);
-      for (let i = 0; i < n; i++) { const row = Math.floor(i / 3), col = i % 3, u = row % 2 ? .8 - col * .28 : .2 + col * .28, w = [.2, .5, .8][row], step = Math.max(0, Math.sin(t / 700 + i * .9)) * .02;
-        objs.push(tpGuestDraw(looks[i], t, [qx + u + (row % 2 ? -step : step), qy + w])); }
-      if (n >= 3 && n === top) objs.push([qx + qy + 1.4, () => { const h = P(qx + .94, qy + .08, 26 + Math.sin(t / 300) * 1.5); ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔥', h[0], h[1]); }]); }
+      const F = tpQueueFrame(q);
+      for (let i = 0; i < n; i++) { const [a, c] = TP_QSLOTS[TP_QSLOTS.length - n + i], fwd = Math.floor((TP_QSLOTS.length - n + i) / 3) % 2 ? -1 : 1, step = Math.max(0, Math.sin(t / 700 + i * .9)) * .025 * fwd;   // the front of the line is at the ride
+        objs.push(tpGuestDraw(looks[i], t, F.at(a + step, c))); }
+      if (n >= 3 && n === top) objs.push([qx + qy + 1.4, () => { const h = P(...F.at(.02, .02), 26 + Math.sin(t / 300) * 1.5); ctx.font = '8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🔥', h[0], h[1]); }]); }
     // 🪑 when the park is busy, someone is usually resting on a bench
     if (open) for (const [k, v] of Object.entries(P2)) if (isTP(v) && tpOf(v).k === 'bench' && tpReach().has(k)) { const [bx, by] = unK(k), slot = Math.floor(t / 20000), looks = tpLineLooks('b' + k);
       const n = (hash(bx * 3.1 + by * 7.7 + slot) < .65 ? 1 : 0) + (tp.last.v > 15 && hash(bx * 5.3 + by * 2.9 + slot) < .4 ? 1 : 0);
