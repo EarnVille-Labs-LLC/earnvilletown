@@ -5676,7 +5676,10 @@ const TP = [
   {k: 'station', name: 'Coaster Station', short: 'Station', icon: '🚉', cost: 5, fun: 0, cat: 'coaster', ground: '#ddd2bb', info: 'Where riders get on. Every roller coaster needs exactly one.'},
   {k: 'track', name: 'Coaster Track', short: 'Track', icon: '🛤️', cost: .2, fun: 0, cat: 'coaster', info: 'Drag to lay track. Make a loop back to the station!'},
   {k: 'hill', name: 'Coaster Hill', short: 'Hill', icon: '⛰️', cost: .3, fun: 0, cat: 'coaster', info: 'Raised track. Hills make a coaster more exciting! Tap flat track to raise it.'},
-  {k: 'path', name: 'Park Path', short: 'Path', icon: '🟫', cost: .1, fun: 0, cat: 'path', ground: '#dcc9a3', info: 'Sidewalks for your guests. Drag from the entrance to every ride, or guests can\'t get to it!'}
+  {k: 'path', name: 'Park Path', short: 'Path', icon: '🟫', cost: .1, fun: 0, cat: 'path', ground: '#dcc9a3', info: 'Sidewalks for your guests. Drag from the entrance to every ride, or guests can\'t get to it!'},
+  {k: 'tall', name: 'Tall Hill', short: 'Tall', icon: '🗻', cost: .5, fun: 0, cat: 'coaster', info: 'Track way up high! Tap track to raise it. Taller hills make a coaster more exciting.'},
+  {k: 'sky', name: 'Sky Hill', short: 'Sky', icon: '☁️', cost: .8, fun: 0, cat: 'coaster', info: 'The highest track there is. Hold on tight!'},
+  {k: 'loop', name: 'Loop-the-Loop', short: 'Loop', icon: '➰', cost: 1, fun: 0, cat: 'coaster', info: 'Upside down! It goes on straight track (track on both sides, in a line). Tap track to add one.'}
 ];
 const TPK = Object.fromEntries(TP.map((p, i) => [p.k, i]));
 /* All the money numbers in one place, so they're easy to change */
@@ -5686,7 +5689,7 @@ const tpKind = v => v - TP_BASE;
 const tpOf = v => TP[tpKind(v)];
 const isTrack = v => isTP(v) && tpOf(v).cat === 'coaster';
 const TP_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-const tpTrackH = v => tpOf(v).k === 'hill' ? 22 : 5;
+const TP_H = {hill: 22, tall: 40, sky: 58}, tpTrackH = v => TP_H[tpOf(v).k] || 5;   // how high each kind of track is
 let tpPick = TPK.carousel, tpSpent = 0, tpSpentT = 0, tpCache = {sig: '', list: []};
 
 /* every roller coaster in town: its pieces, the loop in order, and whether it's finished */
@@ -5698,17 +5701,21 @@ function tpCoasters(){
   for (const k of keys) if (!seen.has(k)) {
     const comp = [], q = [k]; seen.add(k);
     while (q.length) { const c = q.pop(); comp.push(c); for (const n of nb(c)) if (!seen.has(n)) { seen.add(n); q.push(n); } }
-    const st = comp.filter(c => tpOf(P2[c]).k === 'station'), hills = comp.filter(c => tpOf(P2[c]).k === 'hill').length;
+    const kOf = c => tpOf(P2[c]).k, st = comp.filter(c => kOf(c) === 'station'), hills = comp.filter(c => TP_H[kOf(c)]).length, loops = comp.filter(c => kOf(c) === 'loop').length;
+    const straight = c => { const [x, y] = unK(c), n = TP_DIRS.filter(([dx, dy]) => isT(K(x + dx, y + dy))); return n.length === 2 && n[0][0] === -n[1][0] && n[0][1] === -n[1][1]; };
+    const curves = comp.filter(c => nb(c).length === 2 && !straight(c)).length;
     let why = '', loop = null;
     if (!st.length) why = 'It needs a 🚉 Coaster Station.';
     else if (st.length > 1) why = 'A coaster can only have one station.';
     else if (comp.length < 4) why = 'It needs more track. Make a loop that comes back to the station!';
     else if (comp.some(c => nb(c).length !== 2)) why = 'The track has a gap, a dead end or a fork. Make one big loop back to the station!';
+    else if (comp.some(c => kOf(c) === 'loop' && !straight(c))) why = 'A loop-the-loop has to sit on straight track, with track on both sides in a line.';
     else { loop = [st[0]]; let prev = null, cur = st[0];
       for (let i = 0; i < comp.length + 2; i++) { const nx = nb(cur).find(n => n !== prev); if (!nx || nx === st[0]) break; loop.push(nx); prev = cur; cur = nx; }
       if (loop.length !== comp.length) { why = 'Make one big loop back to the station!'; loop = null; } }
-    const fun = loop ? Math.min(30, Math.round(5 + .5 * comp.length + 1.5 * hills)) : 0;
-    out.push({tiles: comp, loop, ok: !!loop, hills, why, fun});
+    const lift = comp.reduce((a, c) => a + ({hill: 1.5, tall: 2.5, sky: 3.5}[kOf(c)] || 0), 0);
+    const fun = loop ? Math.min(40, Math.round(5 + .5 * comp.length + lift + 4 * loops + .4 * curves)) : 0;
+    out.push({tiles: comp, loop, ok: !!loop, hills, loops, curves, why, fun});
   }
   tpCache = {sig, list: out}; return out;
 }
@@ -5789,7 +5796,7 @@ function tpPanel(){
   if (visit) { hsPop(`<div class="hsbig">🎢</div><h2>Welcome to ${esc(tpName())}!</h2><p>Friends ride for free. Have fun!</p><div class="hsbtns"><button type="button" class="hsgo">🎉 Thanks!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); return; }
   const P0 = tpState(), draw = () => {
     const st = tpStats(), price = P0.price, v = tpVisitors(st, price, 1), rev = r2(v * price), net = r2(rev - (st.open ? st.upkeep : 0));
-    const cs = st.coasters, cLine = cs.length ? cs.map((c, i) => c.ok ? `🎢 Coaster ${cs.length > 1 ? i + 1 : ''}: ${c.tiles.length} pieces, ${c.hills} ${c.hills === 1 ? 'hill' : 'hills'} · fun +${c.fun}` : `🚧 Coaster ${cs.length > 1 ? i + 1 : ''} isn't finished. ${c.why}`).join('<br>') : '';
+    const cs = st.coasters, cLine = cs.length ? cs.map((c, i) => c.ok ? `🎢 Coaster ${cs.length > 1 ? i + 1 : ''}: ${c.tiles.length} pieces, ${c.hills} ${c.hills === 1 ? 'hill' : 'hills'}, ${c.loops} ${c.loops === 1 ? 'loop' : 'loops'}, ${c.curves} ${c.curves === 1 ? 'curve' : 'curves'} · fun +${c.fun}` : `🚧 Coaster ${cs.length > 1 ? i + 1 : ''} isn't finished. ${c.why}`).join('<br>') : '';
     const step = p => r2(Math.min(TP_TUNE.maxPrice, Math.max(TP_TUNE.minPrice, p)));
     $('hsPopBody').innerHTML = `<div class="hsbig">🎢</div>
       <label class="tpname">Park name <input id="tpName" maxlength="16" value="${esc(tpName())}" autocomplete="off"></label>
@@ -5941,32 +5948,115 @@ function drawTrack(x, y, v, thumb){
   const hs = nbs.map(([dx, dy]) => thumb ? h : (h + tpTrackH(P2[K(x + dx, y + dy)])) / 2);
   if (kind === 'station') { box(x + .08, y + .08, x + .92, y + .92, 0, 3, '#c9b38a');
     for (const [u, w] of [[.12, .12], [.88, .12], [.12, .88], [.88, .88]]) line(P(x + u, y + w, 3), P(x + u, y + w, 22), C('#7a5233'), 1.2); }
+  // wooden supports under raised track
   const posts = []; if (h > 8) posts.push([cx, cy, h]);
   nbs.forEach(([dx, dy], i) => { if (hs[i] > 8) posts.push([cx + dx * .42, cy + dy * .42, hs[i] - (hs[i] - h) * .16]); });
-  for (const [px, py, ph] of posts) { line(P(px - .07, py, 0), P(px - .05, py, ph - 1), C('#8a5a2b'), 1.3); line(P(px + .07, py, 0), P(px + .05, py, ph - 1), C('#8a5a2b'), 1.3); line(P(px - .06, py, ph * .55), P(px + .06, py, ph * .2), C('#a8784a'), .7); }
-  const segs = nbs.length ? nbs.map((d, i) => [d, hs[i]]) : [[[1, 0], h], [[-1, 0], h]];
-  for (const [[dx, dy], eh] of segs) {   // wooden ties, then the two red rails, from the middle of the square to its edge
-    const ex = cx + dx * .5, ey = cy + dy * .5, px = -dy * .13, py = dx * .13;
-    for (let s = .08; s <= .5; s += .14) { const tx = cx + dx * s, ty = cy + dy * s, tz = h + (eh - h) * (s / .5); line(P(tx - px * 1.5, ty - py * 1.5, tz - .6), P(tx + px * 1.5, ty + py * 1.5, tz - .6), C('#7a5233'), 1.6); }
-    line(P(cx - px, cy - py, h), P(ex - px, ey - py, eh), C('#d9381e'), 1.5); line(P(cx + px, cy + py, h), P(ex + px, ey + py, eh), C('#d9381e'), 1.5);
+  for (const [px, py, ph] of posts) { line(P(px - .07, py, 0), P(px - .05, py, ph - 1), C('#8a5a2b'), 1.3); line(P(px + .07, py, 0), P(px + .05, py, ph - 1), C('#8a5a2b'), 1.3);
+    for (let z = 8; z < ph - 4; z += 14) line(P(px - .06, py, z + 8), P(px + .06, py, z), C('#a8784a'), .7); }
+  const rails = (ptsA, ptsB, ties) => {   // two red rails and the wooden ties between them
+    for (const [a, b] of ties) line(P(...a), P(...b), C('#7a5233'), 1.6);
+    for (const pts of [ptsA, ptsB]) { ctx.strokeStyle = C('#d9381e'); ctx.lineWidth = 1.5; ctx.beginPath(); pts.forEach((q, i) => { const g = P(...q); i ? ctx.lineTo(g[0], g[1]) : ctx.moveTo(g[0], g[1]); }); ctx.stroke(); }
+  };
+  const curve = nbs.length === 2 && !(nbs[0][0] === -nbs[1][0] && nbs[0][1] === -nbs[1][1]);
+  if (curve) {   // a smooth quarter-circle around the corner of the square, banked a little
+    const [d1, d2] = nbs, ccx = cx + (d1[0] + d2[0]) * .5, ccy = cy + (d1[1] + d2[1]) * .5, A = [-(d2[0]), -(d2[1])], B = [-(d1[0]), -(d1[1])];
+    const at = (r, th) => { const zz = th < Math.PI / 4 ? hs[0] + (h - hs[0]) * (th / (Math.PI / 4)) : h + (hs[1] - h) * ((th - Math.PI / 4) / (Math.PI / 4)); return [ccx + r * (A[0] * Math.cos(th) + B[0] * Math.sin(th)), ccy + r * (A[1] * Math.cos(th) + B[1] * Math.sin(th)), zz]; };
+    const N = 9, inner = [], outer = [], ties = [];
+    for (let i = 0; i <= N; i++) { const th = i / N * Math.PI / 2, a = at(.37, th), b = at(.63, th); a[2] += 1.2; inner.push(a); outer.push(b); if (i % 2) { const ta = at(.33, th), tb = at(.67, th); ta[2] -= .6; tb[2] -= .6; ties.push([ta, tb]); } }
+    rails(inner, outer, ties);
+  } else {
+    const segs = nbs.length ? nbs.map((d, i) => [d, hs[i]]) : [[[1, 0], h], [[-1, 0], h]];
+    for (const [[dx, dy], eh] of segs) {
+      const ex = cx + dx * .5, ey = cy + dy * .5, px = -dy * .13, py = dx * .13, ties = [];
+      for (let s2 = .08; s2 <= .5; s2 += .14) { const tx = cx + dx * s2, ty = cy + dy * s2, tz = h + (eh - h) * (s2 / .5) - .6; ties.push([[tx - px * 1.5, ty - py * 1.5, tz], [tx + px * 1.5, ty + py * 1.5, tz]]); }
+      rails([[cx - px, cy - py, h], [ex - px, ey - py, eh]], [[cx + px, cy + py, h], [ex + px, ey + py, eh]], ties);
+    }
   }
-  const m = P(cx, cy, h); circ(m[0], m[1], 2.2, C('#b52b18'));
+  if (kind === 'loop') {   // the loop-the-loop: a tall circle of track standing up along the track
+    const [dx, dy] = nbs.length === 2 && !curve ? nbs[0] : [1, 0], px = -dy * .1, py = dx * .1, R = 20;
+    for (const side of [-1, 1]) { ctx.strokeStyle = C(side < 0 ? '#b52b18' : '#d9381e'); ctx.lineWidth = 1.8; ctx.beginPath();
+      for (let i = 0; i <= 28; i++) { const ph = i / 28 * Math.PI * 2, along = Math.sin(ph) * .3, g = P(cx + dx * along + px * side, cy + dy * along + py * side, h + R * (1 - Math.cos(ph))); i ? ctx.lineTo(g[0], g[1]) : ctx.moveTo(g[0], g[1]); }
+      ctx.stroke(); }
+    line(P(cx, cy, 0), P(cx, cy, h + R * 2 - 2), C('#8a8f96'), 1);
+  }
+  if (!curve) { const m = P(cx, cy, h); circ(m[0], m[1], 2, C('#b52b18')); }
   if (nbs.length < 2 && !thumb) { const m2 = P(cx, cy, h + 4); ctx.fillStyle = C('#f4b400'); ctx.font = 'bold 6px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('…', m2[0], m2[1]); }
   if (kind === 'station') { poly([P(x + .1, y + .1, 22), P(x + .9, y + .1, 22), P(x + .9, y + .9, 22), P(x + .1, y + .9, 22)], C('#e5487f', 1, .55), C('#b52b5f'), .6);
-    const s = P(x + .5, y + .9, 24); ctx.fillStyle = C('#ffffff'); ctx.font = 'bold 4.6px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎢 COASTER', s[0], s[1]); }
+    const s2 = P(x + .5, y + .9, 24); ctx.fillStyle = C('#ffffff'); ctx.font = 'bold 4.6px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎢 COASTER', s2[0], s2[1]); }
 }
-/* the coaster trains, and visitors lining up at the gate (drawn with the people, so they sort in front and behind things) */
+/* park guests: they come in the gate, walk your paths, stop at rides and snack stands, and leave */
+let tpGuests = {list: [], last: 0, spawn: 0, statsAt: 0, want: 0, map: null};
+const TP_SKIN = ['#f2c9a0', '#e0b48a', '#c68c5a', '#8d5a36', '#f7d7b8'], TP_HAIR = ['#3a2a1a', '#6b4423', '#c9a050', '#1f1f1f', '#a0522d', '#e8d8b0'], TP_SHIRT = ['#e5372a', '#2f6fd0', '#1f9a5a', '#7b4bd0', '#ef6c2f', '#f4b400', '#e5487f', '#20a0b0'];
+function tpGuestTick(dt, now){
+  const G = tpGuests, P2 = S.map.play;
+  if (now - G.statsAt > 2000) {   // who's coming, and where they can walk
+    G.statsAt = now; const st = tpStats(), reach = tpReach(), walk = new Set(), stops = {};
+    for (const [k, v] of Object.entries(P2)) if (isTP(v) && (tpOf(v).k === 'path' || tpOf(v).k === 'gate') && reach.has(k)) walk.add(k);
+    for (const [k, v] of Object.entries(P2)) if (isTP(v) && reach.has(k) && (tpOf(v).cat === 'ride' || tpOf(v).cat === 'snack' || tpOf(v).k === 'station' || tpOf(v).k === 'exit')) {
+      const [x, y] = unK(k); for (const [dx, dy] of TP_DIRS) { const n = K(x + dx, y + dy); if (walk.has(n)) (stops[n] = stops[n] || []).push({k, p: tpOf(v), dir: [-dx, -dy]}); } }
+    const gates = [...walk].filter(k => tpOf(P2[k]).k === 'gate');
+    const v = (S.tpark && S.tpark.last && S.tpark.last.v) || tpVisitors(st, (S.tpark && S.tpark.price) || .05, 1);
+    G.map = {walk, stops, gates}; G.want = st.open && gates.length && walk.size > 1 ? Math.min(14, Math.max(2, Math.ceil(v / 3))) : 0;
+  }
+  const M = G.map; if (!M) return;
+  G.list = G.list.filter(g => M.walk.has(g.at) && (g.next == null || M.walk.has(g.next)) && g.life > -25);
+  G.spawn -= dt;
+  if (G.list.length < G.want && G.spawn <= 0 && M.gates.length) { G.spawn = 1.2 + Math.random() * 1.5; const gk = M.gates[Math.floor(Math.random() * M.gates.length)];
+    G.list.push({at: gk, prev: null, next: null, f: 0, sp: .55 + Math.random() * .4, life: 35 + Math.random() * 50, wait: 0, say: '', kid: Math.random() < .4, balloon: Math.random() < .3,
+      skin: TP_SKIN[Math.floor(Math.random() * TP_SKIN.length)], hair: TP_HAIR[Math.floor(Math.random() * TP_HAIR.length)], shirt: TP_SHIRT[Math.floor(Math.random() * TP_SHIRT.length)], pants: Math.random() < .5 ? '#2b3a55' : '#5a4636', seed: Math.random() * 100}); }
+  for (const g of G.list) {
+    g.life -= dt;
+    if (g.wait > 0) { g.wait -= dt; if (g.wait <= 0) g.say = ''; continue; }
+    if (g.next == null) {   // pick where to go next: mostly forward, sometimes stop at a ride
+      const [x, y] = unK(g.at), opts = TP_DIRS.map(([dx, dy]) => K(x + dx, y + dy)).filter(n => M.walk.has(n));
+      if (g.life < 0 && tpOf(P2[g.at]).k === 'gate') { g.gone = true; continue; }
+      const st = M.stops[g.at];
+      if (st && g.life > 0 && Math.random() < .35) { const s2 = st[Math.floor(Math.random() * st.length)]; g.wait = 2.5 + Math.random() * 4; g.face = s2.dir;
+        g.say = s2.p.cat === 'snack' ? (Math.random() < .5 ? '🌭' : '🍿') : s2.p.k === 'exit' ? '👋' : ['😄', '🤩', '😆', '🎉', s2.p.icon][Math.floor(Math.random() * 5)]; continue; }
+      const fwd = opts.filter(n => n !== g.prev);
+      let pick = (fwd.length ? fwd : opts)[Math.floor(Math.random() * (fwd.length ? fwd : opts).length)];
+      if (g.life < 0 && M.gates.length) {   // time to go home: head toward the gate
+        const [gx, gy] = unK(M.gates[0]); pick = (fwd.length ? fwd : opts).slice().sort((a, b) => { const [ax, ay] = unK(a), [bx, by] = unK(b); return Math.hypot(ax - gx, ay - gy) - Math.hypot(bx - gx, by - gy); })[0] || pick; }
+      if (!pick) { g.wait = 1; continue; }
+      g.next = pick; g.f = 0;
+    }
+    g.f += g.sp * dt;
+    if (g.f >= 1) { g.prev = g.at; g.at = g.next; g.next = null; g.f = 0; }
+  }
+  G.list = G.list.filter(g => !g.gone);
+}
+function tpGuestDraw(g, t){
+  const [ax, ay] = unK(g.at), b = g.next ? unK(g.next) : [ax, ay], off = ((g.seed * 7) % 1 - .5) * .36, off2 = ((g.seed * 13) % 1 - .5) * .36;
+  const x = ax + .5 + (b[0] - ax) * g.f + off, y = ay + .5 + (b[1] - ay) * g.f + off2, moving = g.next && g.wait <= 0, sw = moving ? Math.sin(t / 110 + g.seed) : 0;
+  return [x + y + .02, () => {
+    const p = P(x, y, 0), sc = g.kid ? .4 : .5; ctx.save(); ctx.translate(p[0], p[1]); ctx.scale(sc, sc); ctx.lineCap = 'round';
+    ctx.fillStyle = 'rgba(28,61,28,.22)'; ctx.beginPath(); ctx.ellipse(0, 0, 5, 2.2, 0, 0, 7); ctx.fill();
+    line([-1.5, -6], [-1.5 + sw * 2, -.5], C(g.pants), 2.4); line([1.5, -6], [1.5 - sw * 2, -.5], C(g.pants), 2.4);
+    line([-3.3, -12.5], [-4 - sw * 1.6, -7], C(g.skin), 1.8); line([3.3, -12.5], [4 + sw * 1.6, g.balloon ? -15 : -7], C(g.skin), 1.8);
+    ctx.fillStyle = C(g.shirt); roundRect(-3.6, -14.5, 7.2, 9, 2.4); ctx.fill();
+    ctx.fillStyle = C(g.skin); ctx.beginPath(); ctx.arc(0, -18, 3.6, 0, 7); ctx.fill();
+    ctx.fillStyle = C(g.hair); ctx.beginPath(); ctx.arc(0, -18.8, 3.7, Math.PI, 0); ctx.fill();
+    if (g.balloon) { const bx = 6 + Math.sin(t / 700 + g.seed) * 1.5, by = -34; line([4, -15], [bx, by + 5], C('#5b6470'), .6); ctx.fillStyle = C(TP_SHIRT[Math.floor(g.seed) % TP_SHIRT.length]); ctx.beginPath(); ctx.ellipse(bx, by, 4, 5, 0, 0, 7); ctx.fill(); }
+    if (g.say) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -31, 8, 6.5, 0, 0, 7); ctx.fill(); ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(g.say, 0, -30.5); ctx.textBaseline = 'alphabetic'; }
+    ctx.lineCap = 'butt'; ctx.restore();
+  }];
+}
+/* the coaster trains, the line at the gate, and the guests (drawn with the people, so they sort in front and behind things) */
 function tpDrawLive(objs, now){
   if (!S || !S.map || !S.map.play) return;
-  const P2 = S.map.play, t = performance.now();
+  const P2 = S.map.play, t = performance.now(), dt = Math.min(.1, (t - (tpGuests.last || t)) / 1000); tpGuests.last = t;
   for (const c of tpCoasters()) {
     if (!c.ok) continue;
     const L = c.loop.length, speed = 1.7, ride = L / speed * 1000, pause = 2200, cyc = (t + (unK(c.loop[0])[0] * 977)) % (ride + pause);
     const u0 = cyc < pause ? 0 : (cyc - pause) / 1000 * speed;
     const pt = u => { u = ((u % L) + L) % L; const i = Math.floor(u), f = u - i, a = unK(c.loop[i]), b = unK(c.loop[(i + 1) % L]), ha = tpTrackH(P2[c.loop[i]]), hb = tpTrackH(P2[c.loop[(i + 1) % L]]);
-      return [a[0] + .5 + (b[0] - a[0]) * f, a[1] + .5 + (b[1] - a[1]) * f, ha + (hb - ha) * f]; };
+      let x = a[0] + .5 + (b[0] - a[0]) * f, y = a[1] + .5 + (b[1] - a[1]) * f, z = ha + (hb - ha) * f;
+      const ni = Math.round(u) % L, g = u - Math.round(u);   // going around a loop-the-loop
+      if (tpOf(P2[c.loop[ni]]).k === 'loop' && Math.abs(g) < .5) { const ph = (g + .5) * Math.PI * 2, n = unK(c.loop[ni]), nx = unK(c.loop[(ni + 1) % L]), dx = nx[0] - n[0], dy = nx[1] - n[1];
+        z += 20 * (1 - Math.cos(ph)); x = n[0] + .5 + dx * Math.sin(ph) * .3; y = n[1] + .5 + dy * Math.sin(ph) * .3; }
+      return [x, y, z]; };
     for (let n = 0; n < 3; n++) { const [x, y, z] = pt(u0 - n * .42), col = ['#2f6fd0', '#f4b400', '#1f9a5a'][n];
-      objs.push([x + y + .07, () => { box(x - .13, y - .13, x + .13, y + .13, z + 1.5, z + 5.5, col); const h1 = P(x - .04, y + .04, z + 8), h2 = P(x + .05, y - .05, z + 8); circ(h1[0], h1[1], 1.6, C('#f2c9a0')); circ(h2[0], h2[1], 1.6, C('#e0b48a')); }]); }
+      objs.push([x + y + .07 + z / 400, () => { box(x - .13, y - .13, x + .13, y + .13, z + 1.5, z + 5.5, col); const h1 = P(x - .04, y + .04, z + 8), h2 = P(x + .05, y - .05, z + 8); circ(h1[0], h1[1], 1.6, C('#f2c9a0')); circ(h2[0], h2[1], 1.6, C('#e0b48a')); }]); }
   }
   const tp = S.tpark, open = tp && tp.last && tp.last.v > 0;
   if (open) for (const [k, v] of Object.entries(P2)) if (isTP(v) && tpOf(v).k === 'gate') {
@@ -5975,6 +6065,7 @@ function tpDrawLive(objs, now){
       objs.push([qx + qy, () => { const g = P(qx, qy, 0), col = ['#e5372a', '#2f6fd0', '#1f9a5a', '#7b4bd0', '#ef6c2f'][i % 5]; ctx.fillStyle = C(col); ctx.fillRect(g[0] - 1.6, g[1] - 7 + bob, 3.2, 5);
         circ(g[0], g[1] - 9 + bob, 1.7, C(['#f2c9a0', '#e0b48a', '#c68c5a'][i % 3])); }]); }
   }
+  try { tpGuestTick(dt, t); for (const g of tpGuests.list) objs.push(tpGuestDraw(g, t)); } catch (e) { console.warn('park guests', e); }
 }
 function drawPlayground(x, y, now, v){
   if (isTP(v)) return drawTP(x, y, now, v);
@@ -9798,8 +9889,9 @@ function applyTool(x, y, first){
     case 'tpark': {   // 🎢 theme park: paid from Investments
       const p = TP[tpPick];
       if (p.cat === 'coaster' && o && o.type === 'play' && isTrack(M.play[k])) {   // Hill on flat track raises it; Track on a hill lowers it
-        const cur = tpOf(M.play[k]).k; if (cur === 'station' || cur === p.k || p.k === 'station') return false;
-        if (p.k === 'hill' && !tpSpend(TP[TPK.hill].cost - TP[TPK.track].cost)) { if (first) toast(`💸 You only have ${fmt(tpMoney(), true)} in Investment Cash and Investments.`, 'warn'); return false; }
+        const cur = tpOf(M.play[k]); if (cur.k === 'station' || cur.k === p.k || p.k === 'station') return false;
+        const diff = r2(p.cost - cur.cost); if (diff > 0 && !tpSpend(diff)) { if (first) toast(`💸 You only have ${fmt(tpMoney(), true)} in Investment Cash and Investments.`, 'warn'); return false; }
+        if (first && p.k === 'loop') { const [x0, y0] = unK(k), n = TP_DIRS.filter(([dx, dy]) => isTrack(M.play[K(x0 + dx, y0 + dy)])); if (!(n.length === 2 && n[0][0] === -n[1][0] && n[0][1] === -n[1][1])) toast('➰ A loop needs straight track: track on both sides, in a line.', 'warn'); }
         M.play[k] = TP_BASE + TPK[p.k]; buildOcc(); if (first) playSound('tap'); return true;
       }
       if (!land || road || lake || fence || o) { if (first) toast('Theme park things go on empty grass.', 'warn'); return false; }
@@ -10312,7 +10404,7 @@ function kidHint(){
   fp.classList.toggle('farmpick', FARM_TOOLS.has(tool) || tool === 'tpark');
   $('tparkBtn').setAttribute('aria-pressed', tool === 'tpark' ? 'true' : 'false');
   if (list && tool === 'tpark') {   // 🎢 Theme Park: gates, rides and coaster pieces, each with its price
-    const sec = [['🎟️ Gates, Paths & Snacks', ['gate', 'path', 'exit', 'food']], ['🎡 Rides', ['carousel', 'teacups', 'ferris', 'bumper', 'drop', 'swing', 'ship']], ['🎢 Roller Coaster · make a loop!', ['station', 'track', 'hill']]];
+    const sec = [['🎟️ Gates, Paths & Snacks', ['gate', 'path', 'exit', 'food']], ['🎡 Rides', ['carousel', 'teacups', 'ferris', 'bumper', 'drop', 'swing', 'ship']], ['🎢 Roller Coaster · tap track to make it higher or add a loop!', ['station', 'track', 'hill', 'tall', 'sky', 'loop']]];
     fp.innerHTML = `<div class="fplabel"><span>💰 To build with: <b class="tpmoney">${fmt(tpMoney(), true)}</b> <button type="button" class="tpset" data-tpset="1">🎟️ Tickets & money</button></span></div>` +
       sec.map(([h, ks], n) => `<div class="fplabel fpsub"><span>${h}</span></div>` + ks.map(k => { const i = TPK[k], f = TP[i], c = mapCount('tpark', i), u = evThumb('tp' + i, 900, 900, () => drawTP(900, 900, 0, TP_BASE + i, true));
         return `<button type="button" data-tpi="${i}" aria-pressed="${tpPick === i}" title="${esc(f.name + ': ' + f.info)}"${c ? ` data-n="${c}"` : ''}><span aria-hidden="true">${u ? `<img class="fpic" src="${u}" alt="">` : f.icon}</span>${esc(f.short || f.name)}<small class="tpcost">${fmt(f.cost, true)}</small></button>`; }).join('')).join('');
