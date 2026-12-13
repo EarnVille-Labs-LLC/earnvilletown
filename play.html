@@ -963,6 +963,30 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 }
 .demobar b{color:#ffd45e}.demobar a{background:#f4b400;color:#3d2a00;text-decoration:none;border-radius:12px;padding:10px 16px;font-family:Fredoka,sans-serif;font-weight:600;box-shadow:inset 0 -3px 0 #c98f00;white-space:nowrap}
 .driveout{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:55;border:0;border-radius:16px;background:#2f8f3a;color:#fff;font:600 18px Fredoka,Trebuchet MS,sans-serif;padding:12px 22px;box-shadow:inset 0 -4px 0 #1f6a28,0 8px 20px #0003;cursor:pointer}.driveout[hidden]{display:none}
+.kdpad{position:fixed;inset:0;z-index:40;pointer-events:none;font-family:Fredoka,Trebuchet MS,sans-serif}.kdpad[hidden]{display:none}
+.kdpad button{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.kdl,.kdr{position:absolute;bottom:22px;display:flex;gap:14px}.kdl{left:22px}.kdr{right:22px;flex-direction:column;gap:10px}
+.kdl button,.kdr button{width:84px;height:84px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#1f3550;font:700 34px Fredoka,Trebuchet MS,sans-serif;box-shadow:inset 0 -5px 0 #c9d3de,0 8px 18px #0003;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.kdr button{width:96px;height:72px;border-radius:22px}
+.kdr button small{font-size:13px;font-weight:800;letter-spacing:.5px;margin-top:2px}
+.kdr .gas{background:#1f9a5a;color:#fff;box-shadow:inset 0 -5px 0 #157246,0 8px 18px #0003}.kdr .rev{background:#e5484d;color:#fff;box-shadow:inset 0 -5px 0 #b3292e,0 8px 18px #0003}
+.kdpad button.on{transform:translateY(3px) scale(.96);filter:brightness(1.1)}
+.kdtop{position:absolute;top:calc(var(--kdtop,112px) + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;max-width:calc(100% - 24px)}
+.kdhud{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.kdhud span{background:rgba(31,53,80,.88);color:#fff;border-radius:12px;padding:6px 10px;font:600 15px Fredoka,Trebuchet MS,sans-serif;white-space:nowrap}
+.kdhud span.opp{background:rgba(138,79,208,.92)}.kdhud span.warn{background:#e5484d;animation:kdblink .6s infinite alternate}
+@keyframes kdblink{to{opacity:.55}}
+#kdPark{pointer-events:auto;border:0;border-radius:12px;background:#fff;color:#1f3550;font:600 15px Fredoka,Trebuchet MS,sans-serif;padding:7px 12px;box-shadow:0 4px 12px #0003;white-space:nowrap;cursor:pointer}
+.kdcount{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:700 110px Fredoka,Trebuchet MS,sans-serif;color:#fff;-webkit-text-stroke:5px #1f3550;text-shadow:0 8px 0 #1f355055;animation:kdpop .5s ease-out}.kdcount[hidden]{display:none}
+@keyframes kdpop{from{transform:translate(-50%,-50%) scale(1.6);opacity:.3}}
+.kdedit{position:fixed;top:calc(112px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:40;width:min(560px,calc(100% - 24px));background:#fff;border-radius:18px;box-shadow:0 10px 28px #0004;padding:12px 14px;font:500 15px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;display:flex;flex-direction:column;gap:6px}.kdedit[hidden]{display:none}
+.kdedit b{font-size:18px}.kdedit div{display:flex;gap:8px;flex-wrap:wrap}.kdedit button{border:0;border-radius:12px;padding:8px 14px;background:#eef2f6;font:600 15px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;cursor:pointer}.kdedit button.go{background:#1f9a5a;color:#fff}.kdedit button[disabled]{opacity:.45}
+.kdgo{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;border:0;border-radius:16px;background:#d9381e;color:#fff;font:600 18px Fredoka,Trebuchet MS,sans-serif;padding:12px 22px;box-shadow:inset 0 -4px 0 #a52a15,0 8px 20px #0003;cursor:pointer}.kdgo[hidden]{display:none}
+.kdmenu{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.kdmenu button{display:flex;align-items:center;gap:12px;border:2px solid #e3e8ef;border-radius:16px;background:#fff;padding:10px 12px;text-align:left;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;cursor:pointer;position:relative}
+.kdmenu button.hot{border-color:#f4b400;background:#fff8e1}.kdmenu button>span{font-size:28px}.kdmenu button div{flex:1}.kdmenu small{display:block;font-weight:500;font-size:13px;color:#5b6b78}
+.kdmenu i{font-style:normal;font-size:18px;padding:4px 6px;border-radius:8px}.kdmenu i:hover{background:#fde7e7}
+.kdres{flex-wrap:wrap}
+@media (max-width:600px){.kdpad{--kdtop:120px}.kdl button{width:70px;height:70px}.kdr button{width:82px;height:62px}.kdcount{font-size:80px}}
 .ptpick{display:grid;gap:10px;margin:4px 0 14px}.ptpick button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;border:2px solid #d4e2ec;background:#fff;border-radius:16px;padding:12px 14px;font-family:inherit;cursor:pointer}.ptpick button:hover{border-color:var(--kid);background:#fff8f2}.ptpick span{grid-row:1/3;font-size:34px}.ptpick b{font-size:17px}.ptpick small{color:var(--ink-2,#53677b);font-weight:700}
 .lgstep{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:3;background:#ffd34d;color:#3d2a00;border:3px solid #fff;border-radius:16px;padding:8px 16px;font-weight:900;font-size:clamp(14px,2.2vw,20px);box-shadow:0 6px 18px #0004;white-space:nowrap;pointer-events:none;animation:lgpulse 1.2s ease-in-out infinite}.lgstep[hidden]{display:none}
 @keyframes lgpulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.04)}}   /* keep it centered while it pulses */
@@ -14141,6 +14165,7 @@ function renderInside(){
     else if (f === 'scope') funStart('scope', 'Star Gazing', '🔭', scopeStart);
     else if (f === 'guitar') { if (S.stringsBroken) buyStrings(); else funStart('guitar', 'Park Concert', '🎸', guitarStart); }
     else if (f === 'kart') { funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
+    else if (f === 'ktown') { closeInside(); kdMenu(); }
     else if (f === 'botchess') openBotPicker('chess');
     else if (f === 'botck') openBotPicker('checkers');
     else if (f === 'bottt') openBotPicker('tictac');
@@ -15186,7 +15211,7 @@ function liveSubscribe(fam, town){
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
         if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else sayHeard(d.name, d.msg, {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
-        ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d); rpsSeen(doc.id, d);
+        ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d); rpsSeen(doc.id, d); kraceSeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); evStat('Hide & Seek · looked'); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running! If they leave the game, they stay hidden here for later.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
         if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveSend(true); renderLiveBar(); } if (liveMine.hideDoc) { const hp = liveMine.hideDoc; liveMine.hideDoc = null; fdb().doc(hp).delete().catch(() => {}); if (Array.isArray(store.hidesOut)) { store.hidesOut = store.hidesOut.filter(x => x.path !== hp); _evSave(); } } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
@@ -15220,7 +15245,7 @@ function liveSend(force){
   const role = hsVisit ? hsVisit.live : 'host';
   const me = typeof evMe !== 'undefined' && evMe ? evMe : {x: 0, y: 0};
   const L = hsVisit ? hsVisit.fullLook : myLook();
-  const ride = hsVisit ? hsVisit.ride : curRide();
+  const ride = kd ? 'kart' : hsVisit ? hsVisit.ride : curRide();
   if (liveMine.hide && liveMine.hidePos && evMe && Math.hypot(evMe.x - liveMine.hidePos[0], evMe.y - liveMine.hidePos[1]) > .35) {   // walking away keeps your hiding spot: you stay hidden there until you're found or you come out
     liveMine.hide = false; liveMine.hidePos = null; liveMine.hideDoc = null; renderLiveBar();
     toast('🙈 You left your spot, but you\'re still hiding there! Friends can find you there later.', 'good');
@@ -15240,7 +15265,7 @@ function liveSend(force){
   if (tKey !== liveLastTgt) { liveLastTgt = tKey; force = true; }   // a new place to go: send it right now
   const str = JSON.stringify({...d, at: 0, moving: !!d.moving, view: d.moving && d.moving.v ? d.moving.v.join(',') : '', ...(me.moving ? {x: 0, y: 0} : {})});   // while walking the route says where you're going; standing still, your spot counts
   const now = Date.now();
-  if (!force && str === liveLastStr && now - liveLastSend < (me.moving ? 2500 : 20000)) return;   // fewer saves: Firebase has a daily limit
+  if (!force && str === liveLastStr && now - liveLastSend < (me.moving ? 2500 : kd ? (kd.race && !kd.race.done ? 600 : 1500) : 20000)) return;   // driving a kart: often enough to see each other race   // fewer saves: Firebase has a daily limit
   if (!force && d.moving && d.moving.v && !me.moving && now - liveLastSend < 1500) return;   // a moving screen: about twice a second is plenty   // while walking, a quick position check now and then keeps everyone lined up
   if (!force && now - liveLastSend < 700) return;
   liveLastStr = str; liveLastSend = now; d.at = now;
@@ -15485,7 +15510,8 @@ function liveObjs(objs, dt, now){
   if (v.live === 'play') {
     evStep(dt);
     const me = evMe;
-    if (evAct && evAct.t0) { const r = actPose(now); if (r) { if (!r.hide) objs.push([r.d, () => drawKidPose(r, now)]); } }
+    if (kd) kdObjs(objs, now);
+    else if (evAct && evAct.t0) { const r = actPose(now); if (r) { if (!r.hide) objs.push([r.d, () => drawKidPose(r, now)]); } }
     else if (v.measure && hsMode !== 'normal') { if (hsMode === 'occl') objs.push([me.x + me.y + .02, () => drawTiny({x: me.x, y: me.y, look: v.look || v.fullLook}, now, 'hide')]); }   // checking how much of you shows
     else if (!liveMine.hide && !(liveMine.sneak && !me.moving)) objs.push([me.x + me.y + .02, () => drawMe(me, now)]);
     else objs.push([me.x + me.y + .02, () => drawTiny({x: me.x, y: me.y, look: v.look || v.fullLook}, now, 'hide')]);   // stopped while sneaking: see what your friend will see
@@ -15523,6 +15549,7 @@ function liveOthers(objs, now){
       if (dist > 6) { p.rx = d.x; p.ry = d.y; } else if (dist > .01) { const st = Math.min(dist, Math.max(2.2, dist * 4) * Math.max(fdt, 1 / 60)); p.rx += dx / dist * st; p.ry += dy / dist * st; p.k += st; }
       moving = dist > .02;
     }
+    if (p.lx != null) { const mx = p.rx - p.lx, my = p.ry - p.ly; if (Math.hypot(mx, my) > .004) { const t = Math.atan2(my, mx); p.kh = p.kh == null ? t : p.kh + Math.atan2(Math.sin(t - p.kh), Math.cos(t - p.kh)) * .3; } } p.lx = p.rx; p.ly = p.ry;
     if (d.act === '__sneak') continue;   // they're finding a hiding spot: no peeking!
     if (!d.hide && d.moving && typeof d.moving === 'object' && Array.isArray(d.moving.v)) liveFollowP = p;   // the seeker shares their screen: follow that
     else if (moving && !d.hide && !(liveFollowP && liveFollowP.d && liveFollowP.d.moving && liveFollowP.d.moving.v && liveFresh(liveFollowP.d))) liveFollowP = p;   // otherwise follow whoever is walking
@@ -15530,7 +15557,8 @@ function liveOthers(objs, now){
     if (d.hide) { p.rx = d.x; p.ry = d.y; objs.push([p.rx + p.ry + .02, () => drawTiny({x: p.rx, y: p.ry, look: d.look}, now, 'seek')]); continue; }
     objs.push([p.rx + p.ry + .02, () => {
       const lo = lookOverride, ro = rideOverride; lookOverride = d.look || null; rideOverride = d.ride || 'walk';
-      try { drawRide({x: p.rx, y: p.ry, k: p.k, moving}, now, {pts: [[p.rx - p.k, p.ry], [p.rx + 1000, p.ry]], d: p.k, phase: moving ? 'walk' : 'wait'}); } catch (e) {}
+      try { if (d.ride === 'kart') drawKartTop(p.rx, p.ry, p.kh == null ? Math.PI / 4 : p.kh, {look: d.look, moving, helmet: '#ffd34d'}, now);   // a kart faces the way it's going
+        else drawRide({x: p.rx, y: p.ry, k: p.k, moving}, now, {pts: [[p.rx - p.k, p.ry], [p.rx + 1000, p.ry]], d: p.k, phase: moving ? 'walk' : 'wait'}); } catch (e) {}
       lookOverride = lo; rideOverride = ro;
       const g = P(p.rx, p.ry, 24); ctx.font = 'bold 8px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center';
       const say = d.msgAt && Date.now() - d.msgAt < 6000 ? d.msg : d.actAt && Date.now() - d.actAt < 8000 ? `🎉 Playing on ${d.act}!` : '';
@@ -15620,7 +15648,8 @@ const LIVE_GAMES = [
     return `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#e3e8ef"/><rect x="3" y="7" width="114" height="60" rx="4" fill="#7a4a24"/>${r}${pc}</svg>`; })()},
   {k: 'tictac', n: 'Tic-Tac-Toe', sub: 'Take turns', c: '#2f6fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#dcebff"/><rect x="33" y="6" width="54" height="64" rx="8" fill="#2b3a55"/>${[0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${36 + c * 17}" y="${9 + r * 20}" width="15" height="18" rx="3" fill="#fff8e8"/>`).join('')).join('')}
     <g stroke="#d9381e" stroke-width="3.5" stroke-linecap="round"><path d="M39 13l9 10M48 13l-9 10M56 33l9 10M65 33l-9 10M73 53l9 10M82 53l-9 10"/></g><g fill="none" stroke="#2f6fd0" stroke-width="3.5"><circle cx="77.5" cy="18" r="5"/><circle cx="43.5" cy="58" r="5"/></g></svg>`},
-  {k: 'rps', n: 'Rock Paper Scissors', sub: 'First to 3', c: '#8a4fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#efe6ff"/><text x="22" y="52" font-size="30" text-anchor="middle">✊</text><text x="60" y="52" font-size="30" text-anchor="middle">✋</text><text x="98" y="52" font-size="30" text-anchor="middle">✌️</text></svg>`},
+  {k: 'rps', n: 'Rock Paper Scissors', sub: 'First to 3', c: '#8a4fd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#efe6ff"/><text x="22" y="52" font-size="30" text-anchor="middle">✊</text><text x="60" y="52" font-size="30" text-anchor="middle">✋</text><text x="98" y="52" font-size="30" text-anchor="middle">✌️</text></svg>`},,
+  {k: 'krace', n: 'Kart race', sub: '2 laps', c: '#d9381e', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#ffe3dc"/><path d="M8 60Q30 30 60 44T112 30" stroke="#4a4f57" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M8 60Q30 30 60 44T112 30" stroke="#fff" stroke-width="1.6" stroke-dasharray="5 5" fill="none"/><g transform="translate(46 40) rotate(-12)"><rect x="-13" y="-6" width="26" height="12" rx="4" fill="#d9381e"/><rect x="-11" y="-9" width="7" height="3" rx="1" fill="#1a1a1a"/><rect x="5" y="-9" width="7" height="3" rx="1" fill="#1a1a1a"/><rect x="-11" y="6" width="7" height="3" rx="1" fill="#1a1a1a"/><rect x="5" y="6" width="7" height="3" rx="1" fill="#1a1a1a"/><circle cx="-2" cy="-8" r="5" fill="#fff"/></g><g transform="translate(92 20)"><rect x="-1" y="0" width="2" height="22" fill="#5b6670"/><rect x="1" y="0" width="14" height="10" fill="#fff"/><path d="M1 0h4v5H1zM9 0h4v5H9zM5 5h4v5H5zM13 5h2v5h-2z" fill="#1a1a1a"/></g></svg>`}
 ];
 /* How to play Hide & Seek */
 /* Tapping Hide & Seek: the directions show the first 2 times. After that a pop-up says you're hiding; OK starts it
@@ -15687,6 +15716,7 @@ function liveBtn(k, id){
   }
   if ((k === 'chess' || k === 'checkers' || k === 'tictac') && !liveOthersIds().length) { openBotPicker(k); return; }
   if (k === 'tictac') { livePickPlayer('❌ Tic-Tac-Toe', to => ttInvite(to)); return; }
+  if (k === 'krace') { if (!kdCan()) { toast('🏎️ You need a go-kart to start a race. Ask a friend who has one to race you!', 'warn'); return; } if (!liveOthersIds().length) { kdMenu(); return; } livePickPlayer('🏎️ Kart race', to => kdMenu(to)); return; }
   if (k === 'rps') { if (!liveOthersIds().length) { rpsBot(); return; } livePickPlayer('✊ Rock Paper Scissors', to => rpsInvite(to)); return; }   // nobody else here: play the computer
   if (k === 'chess') { livePickPlayer('♟️ Chess', to => chessInvite(to)); return; }
   if (k === 'checkers' || k === 'race') { livePickPlayer(k === 'checkers' ? '🔴 Checkers' : '🏁 Yo-yo race', to => k === 'checkers' ? ckInvite(to) : liveRaceSend(to)); return; }
@@ -16911,6 +16941,8 @@ function driveObjs(objs, now){
   }]);
 }
 function evTap(x, y){
+  if (kdEdit) { kdEditTap(x, y); return true; }
+  if (kd) return true;   // driving: the buttons steer, taps on the town do nothing
   if (hsVisit) return false;
   if (drive && drive.phase === 'drive') { const [tsx, tsy] = toScreen(P(drive.x, drive.y, 10)); if (Math.hypot(tsx - x, tsy - y) < Math.max(24, 14 * SC)) { driveExit(false); return true; } const w = screenToWorldTile(x, y + 6 * SC); if (onLand(w)) { drive.tx = w.x; drive.ty = w.y; } else toast('🚜 Tractors stay on land!', 'warn'); return true; }
   if (jobPlacing) { placeJobAt(x, y); return true; }
@@ -16962,6 +16994,465 @@ function evTap(x, y){
   if (!S.meHint) { S.meHint = 1; save(); }
   return false;   // still let the tap show what's there
 }
+/* 🏎️ Drive your go-kart around town: ▲ gas, ▼ reverse, ◀ ▶ steer (or the arrow keys / WASD).
+   🏁 Town race: 2 laps around a track through your town. Hit every checkpoint in order (no cutting!),
+   and stay on the track: off the track your kart is very slow. Buildings, houses and water block you.
+   The track is new every time, or make your own. Race 🤖 Robo, or challenge a friend in Play Together. */
+let kd = null, kdEdit = null, kr = null;   // kd: you're driving · kdEdit: making a track · kr: a race with a friend
+const KD = {max: 5.4, back: 2, slow: 1.3, acc: 5.5, coast: 3, brake: 10, turn: 2.7, gate: 1.35, off: 1.45, laps: 2};
+const kdCan = () => ownsMine('kart');
+function kdLook(){ return hsVisit ? (hsVisit.fullLook || myLook()) : myLook(); }
+function kdBlocked(x, y, r = .14){
+  for (const [ox, oy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (walkBlocked(Math.floor(x + ox), Math.floor(y + oy))) return true;
+  return false;
+}
+/* the best way to drive from one checkpoint to the next: roads and wide-open ground, away from walls (so you don't get stuck in tight spots) */
+function kdPath(a, b){
+  const sx = Math.floor(a[0]), sy = Math.floor(a[1]), tx = Math.floor(b[0]), ty = Math.floor(b[1]), M = S.map;
+  if (walkBlocked(sx, sy) || walkBlocked(tx, ty)) return null;
+  const near = (x, y) => { let n = 0; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if ((dx || dy) && walkBlocked(x + dx, y + dy)) n++; return n; };
+  const key = (x, y) => x + ',' + y, cost = new Map([[key(sx, sy), 0]]), from = new Map(), heap = [[0, sx, sy]];
+  const push = q => { heap.push(q); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+  const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = i * 2 + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+  let n = 0;
+  while (heap.length && n++ < 20000) {
+    const [, x, y] = pop(), k = key(x, y), c = cost.get(k);
+    if (x === tx && y === ty) break;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const nx = x + dx, ny = y + dy; if (walkBlocked(nx, ny)) continue;
+      if (dx && dy && (walkBlocked(x + dx, y) || walkBlocked(x, y + dy))) continue;   // no squeezing between corners
+      const nk = key(nx, ny), nc = c + (dx && dy ? 1.414 : 1) * (1 + .7 * near(nx, ny) + (M.road && M.road[K(nx, ny)] ? 0 : .3));
+      if (nc < (cost.get(nk) ?? 1e9)) { cost.set(nk, nc); from.set(nk, k); push([nc + Math.hypot(tx - nx, ty - ny), nx, ny]); }
+    }
+  }
+  const tk = key(tx, ty); if (!cost.has(tk)) return null;
+  const out = []; for (let k = tk; k && k !== key(sx, sy); k = from.get(k)) { const [x, y] = k.split(',').map(Number); out.unshift([x + .5, y + .5]); }
+  return out;
+}
+/* the track: the way you drive from each checkpoint to the next, as dots every ¼ tile, smoothed into curves */
+function kdLine(pts){
+  buildOcc();
+  const raw = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], w = kdPath(a, b);
+    if (!w) return null;
+    raw.push({p: a, gate: i}); for (const q of w.slice(0, -1)) raw.push({p: q});
+  }
+  const s = [], gi = [];
+  for (let i = 0; i < raw.length; i++) {
+    const a = raw[i].p, b = raw[(i + 1) % raw.length].p, d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.ceil(d / .25));
+    if (raw[i].gate != null) gi[raw[i].gate] = s.length;
+    for (let k = 0; k < n; k++) s.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+  }
+  for (let it = 0; it < 6; it++) { const prev = s.map(q => q.slice()); for (let i = 0; i < s.length; i++) { const a = prev[(i - 1 + s.length) % s.length], b = prev[(i + 1) % s.length], q = [(a[0] + prev[i][0] * 2 + b[0]) / 4, (a[1] + prev[i][1] * 2 + b[1]) / 4]; if (!kdBlocked(q[0], q[1], .3)) s[i] = q; } }   // round the corners
+  const cum = [0]; for (let i = 1; i <= s.length; i++) { const a = s[i - 1], b = s[i % s.length]; cum.push(cum[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  return {pts, s, gi, cum, len: cum[s.length]};
+}
+const kdTileOK = (x, y) => landAt(x + .5, y + .5) && !walkBlocked(x, y) && !kdBlocked(x + .5, y + .5);
+/* a new track every time: checkpoints spread around the town, in a loop */
+function kdRandomTrack(){
+  buildOcc();
+  const land = Object.keys(S.map.land).map(unK).filter(([x, y]) => kdTileOK(x, y));
+  if (land.length < 12) return null;
+  const cx = land.reduce((a, q) => a + q[0], 0) / land.length, cy = land.reduce((a, q) => a + q[1], 0) / land.length;
+  const R = Math.max(3, ...land.map(([x, y]) => Math.hypot(x + .5 - cx, y + .5 - cy)));
+  for (let tries = 0; tries < 10; tries++) {
+    const n = Math.max(4, 7 - Math.floor(tries / 3)), off = Math.random() * Math.PI * 2, pts = [];
+    for (let i = 0; i < n; i++) {
+      const ang = off + i * Math.PI * 2 / n + (Math.random() - .5) * .5, r = R * (.4 + Math.random() * .45), tx = cx + Math.cos(ang) * r, ty = cy + Math.sin(ang) * r;
+      let best = null, bd = 1e9;
+      for (const [x, y] of land) { const d = Math.hypot(x + .5 - tx, y + .5 - ty); if (d < bd && pts.every(q => Math.hypot(q[0] - x - .5, q[1] - y - .5) > 3)) { bd = d; best = [x + .5, y + .5]; } }
+      if (best) pts.push(best);
+    }
+    if (pts.length < 3) continue;
+    const L = kdLine(pts); if (L && L.len > 12) return L;
+  }
+  return null;
+}
+function kdHeadAt(L, i){ const a = L.s[i % L.s.length], b = L.s[(i + 2) % L.s.length]; return Math.atan2(b[1] - a[1], b[0] - a[0]); }
+function kdOffTrack(L, x, y){
+  let best = 1e9; for (let i = 0; i < L.s.length; i += 1) { const q = L.s[i], d = (q[0] - x) * (q[0] - x) + (q[1] - y) * (q[1] - y); if (d < best) best = d; }
+  return Math.sqrt(best) > KD.off;
+}
+/* ---- start / stop ---- */
+function kdStart(race){
+  if (!kdCan() && !(race && race.live)) { toast('🏎️ Save up for a go-kart at the Shopping Center to drive it!', 'warn'); return; }   // in a race with a friend you can borrow one
+  if (typeof drive !== 'undefined' && drive) return;
+  if (inside) closeInside(); stopJob(); $('evJobDlg').hidden = true; hsPopClose();
+  if (evAct) actEnd();
+  evMeInit(); buildOcc();
+  let x = evMe.x, y = evMe.y, a = Math.PI / 4;
+  if (race) { const g = race.L.s[race.L.gi[0]], h = kdHeadAt(race.L, race.L.gi[0]), side = race.side || 0; a = h; x = g[0] - Math.sin(h) * .38 * side; y = g[1] + Math.cos(h) * .38 * side; if (kdBlocked(x, y)) { x = g[0]; y = g[1]; } }
+  else if (kdBlocked(x, y)) { const mh = S.map.bld.myhouse, d0 = DOOR.myhouse || [1, 2]; if (mh) { x = mh[0] + d0[0] + .5; y = mh[1] + d0[1] + 1; } }
+  kd = {x, y, a, v: 0, keys: {}, last: performance.now(), race: race || null, off: false, bumpT: 0};
+  evMe.x = evMe.tx = x; evMe.y = evMe.ty = y; evMe.path = null; evMe.moving = false; evMe.arrive = null;
+  if (cam.zoom < 2.4) zoomBy(2.4 / cam.zoom);
+  kdUI(); playSound('tap');
+  if (!race) toast('🏎️ Vroom! Hold ▲ for gas, ▼ to back up, and ◀ ▶ to steer. (Or use the arrow keys.)', 'good');
+}
+function kdStop(quiet){
+  if (!kd) return;
+  const was = kd; kd = null;
+  if (kr && was.race && was.race.live) kraceLeave(true);
+  evMe.tx = evMe.x; evMe.ty = evMe.y; evMe.moving = false;
+  if (!hsVisit) { S.me = {x: Math.round(evMe.x * 100) / 100, y: Math.round(evMe.y * 100) / 100}; save(); }
+  kdUI(); if (!quiet) toast('🅿️ Parked!', 'good');
+}
+/* ---- every frame ---- */
+function kdObjs(objs, now){
+  const d = kd, dt = Math.min(.05, Math.max(0, (now - d.last) / 1000)); d.last = now;
+  const R = d.race, go = !R || (R.goAt && now >= R.goAt && !R.done);
+  const k = d.keys, th = go ? (k.up ? 1 : 0) - (k.down ? 1 : 0) : 0, st = go || !R ? (k.right ? 1 : 0) - (k.left ? 1 : 0) : 0;
+  d.off = !!(R && R.L && go && kdOffTrack(R.L, d.x, d.y));
+  const max = d.off ? KD.slow : KD.max;
+  if (th > 0) d.v += (d.v < 0 ? KD.brake : KD.acc) * dt;
+  else if (th < 0) d.v -= (d.v > 0 ? KD.brake : KD.acc * .7) * dt;
+  else d.v -= Math.sign(d.v) * Math.min(Math.abs(d.v), KD.coast * dt);
+  if (d.v > max) d.v = Math.max(max, d.v - KD.brake * dt); if (d.v < -KD.back) d.v = -KD.back;
+  if (st) d.a += st * KD.turn * (.35 + .65 * Math.min(1, Math.abs(d.v) / 2.5)) * (d.v < -.05 ? -1 : 1) * dt;
+  const nx = d.x + Math.cos(d.a) * d.v * dt, ny = d.y + Math.sin(d.a) * d.v * dt;
+  if (!kdBlocked(nx, ny)) { d.x = nx; d.y = ny; }
+  else if (!kdBlocked(nx, d.y)) { d.x = nx; d.v *= .8; }
+  else if (!kdBlocked(d.x, ny)) { d.y = ny; d.v *= .8; }
+  else { if (Math.abs(d.v) > 1.5 && now - d.bumpT > 400) { d.bumpT = now; try { playSound('tap'); } catch (e) {} if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {} } d.v = -d.v * .25; }
+  evMe.x = evMe.tx = d.x; evMe.y = evMe.ty = d.y; evMe.path = null; evMe.moving = false;
+  if (R) kdRaceStep(R, now, dt);
+  // the camera follows you
+  { const s0 = toScreen(P(d.x, d.y)), kk = 1 - Math.exp(-dt * 4); cam.px += (cw / 2 - s0[0]) * kk; cam.py += (ch * .55 - s0[1]) * kk; }
+  if (R) kdTrackObjs(objs, R, now);
+  if (R && R.bot) { const b = R.bot; objs.push([b.x + b.y + .02, () => drawKartTop(b.x, b.y, b.a, {bot: true, moving: b.moving}, now)]); }
+  objs.push([1e8, () => {   // always on top, so a building never hides you
+    drawKartTop(d.x, d.y, d.a, {look: kdLook(), moving: Math.abs(d.v) > .3, smoke: d.off && Math.abs(d.v) > .2}, now);
+    if (R && R.L && !R.done) {   // an arrow to the next checkpoint
+      const g = R.L.pts[(R.hits + 1) % R.L.pts.length], a = P(d.x, d.y, 26), b = P(g[0], g[1], 0), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(ang); ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#7a5a00'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(1, -5); ctx.lineTo(1, -2.2); ctx.lineTo(-6, -2.2); ctx.lineTo(-6, 2.2); ctx.lineTo(1, 2.2); ctx.lineTo(1, 5); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+  }]);
+  kdHud(now);
+}
+/* the kart from above, turned the way it's going, with you in the seat */
+function drawKartTop(x, y, a, o, now){
+  const g = P(x, y, 0);
+  ctx.save(); ctx.translate(g[0], g[1]);
+  ctx.save(); ctx.scale(1, TH / TW); ctx.rotate(Math.PI / 4 + a);
+  ctx.fillStyle = 'rgba(28,61,28,.25)'; ctx.beginPath(); ctx.ellipse(1, 2, 14, 9, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = C('#1a1a1a'); for (const [wx, wy] of [[-7, -8.5], [-7, 5.5], [6.5, -8], [6.5, 5]]) { ctx.beginPath(); ctx.roundRect(wx - 3.5, wy, 7, 3, 1.2); ctx.fill(); }
+  ctx.fillStyle = C(o.bot ? '#2f6fd0' : '#d9381e'); ctx.beginPath(); ctx.roundRect(-12, -6, 22, 12, 4); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(8, -4.5); ctx.lineTo(14, -2.5); ctx.lineTo(14, 2.5); ctx.lineTo(8, 4.5); ctx.fill();
+  ctx.fillStyle = C('#f4b400'); ctx.fillRect(-12, -1, 26, 2);
+  ctx.fillStyle = C('#2b2b2b'); ctx.fillRect(-13.5, -6, 2.5, 12);
+  ctx.fillStyle = C('#3a4350'); ctx.beginPath(); ctx.roundRect(-7, -4, 7, 8, 2); ctx.fill();
+  ctx.restore();
+  if (o.moving && Math.random() < .35) { const bx = -Math.cos(a) * .4, by = -Math.sin(a) * .4; funFx.push({k: 'leaf', x: x + bx, y: y + by, z: 1, col: o.smoke ? '#8a6a3a' : '#d7d7d7', t0: now, life: 500}); }
+  ctx.restore();
+  // the driver: helmet and shirt, sitting up
+  const h = P(x - Math.cos(a) * .08, y - Math.sin(a) * .08, 6.5);
+  if (o.bot) {
+    ctx.fillStyle = C('#9aa4b0'); ctx.beginPath(); ctx.roundRect(h[0] - 3.2, h[1] - 5.5, 6.4, 5.5, 1.5); ctx.fill();
+    ctx.fillStyle = C('#5be0ff'); ctx.fillRect(h[0] - 2.2, h[1] - 4, 4.4, 1.4);
+    ctx.strokeStyle = C('#5b6670'); ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(h[0], h[1] - 5.5); ctx.lineTo(h[0], h[1] - 8); ctx.stroke(); circ(h[0], h[1] - 8.3, .9, C('#e5484d'));
+  } else {
+    const lk = o.look || {};
+    ctx.fillStyle = C(lk.shirt || '#2f6fd0'); ctx.beginPath(); ctx.roundRect(h[0] - 2.6, h[1] - 1.5, 5.2, 4, 1.2); ctx.fill();
+    ctx.fillStyle = C(lk.skin || '#e3a982'); ctx.beginPath(); ctx.arc(h[0], h[1] - 3.6, 2.6, 0, 7); ctx.fill();
+    ctx.fillStyle = C(o.helmet || '#ffffff'); ctx.beginPath(); ctx.arc(h[0], h[1] - 4.2, 2.9, Math.PI * 1.02, Math.PI * 1.98); ctx.fill();
+    ctx.fillStyle = C('#e5484d'); ctx.fillRect(h[0] - 2.9, h[1] - 4.6, 5.8, .8);
+  }
+}
+/* ---- the race ---- */
+function kdNewRace(L, opt){
+  opt = opt || {};
+  return {L, hits: 0, need: L.pts.length * KD.laps, t0: 0, goAt: performance.now() + (opt.wait || 3200), done: false, side: opt.side || 0, trackId: opt.trackId || null,
+    bot: opt.bot ? {s: 0, x: 0, y: 0, a: 0, sp: 3.5 + Math.random() * .4, moving: false, fin: 0} : null, live: !!opt.live, lastCount: 4};
+}
+function kdRaceStep(R, now, dt){
+  const L = R.L, n = L.pts.length;
+  if (!R.t0 && now >= R.goAt) { R.t0 = R.goAt; try { playSound('stars'); } catch (e) {} }
+  if (R.bot) {
+    const b = R.bot, sp = b.fin ? 0 : R.t0 ? b.sp : 0;
+    if (R.t0 && !b.fin) { b.s += sp * dt; if (b.s >= L.len * KD.laps) { b.s = L.len * KD.laps; b.fin = (now - R.t0) / 1000; if (!R.done) toast(`🤖 Robo crossed the finish line in ${b.fin.toFixed(1)} s! Keep going!`, 'warn'); } }
+    const base = L.cum[L.gi[0]], pos = (base + b.s) % L.len; let i = 0; while (i < L.s.length - 1 && L.cum[i + 1] <= pos) i++;
+    const a = L.s[i], c = L.s[(i + 1) % L.s.length], f = (pos - L.cum[i]) / Math.max(.001, L.cum[i + 1] - L.cum[i]), hd = Math.atan2(c[1] - a[1], c[0] - a[0]);
+    b.x = a[0] + (c[0] - a[0]) * f + Math.sin(hd) * .35; b.y = a[1] + (c[1] - a[1]) * f - Math.cos(hd) * .35; b.a = hd; b.moving = sp > 0;
+  }
+  if (R.done || !R.t0) return;
+  const g = L.pts[(R.hits + 1) % n];
+  if (Math.hypot(kd.x - g[0], kd.y - g[1]) < KD.gate) {
+    R.hits++;
+    if (R.hits >= R.need) { kdRaceDone(R, now); return; }
+    const lapDone = R.hits % n === 0;
+    try { playSound(lapDone ? 'stars' : 'jar'); } catch (e) {}
+    popText(g[0], g[1], 30, lapDone ? '🏁 Last lap!' : `✅ ${R.hits % n}/${n}`, lapDone ? '#e5487f' : '#1f9a5a');
+    if (R.live) kraceSend();
+  }
+}
+function kdRaceDone(R, now){
+  R.done = true; R.time = (now - R.t0) / 1000; kd.v = Math.min(kd.v, 1.5); kdUI();
+  try { playSound('stars'); burst(); } catch (e) {}
+  if (R.live) { kraceSend(); kraceResult(); return; }
+  let best = null;
+  if (R.trackId) { const t = (S.kartTracks || []).find(q => q.id === R.trackId); if (t) { best = t.best; if (!t.best || R.time < t.best) { t.best = Math.round(R.time * 10) / 10; save(); } } }
+  const b = R.bot, beat = b && (!b.fin || R.time < b.fin);
+  const rec = best == null || R.time < best ? (best == null ? '' : '<p>⭐ <b>New best time</b> on this track!</p>') : `<p>Your best here: ${best.toFixed(1)} s</p>`;
+  const canSave = !R.trackId && !hsVisit;
+  hsPop(`<div class="hsbig">${beat || !b ? '🏆' : '🏁'}</div><h2>${b ? (beat ? 'You beat Robo!' : 'Robo won this time!') : 'You finished!'}</h2>
+    <p>Your time: <b>${R.time.toFixed(1)} s</b>${b && b.fin ? ` · 🤖 Robo: ${b.fin.toFixed(1)} s` : ''}</p>${rec}
+    <div class="hsbtns kdres">${canSave ? '<button type="button" class="hslater" data-kr="save">⭐ Save this track</button>' : ''}<button type="button" class="hslater" data-kr="same">🔁 Same track</button><button type="button" class="hsgo" data-kr="new">🎲 New track</button></div>
+    <button type="button" class="hsclose2" data-kr="drive">🏎️ Just drive around</button>`, () => {
+    $('hsPopBody').querySelectorAll('[data-kr]').forEach(x => x.onclick = () => {
+      const w = x.dataset.kr; hsPopClose();
+      if (w === 'save') { kdSaveTrack(R.L.pts); kdMenu(); }
+      else if (w === 'same') kdRace(R.L, {trackId: R.trackId});
+      else if (w === 'new') kdRace(null);
+      else { kd.race = null; kdUI(); }
+    }); });
+}
+function kdRace(L, opt){
+  opt = opt || {};
+  L = L || kdRandomTrack();
+  if (!L) { toast('Your town needs more open space for a race track. Build a little more land!', 'warn'); return; }
+  evStat('Kart · town race' + (opt.trackId ? ' (my track)' : ''));
+  const R = kdNewRace(L, {bot: opt.bot !== false, trackId: opt.trackId, side: 1});
+  if (kd) { kd.race = null; kdStop(true); }
+  kdStart(R);
+  toast(`🏁 ${L.pts.length} checkpoints, ${KD.laps} laps! Follow the yellow arrow. Stay on the track or you go slow.`, 'good');
+}
+function kdSaveTrack(pts){
+  S.kartTracks = Array.isArray(S.kartTracks) ? S.kartTracks : [];
+  if (S.kartTracks.length >= 6) S.kartTracks.shift();
+  const nn = (S.kartTrackN || 0) + 1; S.kartTrackN = nn;
+  S.kartTracks.push({id: 't' + Date.now().toString(36), n: 'Track ' + nn, pts: pts.map(q => [Math.round(q[0] * 2) / 2, Math.round(q[1] * 2) / 2]), best: null});
+  save(); toast(`⭐ Saved as Track ${nn}!`, 'good');
+}
+/* the track on the ground, and the checkpoints */
+function kdTrackObjs(objs, R, now){
+  const L = R.L, n = L.pts.length;
+  objs.push([-1e9, () => {
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const path = () => { ctx.beginPath(); L.s.forEach((q, i) => { const p = P(q[0], q[1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); };
+    path(); ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = TW * .95; ctx.stroke();
+    path(); ctx.strokeStyle = C('#e5484d', 1, .55); ctx.setLineDash([6, 6]); ctx.lineWidth = TW * .95; ctx.stroke(); ctx.setLineDash([]);
+    path(); ctx.strokeStyle = C('#4a4f57', 1, .82); ctx.lineWidth = TW * .8; ctx.stroke();
+    path(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.setLineDash([5, 7]); ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
+  }]);
+  L.pts.forEach((q, i) => {
+    const next = !R.done && (R.hits + 1) % n === i, passed = !next && i !== 0 && (R.hits % n) >= i && R.hits < R.need;
+    objs.push([q[0] + q[1] + .5, () => drawKdGate(q[0], q[1], kdHeadAt(L, L.gi[i]), i, next, passed, now)]);
+  });
+}
+function drawKdGate(x, y, h, i, next, passed, now){
+  const px = -Math.sin(h) * .75, py = Math.cos(h) * .75, a = P(x + px, y + py), b = P(x - px, y - py), top = 22;
+  const col = i === 0 ? '#2b2b2b' : next ? '#f4b400' : passed ? '#1f9a5a' : '#8a4fd0';
+  ctx.save();
+  ctx.strokeStyle = C('#5b6670'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(a[0], a[1] - top); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0], b[1] - top); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(a[0], a[1] - top); ctx.lineTo(b[0], b[1] - top); ctx.lineTo(b[0], b[1] - top + 7); ctx.lineTo(a[0], a[1] - top + 7); ctx.closePath();
+  if (i === 0) { ctx.save(); ctx.clip(); const n = 10; for (let k = 0; k < n; k++) for (let j = 0; j < 2; j++) { const t0 = k / n, t1 = (k + 1) / n; ctx.fillStyle = (k + j) % 2 ? '#fff' : '#1a1a1a';
+      const ax = a[0] + (b[0] - a[0]) * t0, ay = a[1] + (b[1] - a[1]) * t0 - top + j * 3.5, bx = a[0] + (b[0] - a[0]) * t1, by = a[1] + (b[1] - a[1]) * t1 - top + j * 3.5;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(bx, by + 3.5); ctx.lineTo(ax, ay + 3.5); ctx.fill(); } ctx.restore(); }
+  else { ctx.fillStyle = C(col); ctx.fill(); }
+  const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - top + 3.5];
+  ctx.font = 'bold 7px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (i !== 0) { ctx.fillStyle = '#fff'; ctx.fillText(passed ? '✓' : String(i), m[0], m[1] + .5); }
+  if (next) { const bob = Math.sin(now / 180) * 2.5; ctx.font = '12px sans-serif'; ctx.fillText('⬇️', m[0], m[1] - 12 + bob); }
+  ctx.restore();
+}
+/* ---- buttons and the scoreboard ---- */
+function kdUI(){
+  let pad = $('kdPad');
+  if (!pad) {
+    pad = document.createElement('div'); pad.id = 'kdPad'; pad.className = 'kdpad';
+    pad.innerHTML = `<div class="kdl"><button type="button" data-kk="left" aria-label="Steer left">◀</button><button type="button" data-kk="right" aria-label="Steer right">▶</button></div>
+      <div class="kdr"><button type="button" data-kk="up" class="gas" aria-label="Gas">▲<small>GAS</small></button><button type="button" data-kk="down" class="rev" aria-label="Reverse">▼<small>BACK</small></button></div>
+      <div class="kdtop"><div id="kdHud" class="kdhud"></div><button type="button" id="kdPark">🅿️ Park</button></div><div id="kdCount" class="kdcount" hidden></div>`;
+    document.body.appendChild(pad);
+    pad.querySelectorAll('[data-kk]').forEach(b => {
+      const k = b.dataset.kk, on = e => { e.preventDefault(); if (kd) kd.keys[k] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (x) {} },
+        off = () => { if (kd) kd.keys[k] = false; b.classList.remove('on'); };
+      b.addEventListener('pointerdown', on); for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off);
+      b.addEventListener('contextmenu', e => e.preventDefault());
+    });
+    $('kdPark').onclick = () => { if (kd && kd.race && !kd.race.done) { kd.race = null; if (kr) kraceLeave(); toast('🏳️ You left the race.', 'warn'); kdUI(); return; } kdStop(); };
+  }
+  pad.hidden = !kd;
+  if (kd) { $('kdPark').textContent = kd.race && !kd.race.done ? '🏳️ Quit race' : '🅿️ Park'; }
+  let eb = $('kdEditBar');
+  if (!eb) { eb = document.createElement('div'); eb.id = 'kdEditBar'; eb.className = 'kdedit'; document.body.appendChild(eb); }
+  eb.hidden = !kdEdit;
+  if (kdEdit) {
+    const n = kdEdit.pts.length;
+    eb.innerHTML = `<b>✏️ Make your own track</b><span>Tap the map to drop checkpoints in order. The race goes 1 → 2 → 3… and back to 🏁. ${n < 3 ? `Drop ${3 - n} more.` : `${n} checkpoints.`}</span>
+      <div><button type="button" data-ke="undo"${n ? '' : ' disabled'}>↩️ Undo</button><button type="button" data-ke="cancel">✖ Cancel</button><button type="button" data-ke="save" class="go"${n >= 3 ? '' : ' disabled'}>✅ Save & race</button></div>`;
+    eb.querySelectorAll('[data-ke]').forEach(b => b.onclick = () => {
+      const w = b.dataset.ke;
+      if (w === 'undo') { kdEdit.pts.pop(); kdEdit.L = null; kdUI(); }
+      else if (w === 'cancel') { kdEdit = null; kdUI(); }
+      else { const L = kdLine(kdEdit.pts); if (!L) { toast('Can\'t drive between two of your checkpoints. Something is in the way!', 'warn'); return; }
+        kdSaveTrack(kdEdit.pts); const t = S.kartTracks[S.kartTracks.length - 1]; kdEdit = null; kdUI(); kdRace(L, {trackId: t.id}); }
+    });
+  }
+}
+function kdHud(now){
+  const R = kd && kd.race, el = $('kdHud'), cd = $('kdCount'); if (!el) return;
+  if (!R) { el.innerHTML = `<span>🏎️ ${Math.round(Math.abs(kd.v) * 6)} mph</span>`; cd.hidden = true; return; }
+  const n = R.L.pts.length, lap = Math.min(KD.laps, Math.floor(R.hits / n) + 1), t = R.done ? R.time : R.t0 ? (now - R.t0) / 1000 : 0;
+  let opp = '';
+  if (R.bot) { const b = R.bot, bl = Math.min(KD.laps, Math.floor(b.s / R.L.len) + 1); opp = `<span class="opp">🤖 ${b.fin ? '🏁 ' + b.fin.toFixed(1) + ' s' : 'Lap ' + bl}</span>`; }
+  if (R.live && kr) { const o = kraceOpp(); opp = `<span class="opp">${esc(kr.name || 'Friend')}: ${o && o.fin ? '🏁 ' + (o.fin / 1000).toFixed(1) + ' s' : o ? `Lap ${Math.min(KD.laps, Math.floor((o.hits || 0) / n) + 1)} · 🚩 ${(o.hits || 0) % n}/${n}` : '…'}</span>`; }
+  el.innerHTML = `<span>🏁 Lap <b>${lap}/${KD.laps}</b></span><span>🚩 <b>${R.done ? n : R.hits % n}/${n}</b></span><span>⏱ <b>${t.toFixed(1)}</b></span>${opp}${kd.off ? '<span class="warn">🐢 Off the track!</span>' : ''}`;
+  if (!R.t0 && R.goAt) { const s = Math.ceil((R.goAt - now) / 1000); cd.hidden = false; cd.textContent = s > 0 ? String(s) : 'GO!'; if (s !== R.lastCount && s > 0) { R.lastCount = s; try { playSound('tap'); } catch (e) {} } }
+  else if (R.t0 && now - R.t0 < 700) { cd.hidden = false; cd.textContent = 'GO!'; } else cd.hidden = true;
+}
+document.addEventListener('keydown', e => kdKey(e, true)); document.addEventListener('keyup', e => kdKey(e, false));
+function kdKey(e, down){
+  if (!kd || (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName))) return;
+  const m = {ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right'}[e.code] || {ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right'}[e.key];
+  if (m) { kd.keys[m] = down; e.preventDefault(); e.stopPropagation(); }
+  else if (down && e.key === 'Escape') { $('kdPark').click(); }
+}
+/* ---- making your own track ---- */
+function kdEditStart(){
+  if (hsVisit) { toast('Make your own tracks in your own town!', 'warn'); return; }
+  if (kd) kdStop(true); hsPopClose(); if (inside) closeInside();
+  kdEdit = {pts: [], L: null}; kdUI();
+}
+function kdEditTap(sx, sy){
+  const [x, y] = tileAt(sx, sy);
+  if (!kdTileOK(x, y)) { toast('Put checkpoints on open ground or roads, not on buildings or water.', 'warn'); return; }
+  const p = [x + .5, y + .5];
+  if (kdEdit.pts.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2)) { toast('Spread your checkpoints out a little more.', 'warn'); return; }
+  if (kdEdit.pts.length >= 12) { toast('12 checkpoints is the most.', 'warn'); return; }
+  const prev = kdEdit.pts[kdEdit.pts.length - 1];
+  if (prev) { buildOcc(); if (!kdPath(prev, p)) { toast('You can\'t drive there from the last checkpoint.', 'warn'); return; } }
+  kdEdit.pts.push(p); kdEdit.L = kdEdit.pts.length >= 3 ? kdLine(kdEdit.pts) : null; playSound('tap'); kdUI();
+}
+function kdEditObjs(objs, now){
+  const e = kdEdit, pts = e.pts;
+  objs.push([-1e9, () => {
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([8, 6]); ctx.strokeStyle = 'rgba(229,72,77,.85)'; ctx.lineWidth = 7;
+    if (e.L) { ctx.beginPath(); e.L.s.forEach((q, i) => { const p = P(q[0], q[1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.closePath(); ctx.stroke(); }
+    else if (pts.length > 1) { ctx.beginPath(); pts.forEach((q, i) => { const p = P(q[0], q[1]); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }); ctx.stroke(); }
+    ctx.restore();
+  }]);
+  pts.forEach((q, i) => objs.push([q[0] + q[1] + .5, () => {
+    const g0 = P(q[0], q[1], 0), bob = Math.sin(now / 300 + i) * 1.5;
+    ctx.save(); ctx.translate(g0[0], g0[1]); ctx.scale(1.6, 1.6); const g = [0, 0];
+    ctx.strokeStyle = C('#5b6670'); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(g[0], g[1]); ctx.lineTo(g[0], g[1] - 20); ctx.stroke();
+    ctx.fillStyle = C(i === 0 ? '#2b2b2b' : '#8a4fd0'); ctx.beginPath(); ctx.moveTo(g[0], g[1] - 20 + bob); ctx.lineTo(g[0] + 13, g[1] - 16 + bob); ctx.lineTo(g[0], g[1] - 12 + bob); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 6px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i === 0 ? '🏁' : String(i), g[0] + 5, g[1] - 16 + bob); ctx.restore();
+  }]));
+}
+/* ---- the race menu ---- */
+function kdMenu(to){
+  if (!kdCan() && !to) { toast('🏎️ Save up for a go-kart at the Shopping Center to drive and race!', 'warn'); return; }
+  const tracks = (S.kartTracks || []).filter(t => Array.isArray(t.pts) && t.pts.length >= 3);
+  const others = liveOthersIds();
+  const vs = to ? (livePl[to] && livePl[to].d ? livePl[to].d.name : 'your friend') : null;
+  hsPop(`<h2>${vs ? `🏎️ Race ${esc(vs)}!` : '🏎️ Go-kart'}</h2><p class="hssub">${vs ? 'Pick a track. You both race 2 laps. Hit every checkpoint in order!' : '2 laps around your town. Hit every checkpoint in order, and stay on the track: off the track you go slow!'}</p>
+    <div class="kdmenu">
+      ${vs ? '' : '<button type="button" data-km="drive"><span>🏎️</span><div>Just drive around<small>Gas, reverse and steer around town</small></div></button>'}
+      <button type="button" data-km="rand" class="hot"><span>🎲</span><div>${vs ? 'A new track' : 'Race Robo on a new track'}<small>A different track every time</small></div></button>
+      ${tracks.map(t => `<button type="button" data-km="t:${t.id}"><span>🏁</span><div>${esc(t.n)}<small>${t.pts.length} checkpoints${t.best ? ' · your best ' + t.best.toFixed(1) + ' s' : ''}</small></div>${vs || hsVisit ? '' : `<i data-kdel="${t.id}" title="Delete">🗑️</i>`}</button>`).join('')}
+      ${vs || hsVisit ? '' : '<button type="button" data-km="make"><span>✏️</span><div>Make my own track<small>Tap the map to place checkpoints</small></div></button>'}
+      ${!vs && others.length ? '<button type="button" data-km="friend"><span>👫</span><div>Challenge a friend<small>Race someone who\'s here with you</small></div></button>' : ''}
+    </div>
+    ${!vs && !others.length ? '<p class="hssub">👫 Want to race a friend? Go to <b>Play Together</b> with them, then tap 🏎️ Kart race.</p>' : ''}
+    <button type="button" class="hsclose2" data-km="close">Close</button>`, () => {
+    const b = $('hsPopBody');
+    b.querySelectorAll('[data-kdel]').forEach(x => x.onclick = e => { e.stopPropagation(); S.kartTracks = (S.kartTracks || []).filter(t => t.id !== x.dataset.kdel); save(); kdMenu(to); });
+    b.querySelectorAll('[data-km]').forEach(x => x.onclick = () => {
+      const w = x.dataset.km;
+      if (w === 'close') { hsPopClose(); return; }
+      if (w === 'drive') { hsPopClose(); kdStart(null); return; }
+      if (w === 'make') { kdEditStart(); return; }
+      if (w === 'friend') { hsPopClose(); livePickPlayer('🏎️ Kart race', id => kdMenu(id)); return; }
+      let L = null, tid = null;
+      if (w === 'rand') L = kdRandomTrack();
+      else { const t = tracks.find(q => 't:' + q.id === w); if (t) { L = kdLine(t.pts); tid = t.id; } }
+      if (!L) { toast(w === 'rand' ? 'Your town needs more open space for a race track!' : 'Something is in the way on that track now. Make a new one!', 'warn'); return; }
+      hsPopClose();
+      if (to !== undefined && to !== null) kraceInvite(to, L); else kdRace(L, {trackId: tid});
+    });
+  });
+}
+/* ---- racing a friend in Play Together ----
+   The one who asks sends the track. When the friend says yes, the asker sends a start time, and you both race.
+   Checkpoints and your finish time are sent as you go, so you can see how your friend is doing. */
+function kraceOpp(){ const p = kr && kr.partner && livePl[kr.partner]; const sc = p && p.d && p.d.score; return sc && typeof sc === 'object' && p.d.gameAt === kr.at ? sc : null; }
+function kraceSend(){
+  if (!kr) return; const R = kd && kd.race;
+  const sc = {k: 1};
+  if (kr.host) { sc.r = kr.pts.flat(); if (kr.st) sc.st = kr.st; }
+  else sc.ok = 1;
+  if (R && R.live) { sc.hits = R.hits; if (R.done) sc.fin = Math.round(R.time * 1000); }
+  liveMine.score = sc; liveSend(true);
+}
+function kraceInvite(to, L){
+  const at = Date.now();
+  kr = {at, host: true, partner: null, inviteTo: to, pts: L.pts.map(q => [Math.round(q[0] * 2) / 2, Math.round(q[1] * 2) / 2]), name: livePl[to] && livePl[to].d ? livePl[to].d.name : 'your friend'};
+  liveMine.game = 'krace>' + to; liveMine.gameAt = at; liveMine.done = false; kraceSend();
+  hsPop(`<div class="hsbig">🏎️</div><h2>Waiting for ${esc(kr.name)}…</h2><p>We asked them to race. The race starts as soon as they say yes!</p><div class="hsbtns"><button type="button" class="hslater" id="krCancel">Cancel</button></div>`,
+    () => { $('krCancel').onclick = () => { hsPopClose(); kraceLeave(); }; });
+}
+function kraceGo(startIn, side){
+  const L = kdLine(kr.pts); if (!L) { toast('That track is blocked now. Try a new one!', 'warn'); kraceLeave(); return; }
+  hsPopClose(); evStat('Kart · race a friend');
+  const R = kdNewRace(L, {live: true, side, wait: Math.max(1500, Math.min(8000, startIn))});
+  kr.started = true; if (kd) { kd.race = null; kdStop(true); } kdStart(R);
+  toast(`🏁 Race ${kr.name}! ${L.pts.length} checkpoints, ${KD.laps} laps. Follow the yellow arrow!`, 'good');
+}
+function kraceSeen(id, d){
+  if (liveGame(d) !== 'krace') { if (kr && kr.partner === id && !kr.over) { toast(`👋 ${d.name} left the race.`, 'warn'); kr.left = true; kraceResult(); } return; }
+  const sc = d.score && typeof d.score === 'object' ? d.score : null;
+  if (liveForMe(d) && d.gameAt && sc && sc.r && !sc.st && d.gameAt !== liveSeen[id + 'kr'] && Date.now() - d.gameAt < 90000 && !(kr && !kr.over)) {   // a new invite
+    liveSeen[id + 'kr'] = d.gameAt;
+    const pts = []; for (let i = 0; i + 1 < sc.r.length; i += 2) pts.push([sc.r[i], sc.r[i + 1]]);
+    hsPop(`<div class="hsbig">🏎️🏁</div><h2>${esc(d.name)} wants to race go-karts!</h2><p>2 laps around this town, ${pts.length} checkpoints. ${kdCan() ? '' : 'You can borrow a kart for the race!'}</p><div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">🏁 Race!</button></div>`,
+      () => { $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; $('hsPopBody').querySelector('.hsgo').onclick = () => {
+        kr = {at: d.gameAt, host: false, partner: id, pts, name: d.name}; liveMine.game = 'krace>' + id; liveMine.gameAt = d.gameAt; liveMine.done = false; kraceSend();
+        hsPop(`<div class="hsbig">🏎️</div><h2>Get ready!</h2><p>Starting the race with ${esc(d.name)}…</p>`); }; });
+    return;
+  }
+  if (!kr || d.gameAt !== kr.at) return;
+  if (kr.host && !kr.partner && sc && sc.ok && id === (kr.inviteTo || id)) {   // they said yes: start in 4 seconds
+    kr.partner = id; kr.name = d.name; kr.st = Date.now() + 4000; kraceSend(); kraceGo(4000, -1); return;
+  }
+  if (!kr.host && !kr.started && sc && sc.st && id === kr.partner) { kraceGo(sc.st - (d.at || Date.now()), 1); return; }
+  if (kr.started && id === kr.partner && sc && sc.fin && !kr.oppFin) { kr.oppFin = sc.fin; const R = kd && kd.race; if (!(R && R.done)) toast(`🏁 ${d.name} finished in ${(sc.fin / 1000).toFixed(1)} s! Keep going!`, 'warn'); kraceResult(); }
+}
+function kraceResult(){
+  if (!kr || kr.over) return;
+  const R = kd && kd.race && kd.race.live ? kd.race : null, mine = R && R.done ? Math.round(R.time * 1000) : 0, theirs = kr.oppFin || 0;
+  if (!kr.left && !(mine && theirs) && !(mine && !theirs && kr.waitT && Date.now() - kr.waitT > 45000)) {
+    if (mine && !theirs) { kr.waitT = kr.waitT || Date.now(); hsPop(`<div class="hsbig">🏁</div><h2>You finished in ${(mine / 1000).toFixed(1)} s!</h2><p>Waiting for ${esc(kr.name)} to cross the finish line…</p>`); setTimeout(kraceResult, 46000); }
+    return;
+  }
+  kr.over = true;
+  const win = !!(kr.left || (mine && (!theirs || mine <= theirs)));
+  try { if (win) { playSound('stars'); burst(); } } catch (e) {}
+  const line = win ? {e: '🏆', t: `You beat ${kr.name} in a go-kart race${mine ? ` (${(mine / 1000).toFixed(1)} s)` : ''}`} : {e: '🏎️', t: `${kr.name} won a go-kart race against you`};
+  try { const home = hsVisit && hsVisit.home; if (home) { home.feed = Array.isArray(home.feed) ? home.feed : []; home.feed.unshift({...line, at: Date.now()}); } else feedLog(line.e, line.t); } catch (e) {}
+  const name = kr.name, partner = kr.partner;
+  hsPop(`<div class="hsbig">${win ? '🏆' : '🏎️'}</div><h2>${kr.left ? `${esc(name)} left the race` : win ? `You beat ${esc(name)}!` : `${esc(name)} won!`}</h2>
+    <p>${mine ? `You: <b>${(mine / 1000).toFixed(1)} s</b>` : 'You didn\'t finish'}${theirs ? ` · ${esc(name)}: <b>${(theirs / 1000).toFixed(1)} s</b>` : ''}</p>
+    <div class="hsbtns">${!kr.left && partner && livePl[partner] && liveFresh(livePl[partner].d) ? '<button type="button" class="hsgo" data-ka="again">🔁 Race again</button>' : ''}<button type="button" class="hslater" data-ka="done">Done</button></div>`, () => {
+    $('hsPopBody').querySelectorAll('[data-ka]').forEach(x => x.onclick = () => { hsPopClose(); const w = x.dataset.ka; kraceLeave(true); if (kd) { kd.race = null; kdUI(); } if (w === 'again') kdMenu(partner); });
+  });
+}
+function kraceLeave(quiet){
+  if (!kr) return; kr = null;
+  liveMine.game = ''; liveMine.score = 0; liveSend(true);
+  if (kd && kd.race && kd.race.live && !kd.race.done) { kd.race = null; kdUI(); if (!quiet) toast('🏳️ Race over.', 'warn'); }
+}
+/* the 🏎️ Drive button: shows when you're riding your go-kart */
+setInterval(() => { try {
+  let b = $('kdGoBtn');
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'kdGoBtn'; b.className = 'kdgo'; b.innerHTML = '🏎️ Drive &amp; race'; b.onclick = () => kdMenu(); document.body.appendChild(b); }
+  const ride = hsVisit ? hsVisit.ride : (typeof S !== 'undefined' && S ? curRide() : '');
+  b.hidden = !(ride === 'kart' && kdCan() && !kd && !kdEdit && !(typeof drive !== 'undefined' && drive) && $('evJobDlg').hidden && !inside && !(hsVisit && hsVisit.live === 'watch'));
+} catch (e) {} }, 400);
+
 /* Walking goes around buildings, houses and shops (not through them), and waits for cars to pass */
 const BLOCKS = {bld: 1, home: 1, biz: 1, flip: 1, job: 1};
 function walkBlocked(x, y){
@@ -17401,9 +17892,11 @@ function evMapObjs(objs, dt, now){
   if (S.treehouse && !(thb && thb.mode === 'spot')) { const [x, y] = S.treehouse; objs.push([x + y + 1, () => drawTreehouse(x, y, now, thStage())]); }
   if (thb && thb.mode === 'spot' && thb.spot) { const [x, y] = thb.spot; objs.push([x + y + .5, () => drawThGhost(x, y, now)]); }
   agentObjs(objs, now);
-  if (walkers.length) return;   // while paying out, the usual walker is your person
+  if (kdEdit) kdEditObjs(objs, now);
+  if (walkers.length && !kd) return;   // while paying out, the usual walker is your person
   const me = evMe;
   if (evAct && evAct.t0) { const r = actPose(now); if (r) { if (!r.hide) objs.push([r.d, () => drawKidPose(r, now)]); if (r.ball) objs.push([r.d + .01, () => { circ(r.ball[0], r.ball[1], 2.4, C('#ef6c2f')); }]); } }
+  else if (kd) kdObjs(objs, now);
   else if (drive) driveObjs(objs, now);
   else if (hsMeasureP && hsMode !== 'normal') { if (hsMode === 'occl') objs.push([me.x + me.y + .02, () => drawTiny(hsMeasureP, now, 'hide')]); }   // checking how much of you shows
   else if (liveMine.hide || (liveMine.sneak && !me.moving)) objs.push([me.x + me.y + .02, () => drawTiny({x: me.x, y: me.y, look: myLook()}, now, 'hide')]);   // hiding in your own town
@@ -18422,6 +18915,7 @@ function funButtons(){
   if (owns('game')) b.push(`<button type="button" data-fun="game"><span>🎮</span><div>Play Coin Catcher<small>${S.arcadeBest ? 'Best: ' + S.arcadeBest + (S.arcadeStreak ? ' · 🔥 ' + S.arcadeStreak + ' in a row' : '') : 'Just for fun'}</small></div></button>`);
   if (owns('scope')) b.push(`<button type="button" data-fun="scope"><span>🔭</span><div>Look at the stars<small>${(S.consts || []).length} of ${CONSTS.length} found</small></div></button>`);
   if (owns('guitar')) b.push(S.stringsBroken ? `<button type="button" data-fun="guitar" class="warn"><span>🎸</span><div>Fix my strings<small>$1.00 from Checking</small></div></button>` : `<button type="button" data-fun="guitar"><span>🎸</span><div>Play a park concert<small>${S.concertDay === todayISO() ? 'Tips again tomorrow' : 'Earn tips up to 50¢'}</small></div></button>`);
+  if (owns('kart')) b.push(`<button type="button" data-fun="ktown"><span>🏁</span><div>Drive &amp; race in town<small>2 laps around your town · ${(S.kartTracks || []).length} saved tracks</small></div></button>`);
   if (owns('kart')) b.push(`<button type="button" data-fun="kart"><span>🏎️</span><div>Race my go-kart<small>${S.kartBest2 ? 'Best: ' + S.kartBest2.toFixed(1) + ' s' : 'Drive the track with arrows'}</small></div></button>`);
   const sm = smallButtons();
   return `<h4 class="evh" id="evPlayH">🎉 Play with your stuff</h4>` + (b.length || sm ? `${b.length ? `<div class="evfun">${b.join('')}</div>` : ''}${sm}` : '<p class="evnote">Nothing to play with yet. Tap 🛍️ Shop to buy something fun!</p>');
