@@ -985,6 +985,15 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .ownrow>b{display:flex;justify-content:space-between;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550}.ownrow>b small{font-size:15px;color:#1f9a5a}
 .ownrow>div{display:flex;gap:6px;flex-wrap:wrap}.ownrow button{border:0;border-radius:10px;padding:7px 10px;background:#eef2f6;font:600 14px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;cursor:pointer}.ownrow button.go{background:#1f9a5a;color:#fff}
 .ownrow input{width:90px;border:2px solid #d5dde6;border-radius:10px;padding:6px 8px;font:500 14px Fredoka,Trebuchet MS,sans-serif}
+.kdh{margin:12px 0 6px;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550}
+.kdtrack{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:6px 8px;border:2px solid #e3e8ef;border-radius:14px;padding:8px 10px;margin:6px 0;background:#fff;text-align:left}.kdtb{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.kdtrack>span{font-size:24px}.kdtrack>div{flex:1;min-width:110px}.kdtrack b{display:block;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550}.kdtrack small{color:#5b6b78;font-size:13px}
+.kdtrack input{width:100%;box-sizing:border-box;border:2px solid #2f6fd0;border-radius:10px;padding:7px 9px;font:500 16px Fredoka,Trebuchet MS,sans-serif}
+.kdb{border:0;border-radius:10px;padding:8px 11px;background:#eef2f6;color:#1f3550;font:600 14px Fredoka,Trebuchet MS,sans-serif;cursor:pointer;white-space:nowrap}.kdb.go{background:#1f9a5a;color:#fff}.kdb.del{background:#fde7e7;color:#b3292e}
+.kdfold{margin:12px 0 4px;border:2px solid #e3e8ef;border-radius:14px;padding:4px 10px;background:#f7f9fc}.kdfold summary{cursor:pointer;padding:8px 0;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550}.kdfold summary small{font-weight:500;color:#5b6b78;margin-left:6px}
+.kdconfirm{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:12px}
+.kdno{width:100%;border:0;border-radius:16px;padding:15px;background:#1f9a5a;color:#fff;font:700 20px Fredoka,Trebuchet MS,sans-serif;box-shadow:inset 0 -4px 0 #157246,0 0 0 4px #1f9a5a33;cursor:pointer}
+.kdyes{border:0;background:none;color:#b3292e;font:500 14px Fredoka,Trebuchet MS,sans-serif;text-decoration:underline;padding:6px 10px;cursor:pointer}
 .kdmenu{display:flex;flex-direction:column;gap:8px;margin:10px 0}
 .kdmenu button{display:flex;align-items:center;gap:12px;border:2px solid #e3e8ef;border-radius:16px;background:#fff;padding:10px 12px;text-align:left;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;cursor:pointer;position:relative}
 .kdmenu button.hot{border-color:#f4b400;background:#fff8e1}.kdmenu button>span{font-size:28px}.kdmenu button div{flex:1}.kdmenu small{display:block;font-weight:500;font-size:13px;color:#5b6b78}
@@ -14168,7 +14177,6 @@ function renderInside(){
     else if (f === 'game') funStart('game', 'Coin Catcher', '🎮', arcadeStart);
     else if (f === 'scope') funStart('scope', 'Star Gazing', '🔭', scopeStart);
     else if (f === 'guitar') { if (S.stringsBroken) buyStrings(); else funStart('guitar', 'Park Concert', '🎸', guitarStart); }
-    else if (f === 'kart') { funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
     else if (f === 'ktown') { closeInside(); kdMenu(); }
     else if (f === 'botchess') openBotPicker('chess');
     else if (f === 'botck') openBotPicker('checkers');
@@ -17321,7 +17329,7 @@ function kdRace(L, opt){
 }
 function kdSaveTrack(pts){
   S.kartTracks = Array.isArray(S.kartTracks) ? S.kartTracks : [];
-  if (S.kartTracks.length >= 6) S.kartTracks.shift();
+  if (S.kartTracks.length >= 30) S.kartTracks.shift();
   const nn = (S.kartTrackN || 0) + 1; S.kartTrackN = nn;
   S.kartTracks.push({id: 't' + Date.now().toString(36), n: 'Track ' + nn, pts: pts.map(q => [Math.round(q[0] * 2) / 2, Math.round(q[1] * 2) / 2]), best: null});
   save(); toast(`⭐ Saved as Track ${nn}!`, 'good');
@@ -17439,25 +17447,47 @@ function kdEditObjs(objs, now){
   }]));
 }
 /* ---- the race menu ---- */
+let kdTracksOpen = false, kdRenaming = null;
 function kdMenu(to){
   if (!kdCan() && !to) { toast('🏎️ Save up for a go-kart at the Shopping Center to drive and race!', 'warn'); return; }
   const tracks = (S.kartTracks || []).filter(t => Array.isArray(t.pts) && t.pts.length >= 3);
   const others = liveOthersIds();
-  const vs = to ? (livePl[to] && livePl[to].d ? livePl[to].d.name : 'your friend') : null;
-  hsPop(`<h2>${vs ? `🏎️ Race ${esc(vs)}!` : '🏎️ Go-kart'}</h2><p class="hssub">${vs ? 'Pick a track. You both race 2 laps!' : '2 laps around your town. The edges of the track keep you on it!'}</p>
+  const vs = to ? (livePl[to] && livePl[to].d ? livePl[to].d.name : 'your friend') : null, mine = !vs && !hsVisit;
+  const row = t => kdRenaming === t.id && mine
+    ? `<div class="kdtrack"><span>🏁</span><div><input type="text" maxlength="24" value="${esc(t.n)}" id="kdName" aria-label="Track name"></div><div class="kdtb"><button type="button" class="kdb go" data-kt="save:${t.id}">✅ Save name</button><button type="button" class="kdb" data-kt="cancel">✖ Cancel</button></div></div>`
+    : `<div class="kdtrack"><span>🏁</span><div><b>${esc(t.n)}</b><small>${t.best ? '⏱ Your best: ' + t.best.toFixed(1) + ' s' : 'Not raced yet'}</small></div>
+        <div class="kdtb"><button type="button" class="kdb go" data-km="t:${t.id}">🏎️ Race it</button>${mine ? `<button type="button" class="kdb" data-kt="name:${t.id}">✏️ Change name</button><button type="button" class="kdb del" data-kt="del:${t.id}">🗑️ Delete</button>` : ''}</div></div>`;
+  const list = tracks.length ? (tracks.length > 3
+    ? `<details class="kdfold" id="kdFold"${kdTracksOpen || kdRenaming ? ' open' : ''}><summary>🏁 My tracks (${tracks.length}) <small>tap to ${kdTracksOpen ? 'hide' : 'see them'}</small></summary>${tracks.map(row).join('')}</details>`
+    : `<h4 class="kdh">🏁 My tracks</h4>${tracks.map(row).join('')}`) : '';
+  hsPop(`<h2>${vs ? `🏎️ Race ${esc(vs)}!` : '🏎️ Go-kart'}</h2><p class="hssub">${vs ? 'Pick a track. You both race 2 laps!' : 'Pick what you want to do:'}</p>
     <div class="kdmenu">
-      ${vs ? '' : '<button type="button" data-km="drive"><span>🏎️</span><div>Just drive around<small>Gas, reverse and steer around town</small></div></button>'}
-      <button type="button" data-km="rand" class="hot"><span>🎲</span><div>${vs ? 'A new track' : 'Race Robo on a new track'}<small>A different track every time</small></div></button>
-      ${tracks.map(t => `<button type="button" data-km="t:${t.id}"><span>🏁</span><div>${esc(t.n)}<small>${t.best ? 'Your best: ' + t.best.toFixed(1) + ' s' : 'Your own track'}</small></div>${vs || hsVisit ? '' : `<i data-kdel="${t.id}" title="Delete">🗑️</i>`}</button>`).join('')}
-      ${vs || hsVisit ? '' : '<button type="button" data-km="make"><span>✏️</span><div>Make my own track<small>Tap the map to place checkpoints</small></div></button>'}
+      ${vs ? '' : '<button type="button" data-km="drive"><span>🏎️</span><div>Just drive around<small>Drive anywhere in your town</small></div></button>'}
+      <button type="button" data-km="rand" class="hot"><span>🎲</span><div>${vs ? 'Race on a new track' : 'Race Robo on a new track'}<small>${vs ? 'We make a surprise track' : 'Race the robot, 2 laps. A surprise track every time!'}</small></div></button>
+      ${mine ? '<button type="button" data-km="make"><span>✏️</span><div>Make my own track<small>Draw it on the streets, then race it</small></div></button>' : ''}
       ${!vs && others.length ? '<button type="button" data-km="friend"><span>👫</span><div>Challenge a friend<small>Race someone who\'s here with you</small></div></button>' : ''}
     </div>
+    ${list}
     ${!vs && !others.length ? '<p class="hssub">👫 Want to race a friend? Go to <b>Play Together</b> with them, then tap 🏎️ Kart race.</p>' : ''}
     <button type="button" class="hsclose2" data-km="close">Close</button>`, () => {
     const b = $('hsPopBody');
-    b.querySelectorAll('[data-kdel]').forEach(x => x.onclick = e => { e.stopPropagation(); S.kartTracks = (S.kartTracks || []).filter(t => t.id !== x.dataset.kdel); save(); kdMenu(to); });
+    const fold = $('kdFold'); if (fold) fold.addEventListener('toggle', () => { kdTracksOpen = fold.open; const sm = fold.querySelector('summary small'); if (sm) sm.textContent = 'tap to ' + (fold.open ? 'hide' : 'see them'); });
+    const nm = $('kdName'); if (nm) { nm.focus(); nm.select(); nm.onkeydown = e => { if (e.key === 'Enter') b.querySelector('[data-kt^="save:"]').click(); }; }
+    b.querySelectorAll('[data-kt]').forEach(x => x.onclick = () => {
+      const [w, id] = x.dataset.kt.split(':'), t = (S.kartTracks || []).find(q => q.id === id);
+      if (w === 'name') { kdRenaming = id; kdMenu(to); return; }
+      if (w === 'cancel') { kdRenaming = null; kdMenu(to); return; }
+      if (w === 'save' && t) { const v = ($('kdName').value || '').trim().slice(0, 24); if (!v) { toast('Type a name for your track.', 'warn'); return; } t.n = v; kdRenaming = null; save(); toast(`✏️ Renamed to ${v}!`, 'good'); kdMenu(to); return; }
+      if (w === 'del' && t) {   // are you sure? "No" is the big, easy button
+        hsPop(`<div class="hsbig">🗑️</div><h2>Delete ${esc(t.n)}?</h2><p>Are you sure you want to delete this track? You can't get it back.</p>
+          <div class="kdconfirm"><button type="button" class="kdno" id="kdNo">No, keep it</button><button type="button" class="kdyes" id="kdYes">Yes, delete</button></div>`, () => {
+          $('kdNo').onclick = () => kdMenu(to);
+          $('kdYes').onclick = () => { S.kartTracks = (S.kartTracks || []).filter(q => q.id !== id); save(); toast(`🗑️ Deleted ${t.n}.`, 'good'); kdMenu(to); };
+        });
+      }
+    });
     b.querySelectorAll('[data-km]').forEach(x => x.onclick = () => {
-      const w = x.dataset.km;
+      const w = x.dataset.km; kdRenaming = null;
       if (w === 'close') { hsPopClose(); return; }
       if (w === 'drive') { hsPopClose(); kdStart(null); return; }
       if (w === 'make') { kdEditStart(); return; }
@@ -19030,8 +19060,7 @@ function funButtons(){
   if (owns('game')) b.push(`<button type="button" data-fun="game"><span>🎮</span><div>Play Coin Catcher<small>${S.arcadeBest ? 'Best: ' + S.arcadeBest + (S.arcadeStreak ? ' · 🔥 ' + S.arcadeStreak + ' in a row' : '') : 'Just for fun'}</small></div></button>`);
   if (owns('scope')) b.push(`<button type="button" data-fun="scope"><span>🔭</span><div>Look at the stars<small>${(S.consts || []).length} of ${CONSTS.length} found</small></div></button>`);
   if (owns('guitar')) b.push(S.stringsBroken ? `<button type="button" data-fun="guitar" class="warn"><span>🎸</span><div>Fix my strings<small>$1.00 from Checking</small></div></button>` : `<button type="button" data-fun="guitar"><span>🎸</span><div>Play a park concert<small>${S.concertDay === todayISO() ? 'Tips again tomorrow' : 'Earn tips up to 50¢'}</small></div></button>`);
-  if (owns('kart')) b.push(`<button type="button" data-fun="ktown"><span>🏁</span><div>Drive &amp; race in town<small>2 laps around your town · ${(S.kartTracks || []).length} saved tracks</small></div></button>`);
-  if (owns('kart')) b.push(`<button type="button" data-fun="kart"><span>🏎️</span><div>Race my go-kart<small>${S.kartBest2 ? 'Best: ' + S.kartBest2.toFixed(1) + ' s' : 'Drive the track with arrows'}</small></div></button>`);
+  if (owns('kart')) b.push(`<button type="button" data-fun="ktown"><span>🏎️</span><div>Go-kart race<small>Drive around, race Robo, or make your own track</small></div></button>`);
   const sm = smallButtons();
   return `<h4 class="evh" id="evPlayH">🎉 Play with your stuff</h4>` + (b.length || sm ? `${b.length ? `<div class="evfun">${b.join('')}</div>` : ''}${sm}` : '<p class="evnote">Nothing to play with yet. Tap 🛍️ Shop to buy something fun!</p>');
 }
@@ -20714,7 +20743,7 @@ function itemAct(id){
   if (id === 'game') return funStart('game', 'Coin Catcher', '🎮', arcadeStart);
   if (id === 'scope') return funStart('scope', 'Star Gazing', '🔭', scopeStart);
   if (id === 'guitar') { if (S.stringsBroken) buyStrings(); else funStart('guitar', 'Park Concert', '🎸', guitarStart); return; }
-  if (id === 'kart') { return funStart('kart', 'Go-Kart Race', '🏎️', kartStart); }
+  if (id === 'kart') { closeInside(); kdMenu(); return; }   // straight to the go-kart menu
   if (id === 'robot') { closeInside(); robotJob(); return; }
   if (id === 'treehouse') { openThBuilder(); return; }
   if (id === 'rider') { closeInside(); startJob('mowtown'); return; }
