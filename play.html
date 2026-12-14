@@ -11554,7 +11554,7 @@ const BIZ_MORE_LARGE = BIZ_MORE_MED.concat([['Airport','✈️'], ['Space Center
 /* 18 different businesses at each price: little stands for $1, shops for $3, big places for $5 */
 const BIZ_BY_PRICE = {   // 5 of each size, and every one opens a different kind of job
   1: [['Cupcake Bakery','🧁'], ['Ice Cream Shop','🍦'], ['Coffee Cart','☕'], ['Car Wash','🚗'], ['Pet Groomer','🐩']],
-  3: [['Burger Diner','🍔'], ['Pizza Palace','🍕'], ['Taco Truck','🌮'], ['Toy Store','🧸'], ['Flower Shop','🌷']],
+  3: [['Burger Diner','🍔'], ['Pizza Palace','🍕'], ['Toy Store','🧸'], ['Flower Shop','🌷']],
   5: [['Movie Theater','🎬'], ['Bank','🏦'], ['Science Lab','🔬'], ['Big Farm','🐄'], ['Gas Station','⛽']]
 };
 const BIZ_PRICE = {1: 10, 3: 25, 5: 50};   // small, medium and large businesses
@@ -13104,7 +13104,7 @@ const OPEN_BIZ = [
   {p: 0, ids: ['lemon', 'paper', 'mowtown']},
   {p: 10, ids: ['diner', 'wash', 'bakery']},
   {p: 25, ids: ['agent', 'pizza', 'icecream']},
-  {p: 50, ids: ['airport', 'petwash', 'coffee']}   // (🌮 Taco Truck was here: it stays for towns that already opened it)
+  {p: 50, ids: ['airport', 'petwash', 'coffee']}   // (🌮 the Taco Truck was taken out)
 ];
 const obPrice = id => { const r = OPEN_BIZ.find(r => r.ids.includes(id)); return r ? r.p : null; };
 const obOpen = id => !!((S.jobPlaces && S.jobPlaces[id]) || (S.opened && S.opened[id]));
@@ -13720,7 +13720,7 @@ const JOB_LOCKED = [
   {key: 'wash:pet', e: '🐩', n: 'Pet Wash', need: 'Open a Pet Groomer'}, {key: 'diner:coffee', e: '☕', n: 'Coffee Shop', need: 'Open a Coffee Cart'},
   {key: 'pizza', e: '🍕', n: 'Pizza Shop', need: 'Open a Pizza Palace (a Town business)'}, {key: 'coins', e: '🏦', n: 'Cashier', need: 'Open a Toy Store (a Town business)'},
   {key: 'quiz', e: '🧠', n: 'Quiz Show', need: 'Open a Science Lab (a City business)'},
-  {key: 'diner:world', e: '🌮', n: 'Taco Truck', need: 'Open a Taco Truck (a Town business)'}, {key: 'diner:snack', e: '🍿', n: 'Snack Bar', need: 'Open a Movie Theater (a City business)'}];
+  {key: 'diner:snack', e: '🍿', n: 'Snack Bar', need: 'Open a Movie Theater (a City business)'}];
 function jobsLocked(){
   const have = new Set(jobsAll().map(o => o.game ? o.game + (o.theme ? ':' + o.theme : '') : o.id === 'diner' ? 'diner:burger' : o.id === 'wash' ? 'wash:car' : o.id));
   return JOB_LOCKED.filter(l => !have.has(l.key)).slice(0, 6);
@@ -13758,7 +13758,7 @@ function renderJobList(){
   };
   const SEC = {75: ['✈️ Airport', `${fmt(75)} from Investments · design it yourself`, 'fif'], 0: ['🎁 Free to open', '', 'free'], 10: ['🏪 Shops', `${fmt(10)} each from Investments`, 'ten'], 25: ['🏬 Big businesses', `${fmt(25)} each`, 'tw'], 50: ['🌆 City businesses', `${fmt(50)} each`, 'fif']};
   const rows = OPEN_BIZ.map(r => { const [h, tag, c] = SEC[r.p] || [`💰 ${fmt(r.p)} each`, '', 'ten'];
-    return `<div class="obrow ${c}"><div class="obsec"><h3>${h}</h3>${tag ? `<span class="obtag">${tag}</span>` : ''}<hr></div><div class="obgrid">${(r.p === 50 && obOpen('taco') ? r.ids.concat('taco') : r.ids).map(card).join('')}</div></div>`; }).join('');
+    return `<div class="obrow ${c}"><div class="obsec"><h3>${h}</h3>${tag ? `<span class="obtag">${tag}</span>` : ''}<hr></div><div class="obgrid">${r.ids.map(card).join('')}</div></div>`; }).join('');
   const old = bizJobs();
   $('evJobBody').innerHTML = `<div class="obhero"><div class="obst"><small>Earned · starts over at ${resetAt().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</small><b>${fmt(j.earned, true)} <span>of ${fmt(cap)}</span></b><div class="obbar"><i style="width:${pct}%"></i></div></div>
       <div class="obst"><small>📈 Investments</small><b>${fmt(inv, true)}</b><div class="obsub">Use it to open more</div></div></div>
