@@ -14516,7 +14516,7 @@ function airportStart(){
   }
   const HP = D.heli ? (() => { const c = fx(P(pos[0] + 3.5, pos[1] + D.runways + .5)); return {x: c[0], y: c[1], r: 24}; })() : null;
   const PC = ['#ffffff', '#ffd34d', '#9fe1cb', '#f4c0d1', '#cecbf6'];
-  const st = {ready: true, planes: [], landed: 0, spawn: 1.5, drag: null, crash: null, id: 0, best: (S.jobBest && S.jobBest.airport) || 0, clouds: [0, 1, 2, 3, 4].map(i => ({x: Math.random() * 960, y: 60 + i * 110 + Math.random() * 40, s: .7 + Math.random() * .8, v: 10 + Math.random() * 14}))};
+  const st = {ready: true, planes: [], puffs: [], landed: 0, spawn: 1.5, drag: null, crash: null, id: 0, best: (S.jobBest && S.jobBest.airport) || 0, clouds: [0, 1, 2, 3, 4].map(i => ({x: Math.random() * 960, y: 60 + i * 110 + Math.random() * 40, s: .7 + Math.random() * .8, v: 10 + Math.random() * 14}))};
   const lvl = () => 1 + Math.floor(st.landed / 5);
   const spawnGap = () => Math.max(1.8, 6 - st.landed * .14);
   const maxPlanes = () => Math.min(9, 2 + Math.floor(st.landed / 3));
@@ -14550,14 +14550,23 @@ function airportStart(){
       st.spawn -= dt; if (st.spawn <= 0 && st.planes.filter(p => !p.land).length < maxPlanes()) { spawn(); st.spawn = spawnGap(); }
       for (const p of st.planes) {
         if (p.warn > 0) { p.warn -= dt; continue; }
-        if (p.land) { p.land += dt; if (p.heli) continue; const r = p.rw; p.x += r.dx * p.v * Math.max(.15, 1 - p.land) * dt; p.y += r.dy * p.v * Math.max(.15, 1 - p.land) * dt; continue; }
+        if (p.land) { p.land += dt;
+          if (p.heli) { p.alt = Math.max(0, 1 - p.land / 1.2); p.spin = Math.max(0, 1 - Math.max(0, p.land - 1.2) / 1.6); if (p.land > 3) p.fade = Math.min(1, (p.land - 3) / 1); continue; }   // 🚁 settle onto the H, rotor slows, then it's parked
+          const r = p.rw, RL = Math.hypot(r.x2 - r.x1, r.y2 - r.y1);
+          if (p.land < .7) p.alt = 1 - p.land / .7; else if (p.alt > 0) { p.alt = 0; st.puffs.push({x: p.x, y: p.y, t: 0}, {x: p.x - r.dx * 8, y: p.y - r.dy * 8, t: -.08}); try { playSound('tap'); } catch (e) {} }   // touchdown
+          if (!p.taxi) { const k = Math.max(0, 1 - p.land / 2.6), v = p.v0 * 1.7 * k; p.d = Math.min(RL * .8, p.d + v * dt); p.x = r.x1 + r.dx * p.d; p.y = r.y1 + r.dy * p.d; p.h = Math.atan2(r.dy, r.dx);   // brakes on: slows to a stop in about 2½ seconds
+            if (k <= 0 || p.d >= RL * .8) { p.taxi = .001; const nx = -r.dy, ny = r.dx, sg = ny >= 0 ? 1 : -1; p.tx = nx * sg; p.ty = ny * sg; } }
+          else { const want = Math.atan2(p.ty, p.tx); let dh = want - p.h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; p.h += Math.sign(dh) * Math.min(Math.abs(dh), 3 * dt);
+            p.x += Math.cos(p.h) * 14 * dt; p.y += Math.sin(p.h) * 14 * dt; p.taxi += dt; if (p.taxi > 1.6) p.fade = Math.min(1, (p.taxi - 1.6) / 1); }
+          continue; }
         if (p.path.length) { const [tx, ty] = p.path[0]; if (near([p.x, p.y], [tx, ty]) < 7) p.path.shift(); else p.h = Math.atan2(ty - p.y, tx - p.x); }
         else if (p.x < 24 || p.x > 936 || p.y < 24 || p.y > 576) {   // reaching the edge: turn back toward the airport
           const want = Math.atan2(300 - p.y, 480 - p.x); let dh = want - p.h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; p.h += Math.sign(dh) * Math.min(Math.abs(dh), 2.2 * dt); }
         p.x += Math.cos(p.h) * p.v * dt; p.y += Math.sin(p.h) * p.v * dt;
-        const r = canLand(p); if (r) { p.land = .001; p.rw = r; p.path = []; if (p.heli) { p.x = HP.x; p.y = HP.y; } st.landed++; try { playSound('cash'); } catch (e) {} pops.push({x: p.x, y: p.y - 20, t: '+25¢', life: 1.4}); if (st.drag === p) st.drag = null; }
+        const r = canLand(p); if (r) { p.land = .001; p.rw = r; p.path = []; p.alt = 1; p.d = 0; p.v0 = p.v; if (p.heli) { p.x = HP.x; p.y = HP.y; } else { p.x = r.x1; p.y = r.y1; p.h = Math.atan2(r.dy, r.dx); } st.landed++; try { playSound('cash'); } catch (e) {} pops.push({x: p.x, y: p.y - 20, t: '+25¢', life: 1.4}); if (st.drag === p) st.drag = null; }
       }
-      st.planes = st.planes.filter(p => !(p.land && p.land > 1.5));
+      st.planes = st.planes.filter(p => !(p.land && p.fade >= 1));
+      for (const q of st.puffs) q.t += dt; st.puffs = st.puffs.filter(q => q.t < 1);
       const fly = st.planes.filter(p => !p.land && p.warn <= 0);
       for (let i = 0; i < fly.length; i++) for (let j = i + 1; j < fly.length; j++) { const a = fly[i], b = fly[j];
         if (near([a.x, a.y], [b.x, b.y]) < (a.r + b.r) * .72) { st.crash = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, t: 0}; try { playSound('boom'); } catch (e) {} return; } }
@@ -14599,13 +14608,13 @@ function airportStart(){
       for (const p of st.planes) {
         if (p.warn > 0) { const x = Math.min(940, Math.max(20, p.x)), y = Math.min(580, Math.max(20, p.y)); c.fillStyle = Math.floor(T * 6) % 2 ? '#ff3030' : '#ffd34d';
           c.save(); c.translate(x, y); c.rotate(p.h); c.beginPath(); c.moveTo(14, 0); c.lineTo(-8, -10); c.lineTo(-8, 10); c.fill(); c.restore(); continue; }
-        const s = p.land ? Math.max(.55, 1 - p.land * .3) : 1;
-        c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(p.x + 10 * s, p.y + 14 * s, p.r * .9 * s, p.r * .45 * s, p.h, 0, 7); c.fill();
+        const al = p.land ? (p.alt || 0) : 1, s = p.land ? .78 + .22 * al : 1; c.globalAlpha = p.fade ? 1 - p.fade : 1;
+        c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(p.x + (2 + 8 * al) * s, p.y + (2 + 12 * al) * s, p.r * .9 * s, p.r * .45 * s, p.h, 0, 7); c.fill();
         c.save(); c.translate(p.x, p.y); c.rotate(p.h); c.scale(s, s); c.strokeStyle = '#1f2d3d'; c.lineWidth = 1.5;
         if (p.heli) {   // a helicopter: round body, tail, and a spinning rotor
           c.fillStyle = p.col; c.beginPath(); c.ellipse(2, 0, 11, 8, 0, 0, 7); c.fill(); c.stroke(); c.fillRect(-18, -2, 14, 4); c.strokeRect(-18, -2, 14, 4);
           c.fillStyle = '#9fd3ff'; c.beginPath(); c.ellipse(7, 0, 4, 5, 0, 0, 7); c.fill();
-          c.rotate(T * 25); c.strokeStyle = '#2b2f36'; c.lineWidth = 3; c.beginPath(); c.moveTo(-20, 0); c.lineTo(20, 0); c.moveTo(0, -20); c.lineTo(0, 20); c.stroke();
+          c.rotate(p.land ? (p.spinA = (p.spinA || 0) + .42 * (p.spin == null ? 1 : p.spin)) : T * 25); c.strokeStyle = '#2b2f36'; c.lineWidth = 3; c.beginPath(); c.moveTo(-20, 0); c.lineTo(20, 0); c.moveTo(0, -20); c.lineTo(0, 20); c.stroke();
         } else {
           const L = p.r * 1.2; c.fillStyle = p.col;
           c.beginPath(); c.ellipse(0, 0, L, p.r * .28, 0, 0, 7); c.fill(); c.stroke();
@@ -14614,8 +14623,9 @@ function airportStart(){
           c.fillStyle = two ? '#ffffff' : '#2f6fd0'; c.beginPath(); c.ellipse(L * .55, 0, 3.5, 2.5, 0, 0, 7); c.fill();
           if (!p.jet) { c.strokeStyle = '#1f2d3d'; c.lineWidth = 2; c.beginPath(); c.moveTo(L + 1, -6 * Math.cos(T * 40)); c.lineTo(L + 1, 6 * Math.cos(T * 40)); c.stroke(); }
         }
-        c.restore();
+        c.restore(); c.globalAlpha = 1;
       }
+      for (const q of st.puffs) if (q.t > 0) { c.fillStyle = `rgba(235,235,235,${.8 * (1 - q.t)})`; for (const [ox, oy] of [[0, 0], [7, -4], [-6, 3]]) { c.beginPath(); c.arc(q.x + ox * (1 + q.t * 2), q.y + oy * (1 + q.t * 2), 5 + q.t * 10, 0, 7); c.fill(); } }   // 💨 tire smoke at touchdown
       if (st.crash) { const k = st.crash.t; for (let i = 0; i < 12; i++) { const a = i * .52, r = 10 + k * 90; c.fillStyle = i % 2 ? '#ff6a00' : '#ffd34d'; c.globalAlpha = Math.max(0, 1 - k / 1.8); c.beginPath(); c.arc(st.crash.x + Math.cos(a) * r, st.crash.y + Math.sin(a) * r, 16 - k * 6, 0, 7); c.fill(); }
         c.globalAlpha = 1; c.fillStyle = '#c8202f'; c.font = 'bold 44px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#fff'; c.strokeText('💥 CRASH!', 480, 120); c.fillText('💥 CRASH!', 480, 120); }
       for (const q of pops) { c.globalAlpha = Math.min(1, q.life * 1.5); c.font = 'bold 18px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#fff'; c.strokeText(q.t, q.x, q.y); c.fillStyle = '#1f9a5a'; c.fillText(q.t, q.x, q.y); } c.globalAlpha = 1;
