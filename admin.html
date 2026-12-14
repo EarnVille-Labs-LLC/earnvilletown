@@ -211,6 +211,8 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
   const money = v => '$' + (Math.round((+v || 0) * 100) / 100).toFixed(2);
   const days14 = () => { const t0 = new Date(); t0.setHours(0, 0, 0, 0); const out = []; for (let i = 13; i >= 0; i--) { const d = new Date(t0); d.setDate(d.getDate() - i); out.push(d); } return out; };
 
+  // ⏱ a read that takes too long (or isn't allowed) never holds up the page
+  const tmo = (p, ms = 12000) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(ok => setTimeout(() => ok(null), ms))]);
   async function load(quick){
     if (!quick) $('asof').textContent = 'Loading…';
     let snap;
@@ -223,7 +225,8 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const now = new Date(), weekAgo = new Date(now - 7 * 864e5), today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()), todayK = dayKey(today0);
     const weekK = dayKey(new Date(weekAgo.getFullYear(), weekAgo.getMonth(), weekAgo.getDate()));
     const wk2 = new Date(now - 14 * 864e5), weekK2 = dayKey(new Date(wk2.getFullYear(), wk2.getMonth(), wk2.getDate())), yK = dayKey(new Date(today0 - 864e5 / 2));
-    try { const nf = await db.collection('namefix').get(); for (const d of nf.docs) nameFix[d.id] = d.data().towns || {}; } catch (e) {}
+    tmo(db.collection('namefix').get(), 6000).then(nf => { if (!nf) return; for (const d of nf.docs) nameFix[d.id] = d.data().towns || {}; try { const f = rows.filter(r => (r.email || '').toLowerCase() !== OWNER); drawToday(f); drawSafety(f); if (!open) draw(); } catch (e) {} }).catch(() => {});   // (doesn't hold up the page)
+    let done = 0;
     const days = days14(), keys = new Set(days.map(dayKey)), perDay = Object.fromEntries(days.map(d => [dayKey(d), 0])), famDay = Object.fromEntries(days.map(d => [dayKey(d), 0]));
     const old = Object.fromEntries(rows.map(r => [r.uid, r]));
     const doFull = !quick || Date.now() - fullAt > 5 * 60e3;
@@ -231,7 +234,8 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       const a = doc.data(), uid = doc.id, prev = old[uid];
       let byDay = prev ? prev.byDay : {}, townList = prev ? prev.townList : [], frList = prev ? prev.frList : null, kids = prev ? prev.kids : [];
       if (doFull || !prev) {
-        const [dayDocs, towns, frs, kd] = await Promise.all([doc.ref.collection('days').get().catch(() => null), db.collection('data/users/' + uid + '/sync/towns').get().catch(() => null), db.collection('friends/' + uid + '/with').get().catch(() => null), db.doc('data/users/' + uid + '/prefs/kids').get().catch(() => null)]);
+        const [dayDocs, towns, frs, kd] = await Promise.all([tmo(doc.ref.collection('days').get()), tmo(db.collection('data/users/' + uid + '/sync/towns').get()), tmo(db.collection('friends/' + uid + '/with').get()), tmo(db.doc('data/users/' + uid + '/prefs/kids').get(), 6000)]);
+        done++; if (!quick && !(done % 3)) $('asof').textContent = `Loading families… ${done} of ${snap.docs.length}`;
         kids = kd && kd.exists && Array.isArray(kd.data().list) ? kd.data().list : [];
         if (frs) frList = frs.docs.map(f => String(f.data().email || 'friend'));   // read straight from the friend lists (needs the owner rule); otherwise what the game sent
         byDay = {}; if (dayDocs) for (const d of dayDocs.docs) byDay[d.id] = d.data().seconds || 0;
@@ -274,7 +278,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     $('asof').textContent = 'Updated ' + now.toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit'}) + ' · checks again every 30 seconds';
     $('statsAll').innerHTML = statsHTML(fams.map(r => r.stats), true);
     $('timeAll').innerHTML = timeHTML(fams.map(r => r.time), true);
-    draw(); drawToday(fams); drawSafety(fams);
+    for (const [nm, fn] of [['families', () => draw()], ['today', () => drawToday(fams)], ['safety', () => drawSafety(fams)]]) { try { fn(); } catch (e) { console.error(e); $('asof').textContent += ` · ⚠️ ${nm} part didn't draw: ${e.message}`; } }
   }
   /* ⏱ minutes per activity: groups sorted by total time, a bar for each group's share */
   const tmin = s => s >= 3600 ? (s / 3600).toFixed(1) + ' hr' : Math.max(1, Math.round(s / 60)) + ' min';
