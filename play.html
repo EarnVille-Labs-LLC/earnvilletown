@@ -1105,6 +1105,7 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 }
 .hspop .livelist{max-height:none;overflow:visible;flex-shrink:0}.hspop>*{flex-shrink:0}   /* Play Together: the whole window scrolls, not just the list of towns */
 .agtour{display:flex;flex-direction:column;align-items:center;width:100%;border:0;border-radius:14px;background:#1f9a5a;color:#fff;font:800 17px Nunito,system-ui,sans-serif;padding:12px;cursor:pointer;margin:0 0 6px;box-shadow:0 3px 0 #15703f}.agtour small{font-weight:600;font-size:12px;opacity:.9}
+.agtour.agdesk{background:#2f6fd0;box-shadow:0 3px 0 #1f4f9a;margin-bottom:10px}
 .agmore{display:block;width:100%;border:2px dashed #b9dcc8;background:#f2fbf6;color:#1f7a48;border-radius:12px;padding:9px;font:800 14px Nunito,system-ui,sans-serif;cursor:pointer;margin:2px 0 6px}
 #hsPopDlg{z-index:45}   /* pop-ups (like How pieces move, or an invite) show over a checkers or chess board */
 
@@ -7804,6 +7805,7 @@ const SOUNDS = {
     [[67, 0, .12], [67, .14, .08], [72, .26, .2], [76, .5, .2], [79, .74, .35], [76, 1.12, .12], [79, 1.26, .7]].forEach(([m, d, du]) => brass(m, t + .5 + d, du));
     [60, 64, 67].forEach(m => tone(hz(m), t + 1.76, {type:'triangle', vol:.05, hold:.5, rel:.6, wet:.4}));
   },
+  ring: t => { petVoice(t, 'ring'); },   // ☎️ the office phone
   woof: t => { petVoice(t, 'woof'); }, bark: t => { petVoice(t, 'bark'); }, meow: t => { petVoice(t, 'meow'); }, squeak: t => { petVoice(t, 'squeak'); },   // 🐶🐱🐰 made with tones, no sound files
   jar: t => {   // coins clinking into a glass jar
     [0, .09, .16].forEach((d, i) => { tone(hz(98 + i * 2), t + d, {type:'triangle', vol:.1, rel:.25, wet:.4}); tone(hz(105 + i * 2), t + d + .01, {vol:.05, rel:.3, wet:.5}); noise(t + d, .02, {f:7000, vol:.05, wet:.2}); });
@@ -7855,6 +7857,7 @@ function petVoice(t, k){
   if (k === 'woof') { tone('sawtooth', 420, 170, t, .16, .35, 1100); tone('sawtooth', 400, 160, t + .22, .16, .3, 1100); }
   else if (k === 'bark') { tone('sawtooth', 620, 300, t, .12, .32, 1500); tone('sawtooth', 680, 320, t + .16, .12, .3, 1500); }   // a happy, higher bark
   else if (k === 'meow') { const o = tone('triangle', 520, 640, t, .55, .3, 2200); o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(880, t + .2); o.frequency.linearRampToValueAtTime(560, t + .55); }
+  else if (k === 'ring') { for (let i = 0; i < 8; i++) tone('sine', i % 2 ? 1180 : 940, i % 2 ? 1180 : 940, t + i * .05, .05, .16, 4000); }
   else if (k === 'squeak') { tone('sine', 1500, 2300, t, .08, .25); tone('sine', 1600, 2500, t + .12, .08, .22); }
 }
 function playSound(k){ if (quiet) return; const ac = audio(); if (!ac) return; try { SOUNDS[k](ac.currentTime + .03); } catch (e) {} }
@@ -8483,7 +8486,8 @@ function agentStart(){
     return `<div class="agrow"><span class="agic">${sale ? '🏡' : '🔑'}</span><span class="agtx"><b>${esc(address(h))}</b><small>${sale ? `Built for ${fmt(h.price, true)} · sell for ${fmt(flipSell(h.price), true)} to ${fmt(agentAsk(h.price), true)}` : `Rental · they pay the first month's rent (${fmt(homeRent(h), true)}) when they move in`}</small>
       <button type="button" class="aghelp" data-agh="${i}">${sale ? `Let a helper sell it (${fmt(flipSell(h.price), true)}, 3 hours)` : 'Let a helper rent it'}</button></span>
       <button type="button" class="agbtn" data-ag="${i}">🚶 Show it</button></div>`; };
-  $('evJobBody').innerHTML = `<div class="agtop"><span>🏠</span><div><b>${list.length ? `${list.length} ${list.length === 1 ? 'family is' : 'families are'} waiting!` : 'No buyers right now'}</b><small>Walk them to the home, make a deal, then bring the sign back for 10¢.</small></div></div>
+  $('evJobBody').innerHTML = `<button type="button" class="agtour agdesk" id="agDesk">🛎️ Work the front desk<small>Answer the phone, grab keys, and search for homes on the computer</small></button>
+    <div class="agtop"><span>🏠</span><div><b>${list.length ? `${list.length} ${list.length === 1 ? 'family is' : 'families are'} waiting!` : 'No buyers right now'}</b><small>Walk them to the home, make a deal, then bring the sign back for 10¢.</small></div></div>
     ${list.length > 1 ? `<button type="button" class="agtour" id="agTour">🚶 Show all ${list.length} homes<small>Walk every family to their home, one after another</small></button>` : ''}
     ${(agentAllBuyers || list.length <= 3 ? list : list.slice(0, 3)).map(row).join('')}
     ${list.length > 3 ? `<button type="button" class="agmore" id="agMore">${agentAllBuyers ? '▲ Show fewer' : `▼ Show all ${list.length} buyers`}</button>` : ''}
@@ -8500,6 +8504,7 @@ function agentStart(){
     save(); toast(it.kind === 'sale' ? `🤝 A helper agent will sell ${address(h)} for ${fmt(h.sell, true)} in about 3 hours.` : `🤝 A helper agent will find a renter for ${address(h)}.`, 'good'); agentStart(); });
   $('evJobBody').querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { closeJobs(); flipTakeSign(signs[+b.dataset.sg]); });
   if ($('agTour')) $('agTour').onclick = () => agentTourStart(list);
+  if ($('agDesk')) $('agDesk').onclick = () => deskStart();
   if ($('agMore')) $('agMore').onclick = () => { agentAllBuyers = !agentAllBuyers; agentStart(); };
   if ($('agEachSign')) $('agEachSign').onclick = () => { agentEachSign = !agentEachSign; agentStart(); };
   if ($('agAllSigns')) $('agAllSigns').onclick = () => { closeJobs(); flipTakeAllSigns(signs); };
@@ -14849,6 +14854,7 @@ const WN_RELEASES = [
   {img: 'boardgames.jpg', t: '♠️ Board Games', d: 'The Board Games button walks you right into the Dolci Hall to play cards and board games with friends.'},
   {img: 'hallinvite.jpg', t: '📨 Invite friends to your hall and your table', d: 'In the Dolci Hall, tap 📨 Invite friends and tap a friend. Invite them from your table and they sit right down in your game, even if they were in their own town.'},
   {img: 'heroes.jpg', t: '🦸 New Superhero Match heroes', d: 'Every hero in Superhero Match has their own shape now: a pig, a turtle, a zebra, a fox and more. Easier to tell apart!'},
+  {img: 'frontdesk.jpg', t: '🛎️ Work the front desk', d: 'In the Real Estate Office, tap Work the front desk. Answer the ringing phone, grab a key from the key box for someone here to see a house, or search for homes on the computer. Run back and forth before they get tired of waiting!'},
   {img: 'petspa.jpg', t: '💅 Pet Spa extras', d: 'Pets look different after every step: wet and drippy after the bath, big and puffy after drying, shiny after brushing, neat after a trim. New spa tools too: 💅 Nails and 🌸 Perfume! Pets shake off water, leave muddy paw prints, woof and meow, and do a happy dance when they are done.'},
   {img: 'petshop.jpg', t: '🐾 A super cute Pet Shop', d: 'The Pet Shop job is a pastel pet store with treats, toys, a fish tank and a bird. Puppies, poodles, kitties and bunnies walk in the door on their own little legs and hop up onto the grooming tables.'},
   {img: 'pizzamoney.jpg', t: '💵 Pizza customers leave money', d: 'At the Pizza Shop, happy customers leave their money on the counter. Tap it to grab it!'},
@@ -20818,6 +20824,134 @@ function washGame(){
   gmOpen(g);
 }
 
+/* 🛎️ Dolci Group front desk: answer the ringing phone, grab a key for someone who walks in, or search for homes on the computer.
+   It's all about running back and forth inside the office. */
+const DK_SPOTS = [{x: 280, y: 562}, {x: 430, y: 580}, {x: 580, y: 562}, {x: 730, y: 580}];
+const DK_PHONE = {x: 390, y: 400}, DK_KEYS = {x: 505, y: 340}, DK_PC = {x: 860, y: 400};
+function drawOffice(c2, g){
+  const R = (x, y, w, h, r, col) => { c2.fillStyle = col; lgRound(c2, x, y, w, h, r); c2.fill(); };
+  const T = (s, x, y, f, col, al) => { c2.font = f; c2.fillStyle = col; c2.textAlign = al || 'center'; c2.fillText(s, x, y); };
+  c2.fillStyle = '#eef0f2'; c2.fillRect(0, 0, 960, 300); c2.fillStyle = '#e2e5e9'; c2.fillRect(0, 0, 960, 26);
+  c2.fillStyle = '#ffffff'; c2.fillRect(0, 292, 960, 10);
+  // the dark patterned carpet
+  c2.fillStyle = '#5a6068'; c2.fillRect(0, 302, 960, 298);
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 6; j++) { const x = i * 60, y = 302 + j * 50; c2.fillStyle = (i + j) % 2 ? '#646a72' : '#545a61'; c2.fillRect(x, y, 60, 50);
+    c2.strokeStyle = '#7a8088'; c2.lineWidth = 1.5; c2.beginPath(); for (let k = 0; k < 3; k++) { const yy = y + 12 + k * 13; if ((i + j) % 2) { c2.moveTo(x + 8, yy); c2.lineTo(x + 52, yy); } else { c2.moveTo(x + 12 + k * 16, y + 8); c2.lineTo(x + 12 + k * 16, y + 42); } } c2.stroke(); }
+  // the glass front door and the welcome mat
+  R(36, 96, 100, 206, 6, '#d5dade'); R(44, 104, 84, 192, 4, '#cfe6f2'); c2.fillStyle = '#ffffff88'; c2.beginPath(); c2.moveTo(52, 110); c2.lineTo(80, 110); c2.lineTo(52, 200); c2.fill();
+  R(112, 190, 6, 40, 3, '#9aa3ab'); T('Welcome!', 86, 86, 'bold 16px Fredoka, sans-serif', '#5b6168');
+  R(30, 306, 112, 26, 6, '#33373c'); T('WELCOME', 86, 325, 'bold 14px Fredoka, sans-serif', '#d5dade');
+  // the Dolci Group sign
+  R(166, 60, 150, 92, 8, '#ffffff'); c2.strokeStyle = '#dde1e5'; c2.lineWidth = 2; lgRound(c2, 166, 60, 150, 92, 8); c2.stroke();
+  c2.strokeStyle = '#2fa84f'; c2.lineWidth = 5; c2.lineJoin = 'round'; c2.beginPath(); c2.moveTo(182, 104); c2.lineTo(196, 90); c2.lineTo(210, 104); c2.stroke(); c2.lineWidth = 4; c2.beginPath(); c2.moveTo(186, 100); c2.lineTo(186, 116); c2.lineTo(206, 116); c2.lineTo(206, 100); c2.stroke();
+  T('DOLCI', 262, 98, 'bold 22px Fredoka, sans-serif', '#2fa84f'); T('GROUP', 262, 121, 'bold 20px Fredoka, sans-serif', '#2b2f33'); T('REAL ESTATE', 241, 140, 'bold 10px Fredoka, sans-serif', '#2b2f33');
+  // the key box on the wall
+  R(446, 110, 118, 126, 10, '#b07a45'); R(456, 132, 98, 96, 6, '#f6ead6'); T('🔑 KEYS', 505, 127, 'bold 14px Fredoka, sans-serif', '#ffffff');
+  const KC = ['#e5487f', '#2f8fd8', '#f4b400', '#1f9a5a', '#8a4fd0', '#ef6c2f'];
+  KC.forEach((col, i) => { const x = 472 + (i % 3) * 33, y = 146 + Math.floor(i / 3) * 44; c2.fillStyle = '#8a8f96'; c2.fillRect(x - 1.5, y - 6, 3, 6);
+    if (g.me.hold === 'key' && i === g.keyGone) return;
+    c2.fillStyle = col; c2.beginPath(); c2.arc(x, y + 6, 7, 0, 7); c2.fill(); c2.fillStyle = '#f6ead6'; c2.beginPath(); c2.arc(x, y + 6, 2.5, 0, 7); c2.fill();
+    c2.fillStyle = '#c9a24a'; c2.fillRect(x - 2, y + 12, 4, 18); c2.fillRect(x + 2, y + 22, 5, 3); c2.fillRect(x + 2, y + 27, 4, 3); });
+  // the glass conference room
+  R(590, 30, 214, 272, 4, '#dfe4e8'); R(598, 38, 198, 264, 3, '#e7f1f6'); T('Conference Room', 697, 60, 'bold 14px Fredoka, sans-serif', '#7a8590');
+  R(636, 78, 122, 70, 5, '#2b2f33'); c2.fillStyle = '#3a4048'; c2.beginPath(); c2.moveTo(646, 140); c2.lineTo(700, 86); c2.lineTo(740, 86); c2.lineTo(686, 140); c2.fill();
+  R(624, 226, 146, 40, 20, '#e8d6b0'); for (const x of [640, 690, 740]) R(x, 206, 26, 22, 8, '#4a5560');
+  c2.fillStyle = '#ffffff55'; c2.beginPath(); c2.moveTo(604, 44); c2.lineTo(660, 44); c2.lineTo(604, 160); c2.fill();
+  // plants
+  for (const [px, py] of [[566, 300], [940, 300]]) { R(px - 14, py - 34, 28, 34, 5, '#e4e6e9'); c2.strokeStyle = '#6b8a3a'; c2.lineWidth = 3; c2.beginPath(); c2.moveTo(px, py - 34); c2.lineTo(px, py - 130); c2.stroke();
+    for (let k = 0; k < 9; k++) { const yy = py - 46 - k * 10, s = k % 2 ? 1 : -1; c2.fillStyle = k % 3 ? '#5f9a3e' : '#7cb85a'; c2.beginPath(); c2.ellipse(px + s * 12, yy, 13, 5, s * .5, 0, 7); c2.fill(); } }
+  // city pictures
+  for (const x of [830, 882]) { R(x, 70, 46, 62, 3, '#1f2226'); c2.fillStyle = '#8a9099'; for (let k = 0; k < 5; k++) c2.fillRect(x + 5 + k * 8, 92 - (k * 13) % 18, 6, 36 + (k * 13) % 18); }
+  // the front desk with the phone
+  R(220, 300, 220, 88, 8, '#ffffff'); R(212, 292, 236, 14, 6, '#e8d6b0'); c2.fillStyle = '#e9ecef'; c2.fillRect(232, 330, 196, 2);
+  R(236, 236, 70, 50, 5, '#2b2f33'); R(242, 242, 58, 38, 3, '#3a8fd8'); R(266, 284, 10, 10, 2, '#2b2f33');
+  { const rg = g.ring && !g.ring.talk, sh = rg ? Math.sin(g.t * 60) * 3 : 0; c2.save(); c2.translate(390 + sh, 280);
+    R(-24, 0, 48, 14, 5, '#2b2f33'); R(-20, -12 - (g.ring && g.ring.talk ? 40 : 0), 40, 12, 6, '#1f2226'); c2.restore();
+    if (rg) { c2.strokeStyle = '#e5487f'; c2.lineWidth = 3; for (let k = 1; k <= 3; k++) { c2.globalAlpha = (Math.sin(g.t * 8 - k) + 1) / 2; c2.beginPath(); c2.arc(390, 276, 14 + k * 9, -2.4, -.7); c2.stroke(); } c2.globalAlpha = 1; } }
+  // the computer desk
+  R(800, 300, 150, 84, 8, '#ffffff'); R(794, 292, 162, 14, 6, '#e8d6b0');
+  R(820, 214, 110, 74, 6, '#2b2f33'); R(827, 221, 96, 58, 3, g.search > 0 ? '#ffffff' : '#3a8fd8'); R(868, 288, 14, 6, 2, '#2b2f33');
+  if (g.search > 0) { const n = Math.min(3, Math.floor((1.6 - g.search) / .45) + 1); for (let k = 0; k < n; k++) T('🏡', 845 + k * 30, 258, '20px sans-serif', '#000'); R(831, 268, 88 * (1 - g.search / 1.6), 6, 3, '#2fa84f'); }
+  else { c2.fillStyle = '#ffffff99'; for (let k = 0; k < 3; k++) c2.fillRect(834, 230 + k * 14, 60 - k * 12, 6); }
+  // labels so kids know where to go
+  const tag = (s, x, y, on) => { c2.font = 'bold 15px Fredoka, sans-serif'; const w = c2.measureText(s).width + 22; R(x - w / 2, y - 18, w, 26, 13, on ? '#f4b400' : '#ffffffdd'); T(s, x, y, 'bold 15px Fredoka, sans-serif', '#1f3550'); };
+  tag('☎️ Phone', 330, 362, g.ring && !g.ring.talk); tag('🔑 Keys', 505, 262, g.cus.some(c => c.state === 'wait' && c.want === 'key') && !g.me.hold); tag('💻 Computer', 875, 362, g.cus.some(c => c.state === 'wait' && c.want === 'pc') && !g.me.hold);
+}
+function deskStart(){
+  const look = () => ({skin: pickOf(LG_SKIN), shirt: pickOf(['#e5487f', '#2f8fd8', '#f4b400', '#8a4fd0', '#ef6c2f', '#16a3a3']), pants: pickOf(['#3a4a6a', '#2b2b2b', '#6b4a2b']), hair: pickOf(['#2b1d14', '#6b3d1e', '#d9a35a', '#1a1a1a', '#9a9a9a']), kid: Math.random() < .3, long: Math.random() < .4});
+  const DOOR = {x: 86, y: 340};
+  const g = {title: '🛎️ Front Desk', help: 'Run the Dolci Group office! ☎️ When the phone rings, tap it to answer. When someone walks in, look at their bubble: 🔑 grab a key from the key box and bring it to them, or 💻 search for homes on the computer and bring them the list.',
+    left: 90, helped: 0, calls: 0, lost: 0, tips: 0, cash: 0, next: 1.2, nextRing: 5, ring: null, search: 0, keyGone: 0, cus: [], spots: [null, null, null, null],
+    me: dashMe({x: 330, y: 450, phase: 0, walking: false, busy: 0, hold: null, look: myLook()}),
+    spawn(){
+      const free = this.spots.map((s, i) => s ? -1 : i).filter(i => i >= 0); if (!free.length) { this.next = this.t + 1; return; }
+      const i = pickOf(free), want = Math.random() < .5 ? 'key' : 'pc';
+      const c = {look: look(), want, spot: i, x: DOOR.x, y: DOOR.y, phase: 0, walking: true, state: 'in', pat: 1, sayT: 3.2,
+        say: want === 'key' ? pickOf(['Hi! Can I get the key to see a house?', 'I\'m here for my showing. Key please!', 'Can I borrow the key to the blue house?']) : pickOf(['Hi! I want to look for a house.', 'Can you help me find a home?', 'We need a bigger house!'])};
+      this.spots[i] = c; this.cus.push(c); playSound('door');
+      this.next = this.t + Math.max(3.2, 7 - this.helped * .25 - (curJobLvl() - 1) * .4) + Math.random() * 2; },
+    step(dt){
+      this.left -= dt; if (this.left <= 0) { this.over = true; return; }
+      if (this.t >= this.next) this.spawn();
+      if (!this.ring && this.t >= this.nextRing) { this.ring = {pat: 1}; this.rang = -1; }
+      if (this.ring && !this.ring.talk) { this.ring.pat -= dt / 10; const b = Math.floor(this.t * 1.25); if (b !== this.rang) { this.rang = b; playSound('ring'); }
+        if (this.ring.pat <= 0) { this.ring = null; this.lost++; this.nextRing = this.t + 6 + Math.random() * 5; gmPop(DK_PHONE.x, 220, '📵 They hung up', '#d9381e'); } }
+      else if (this.ring && this.ring.talk) { this.ring.talk -= dt; if (this.ring.talk <= 0) { this.ring = null; this.calls++; this.cash = r2(this.cash + .25); this.me.busy = 0; this.nextRing = this.t + 6 + Math.random() * 6; gmPop(DK_PHONE.x, 220, '☎️ +25¢', '#1f7a55'); playSound('jar'); } }
+      if (this.search > 0) { this.search -= dt; if (this.search <= 0) { this.search = 0; this.me.hold = 'list'; this.me.busy = 0; playSound('tap'); gmPop(DK_PC.x, 190, '🏡 Found 3 homes!', '#2f6fd0'); } }
+      for (const c of this.cus) {
+        if (c.sayT > 0) c.sayT -= dt;
+        if (c.state === 'in') { const P = DK_SPOTS[c.spot]; if (walkTo(c, P.x, P.y, dt, 170)) { c.state = 'wait'; c.walking = false; } }
+        else if (c.state === 'wait') { c.pat -= dt / Math.max(14, 26 - this.helped * .5 - (curJobLvl() - 1) * 1.5);
+          if (c.pat <= 0) { c.state = 'out'; c.mood = 'sad'; this.lost++; this.spots[c.spot] = null; gmPop(c.x, c.y - 150, '😤 Too slow!', '#d9381e'); } }
+        else if (c.state === 'out') walkTo(c, DOOR.x, DOOR.y, dt, c.mood === 'happy' ? 220 : 140);
+      }
+      this.cus = this.cus.filter(c => !(c.state === 'out' && Math.hypot(c.x - DOOR.x, c.y - DOOR.y) < 6));
+      const me = this.me; if (me.target && !me.busy && walkTo(me, me.target.x, me.target.y, dt, 380)) { const t = me.target; me.target = null; t.done(); }
+      gmStats(`⏱ <b>${Math.ceil(this.left)}</b> s · 🙂 <b>${this.helped}</b> helped · ☎️ <b>${this.calls}</b> · 🪙 <b>${fmt(this.cash, true)}</b>`);
+    },
+    draw(c2){
+      drawOffice(c2, this);
+      const people = [...this.cus.map(c => ['c', c]), ['m', this.me]].sort((a, b) => a[1].y - b[1].y);
+      for (const [k, p] of people) {
+        if (k === 'm') { lgPerson(c2, p.x, p.y, p.look, {walking: p.walking, phase: p.phase, s: 1.1}); drawDashQ(c2, p);
+          if (p.hold) { c2.font = '30px sans-serif'; c2.textAlign = 'center'; c2.fillText(p.hold === 'key' ? '🔑' : '📄', p.x + 28, p.y - 74); }
+          if (this.ring && this.ring.talk) { c2.fillStyle = '#ffffff'; lgRound(c2, p.x - 120, p.y - 190, 240, 40, 14); c2.fill(); c2.font = 'bold 15px Fredoka, sans-serif'; c2.fillStyle = '#1f3550'; c2.textAlign = 'center'; c2.fillText('"Dolci Group, how can I help?"', p.x, p.y - 164); }
+          continue; }
+        lgPerson(c2, p.x, p.y, p.look, {walking: p.walking, phase: p.phase, s: 1, mood: p.mood || (p.pat < .3 ? 'sad' : 'ok')});
+        if (p.state === 'out') { if (p.mood === 'happy') { c2.font = '22px sans-serif'; c2.textAlign = 'center'; c2.fillText('💖', p.x + 24, p.y - 120); } continue; }
+        if (p.sayT > 0) { c2.font = 'bold 14px Fredoka, sans-serif'; const w = Math.min(260, c2.measureText(p.say).width + 24), bx = Math.max(10, Math.min(950 - w, p.x - w / 2));
+          c2.fillStyle = '#ffffff'; lgRound(c2, bx, p.y - 176, w, 36, 14); c2.fill(); c2.fillStyle = '#1f3550'; c2.textAlign = 'center'; c2.fillText(p.say, bx + w / 2, p.y - 153); }
+        else if (p.state === 'wait') { c2.fillStyle = '#ffffff'; c2.beginPath(); c2.arc(p.x, p.y - 150, 24, 0, 7); c2.fill(); c2.font = '26px sans-serif'; c2.textAlign = 'center'; c2.fillText(p.want === 'key' ? '🔑' : '💻', p.x, p.y - 141); }
+        if (p.state === 'wait') { c2.fillStyle = '#0003'; c2.fillRect(p.x - 34, p.y - 116, 68, 7); c2.fillStyle = p.pat > .5 ? '#1f9a5a' : p.pat > .25 ? '#f4b400' : '#d9381e'; c2.fillRect(p.x - 34, p.y - 116, 68 * Math.max(0, p.pat), 7); }
+      }
+      if (this.ring && !this.ring.talk) { c2.fillStyle = '#0003'; c2.fillRect(DK_PHONE.x - 34, 232, 68, 7); c2.fillStyle = this.ring.pat > .4 ? '#e5487f' : '#d9381e'; c2.fillRect(DK_PHONE.x - 34, 232, 68 * this.ring.pat, 7); }
+    },
+    tap(ev){
+      const [x, y] = gmXY(ev), me = this.me;
+      const cu = this.cus.find(c => c.state === 'wait' && Math.abs(x - c.x) < 44 && y > c.y - 180 && y < c.y + 10);
+      if (cu) { me.target = {x: cu.x + 56, y: cu.y + 4, done: () => {
+          if (cu.state !== 'wait') return;
+          const need = cu.want === 'key' ? 'key' : 'list';
+          if (me.hold !== need) { gmPop(cu.x, cu.y - 190, cu.want === 'key' ? 'I need a 🔑 key!' : 'Can you search the 💻 computer for me?', '#d9381e'); return; }
+          me.hold = null; const v = cu.want === 'key' ? .5 : .75, tip = cu.pat > .5; this.helped++; if (tip) this.tips++;
+          this.cash = r2(this.cash + v + (tip ? .25 : 0)); cu.state = 'out'; cu.mood = 'happy'; cu.walking = true; this.spots[cu.spot] = null;
+          gmPop(cu.x, cu.y - 190, `${cu.want === 'key' ? '🔑 Thank you!' : '🏡 I love these!'} +${fmt(v + (tip ? .25 : 0), true)}`, '#1f7a55'); playSound('register'); } }; return; }
+      if (x > 330 && x < 450 && y > 240 && y < 430) { me.target = {x: DK_PHONE.x, y: DK_PHONE.y + 30, done: () => {
+          if (!this.ring || this.ring.talk) { gmPop(DK_PHONE.x, 220, 'The phone isn\'t ringing', '#5b6168'); return; }
+          this.ring.talk = 1.2; me.busy = 1; playSound('tap'); } }; return; }
+      if (x > 440 && x < 570 && y > 105 && y < 280) { me.target = {x: DK_KEYS.x, y: DK_KEYS.y, done: () => {
+          if (me.hold) { gmPop(DK_KEYS.x, 100, 'Your hands are full!', '#d9381e'); return; }
+          me.hold = 'key'; this.keyGone = rnd(0, 5); playSound('jar'); } }; return; }
+      if (x > 790 && x < 960 && y > 200 && y < 430) { me.target = {x: DK_PC.x - 20, y: DK_PC.y + 30, done: () => {
+          if (me.hold) { gmPop(DK_PC.x, 190, 'Your hands are full!', '#d9381e'); return; }
+          if (!this.cus.some(c => c.state === 'wait' && c.want === 'pc')) { gmPop(DK_PC.x, 190, 'Nobody needs a search yet', '#5b6168'); return; }
+          this.search = 1.6; me.busy = 1; playSound('tap'); } }; return; }
+      if (y > 320) me.target = {x, y: Math.min(580, y), done: () => {}};
+    },
+    result(){ return [this.cash, `You helped ${this.helped} customer${this.helped === 1 ? '' : 's'} and answered ${this.calls} call${this.calls === 1 ? '' : 's'}${this.tips ? `, with ${this.tips} tip${this.tips === 1 ? '' : 's'}` : ''}${this.lost ? `. ${this.lost} ${this.lost === 1 ? 'person' : 'people'} gave up waiting` : ''}.`]; }};
+  $('evJobTitle').textContent = '🛎️ Front Desk';
+  gmOpen(g);
+}
 /* 🍕 Pizza Shop: you're the cook. Grab a crust, walk it to the sauce, cheese and toppings, bake it in the oven,
    then carry it to the customer who ordered it. $1.50 a pizza, +25¢ tip if they're still happy. Don't burn it! */
 const PZ_TOP = [{id: 'pep', e: '🔴', n: 'Pepperoni', col: '#c0392b'}, {id: 'mush', e: '🍄', n: 'Mushrooms', col: '#c9b89b'}, {id: 'pep2', e: '🫑', n: 'Peppers', col: '#2f9a3a'}, {id: 'olive', e: '🫒', n: 'Olives', col: '#2b2b2b'}, {id: 'pine', e: '🍍', n: 'Pineapple', col: '#ffd34d'},
