@@ -76,6 +76,8 @@ async function lookFor(k){
 async function enterAs(k){
   show('load');
   me.pid = k.id; me.name = k.name; me.look = cleanLook(await lookFor(k));
+  try { const info = k.guest ? null : await NET.kidLook(k); me.canType = canType(info && info.kid); } catch (e) { me.canType = false; }   // ✍️ typing is for 13 and up (a parent can turn it off)
+  $('chatForm').hidden = !me.canType; $('chatNote').textContent = me.canType ? 'Be kind! Players under 13 see that you typed, not what you typed.' : 'Tap a message to send it. Typing your own is for players 13 and up.';
   if (innerWidth < 700) { cam.zoom = 2.2; centerOn(me.x, me.y); }
   localStorage.setItem('evhall-kid:' + NET.user.uid, k.id);
   $('gate').hidden = true; $('app').hidden = false;
@@ -615,6 +617,10 @@ function tapPerson(id){
 
 /* ---------- chat ---------- */
 let chatTab = 'all', unread = 0;
+/* ✍️ chat by age: under 13 sends the ready-made messages; 13 and up can also type. Typed messages start with ✍️, and players who can't type see that someone typed, not what. */
+const TYPED = '✍️ ';
+function canType(k){ if (!k || !k.born || k.noType) return false; const [y, m] = String(k.born).split('-').map(Number), d = new Date(); let a = d.getFullYear() - y; if (d.getMonth() + 1 < (m || 1)) a--; return a >= 13; }
+const showMsg = t => String(t).startsWith('✍️') && !me.canType ? '✍️ typed a message (for 13 and up)' : t;
 function say(text, to){
   text = String(text || '').trim().slice(0, 160); if (!text) return;
   me.msgs.push({i: ++me.msgN, t: text, to: to || 'all', at: Date.now()}); if (me.msgs.length > 15) me.msgs.shift();
@@ -626,7 +632,7 @@ function newMsg(id, name, m){
   allMsgs.push({id, name, t: String(m.t).slice(0, 160), to: m.to, at: m.at});
   if (allMsgs.length > 200) allMsgs.shift();
   if ($('chat').hidden || (chatTab !== m.to && !(chatTab === 'table' && me.game && m.to === me.game.g) && !(chatTab === 'all' && m.to === 'all'))) { unread++; $('chatN').textContent = unread; $('chatN').hidden = false; }
-  chime('msg'); notifyAway(`💬 ${name}`, m.t);
+  chime('msg'); notifyAway(`💬 ${name}`, showMsg(m.t));
 }
 function renderChat(){
   const atTable = !!me.game;
@@ -637,7 +643,7 @@ function renderChat(){
   const want = chatTab === 'all' ? 'all' : me.game && me.game.g;
   const list = allMsgs.filter(m => m.to === want).slice(-80);
   const box = $('chatLog'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-  box.innerHTML = list.length ? list.map(m => `<div class="cm${m.id === me.pid ? ' mine' : ''}"><b>${esc(m.id === me.pid ? 'You' : m.name)}</b><span>${esc(m.t)}</span></div>`).join('') : `<p class="cmempty">${chatTab === 'all' ? 'Say hi to everyone in the hall! 👋' : 'Only the people at your table see this.'}</p>`;
+  box.innerHTML = list.length ? list.map(m => `<div class="cm${m.id === me.pid ? ' mine' : ''}"><b>${esc(m.id === me.pid ? 'You' : m.name)}</b><span>${esc(m.id === me.pid ? m.t : showMsg(m.t))}</span></div>`).join('') : `<p class="cmempty">${chatTab === 'all' ? 'Say hi to everyone in the hall! 👋' : 'Only the people at your table see this.'}</p>`;
   if (atEnd || list.length && list[list.length - 1].id === me.pid) box.scrollTop = box.scrollHeight;
   $('chatIn').placeholder = chatTab === 'all' ? 'Message everyone in the hall…' : 'Message just your table…';
 }
@@ -646,7 +652,7 @@ $('chatBtn').onclick = () => { if ($('chat').hidden) openChat(true); else { $('c
 $('chatX').onclick = () => { $('chat').hidden = true; document.body.classList.remove('chaton'); };
 $('tabAll').onclick = () => { chatTab = 'all'; renderChat(); };
 $('tabTable').onclick = () => { chatTab = 'table'; renderChat(); };
-$('chatForm').onsubmit = e => { e.preventDefault(); const t = $('chatIn').value; $('chatIn').value = ''; say(t, chatTab === 'table' && me.game ? me.game.g : 'all'); };
+$('chatForm').onsubmit = e => { e.preventDefault(); if (!me.canType) return; const t = String($('chatIn').value || '').trim(); $('chatIn').value = ''; if (t) say(TYPED + t, chatTab === 'table' && me.game ? me.game.g : 'all'); };
 $('quick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) say(b.textContent, chatTab === 'table' && me.game ? me.game.g : 'all'); });
 
 /* ---------- pop-ups ---------- */

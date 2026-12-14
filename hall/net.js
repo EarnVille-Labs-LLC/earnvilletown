@@ -79,7 +79,7 @@ NET.kidLook = async kid => {
     let text = '';
     for (let i = 0; i < kid.parts; i++) { const p = await db.doc(`data/users/${NET.user.uid}/sync/towns/${kid.id}/parts/${kid.updatedAt}_${i}`).get(); if (!p.exists) return null; text += p.data().d; }
     const t = JSON.parse(text);
-    return {person: t.person || 'boy', look: t.look || null, hlook: t.hlook || null};
+    return {person: t.person || 'boy', look: t.look || null, hlook: t.hlook || null, kid: t.kid || null};
   } catch (e) { console.warn('kid look', e); return null; }
 };
 const looksRef = () => db.doc('data/users/' + NET.user.uid + '/hall/looks/all');
