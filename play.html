@@ -920,6 +920,8 @@ body.evvisit .hstab{display:none}
 .kidsheet{width:min(520px,100%)}.kidsheet .kpar{background:#eef6ff;border:2px solid #cfe3f2;border-radius:14px;padding:10px 12px;font-size:14px;color:#2a4560;margin:0}
 .kidrow{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;background:#fff;border:2px solid #e3e8ee;border-radius:14px;padding:8px}
 .kidrow input,.kidrow select{font:700 15px Nunito,system-ui,sans-serif;border:2px solid #d5dde6;border-radius:10px;padding:8px;min-width:0;background:#fff;color:#17283a}
+.kidrow .kidtype{grid-column:1/-1;display:flex;align-items:center;gap:8px;font:700 13px Nunito,system-ui,sans-serif;color:#1f3550;background:#fff7e0;border-radius:10px;padding:6px 9px}.kidrow .kidtype input{width:18px;height:18px}
+.saytype{display:flex;gap:6px;margin:6px 0 2px}.saytype input{flex:1;min-width:0;font:700 16px Nunito,system-ui,sans-serif;border:2px solid #d5dde6;border-radius:999px;padding:9px 14px}.saytype button{border:0;border-radius:999px;background:#1f9a5a;color:#fff;font:800 15px Nunito,system-ui,sans-serif;padding:9px 16px;cursor:pointer}.saynote{margin:2px 0 6px!important;font-size:12px!important}
 .kidrow .kx{border:0;background:#fde8e8;color:#a32020;border-radius:10px;width:36px;height:36px;font-weight:900;cursor:pointer}
 .kidage{grid-column:1/-1;font-size:12.5px;font-weight:700;color:#5a6670;padding-left:4px}.kidage b{color:#1f7a45}.kidage b.y{color:#8a6500}
 .kidadd{border:2px dashed #9fc3e3;background:#f5faff;color:#2f6fd0;border-radius:14px;padding:10px;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer}
@@ -12201,7 +12203,12 @@ function kidsSave(){
 }
 const kidAge = k => { if (!k || !k.born) return null; const [y, m] = String(k.born).split('-').map(Number); const d = new Date(); let a = d.getFullYear() - y; if (d.getMonth() + 1 < (m || 1)) a--; return a; };
 const kidTeen = k => (kidAge(k) || 0) >= 13;
-const kidChatTxt = k => kidTeen(k) ? '<b class="y">typed chat with friends (parent can turn off)</b>' : '<b>ready-made messages only</b>';
+const kidChatTxt = k => kidTeen(k) ? (k.noType ? '<b>ready-made messages only (typing turned off)</b>' : '<b class="y">can type messages to friends</b>') : '<b>ready-made messages only</b>';
+const kidCanType = k => !!k && kidTeen(k) && !k.noType;
+/* ✍️ typed messages start with ✍️, so players under 13 (or with typing off) see that someone typed, not what they typed */
+const TYPED = '✍️ ';
+function myCanType(){ try { const h = (typeof hsVisit !== 'undefined' && hsVisit && hsVisit.home && hsVisit.home.kid) ? hsVisit.home : S; return kidCanType(h && h.kid); } catch (e) { return false; } }
+const sayShow = m => (m && String(m).startsWith('✍️') && !myCanType()) ? '✍️ typed a message (for 13 and up)' : m;
 const kidById = id => (kidsList || []).find(k => k.id === id) || null;
 const MONTHS_L = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 let kidsDraft = [], kidsThen = null;
@@ -12218,17 +12225,18 @@ function kidsStep1(err){
       <select data-f="m" aria-label="Birth month"><option value="">Month</option>${MONTHS_L.map((n, j) => `<option value="${j + 1}"${+m === j + 1 ? ' selected' : ''}>${n.slice(0, 3)}</option>`).join('')}</select>
       <select data-f="y" aria-label="Birth year"><option value="">Year</option>${years.map(v => `<option${+y === v ? ' selected' : ''}>${v}</option>`).join('')}</select>
       <button type="button" class="kx" data-x="${i}" aria-label="Remove"${kidsDraft.length < 2 ? ' hidden' : ''}>✕</button>
-      <span class="kidage">${k.born ? `Age ${kidAge(k)} · ${kidChatTxt(k)}` : 'Pick the birth month and year'}</span></div>`; };
+      <span class="kidage">${k.born ? `Age ${kidAge(k)} · ${kidChatTxt(k)}` : 'Pick the birth month and year'}</span>${kidTeen(k) ? `<label class="kidtype"><input type="checkbox" data-f="type"${k.noType ? '' : ' checked'}> ✍️ Let ${esc(k.name || 'them')} type messages</label>` : ''}</div>`; };
   $('kidsTitle').textContent = "👪 Who's playing?";
-  $('kidsBody').innerHTML = `<p class="kpar">👋 <b>For parents:</b> add each child who will play. Each child gets their own towns.<br>We use the birth month and year to keep chat safe: <b>kids under 13 can only send ready-made messages</b>. Nothing else is shared.</p>
+  $('kidsBody').innerHTML = `<p class="kpar">👋 <b>For parents:</b> add each child who will play. Each child gets their own towns.<br>We use the birth month and year to keep chat safe: <b>kids under 13 can only send ready-made messages</b>, and kids 13 and up can also type messages to friends (you can turn that off). Nothing else is shared.</p>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${kidsDraft.map(row).join('')}</div>
     <button type="button" class="kidadd" id="kidAdd" style="margin-top:8px;width:100%">➕ Add another child</button>
     <p class="kiderr" id="kidErr">${err || ''}</p>
     <div class="kidbtns">${$('kidsClose').hidden ? '' : '<button type="button" class="sec" id="kidCancel">Cancel</button>'}<button type="button" class="go" id="kidNext">Next ▸</button></div>`;
   const B = $('kidsBody');
   const pull = () => B.querySelectorAll('.kidrow').forEach(r => { const k = kidsDraft[+r.dataset.k], m = r.querySelector('[data-f=m]').value, y = r.querySelector('[data-f=y]').value;
-    k.name = r.querySelector('[data-f=name]').value.trim().slice(0, 20); k.born = m && y ? `${y}-${String(m).padStart(2, '0')}` : ''; });
-  B.querySelectorAll('select').forEach(x => x.onchange = () => { pull(); const r = x.closest('.kidrow'), k = kidsDraft[+r.dataset.k]; r.querySelector('.kidage').innerHTML = k.born ? `Age ${kidAge(k)} · ${kidChatTxt(k)}` : 'Pick the birth month and year'; });
+    k.name = r.querySelector('[data-f=name]').value.trim().slice(0, 20); k.born = m && y ? `${y}-${String(m).padStart(2, '0')}` : ''; const ty = r.querySelector('[data-f=type]'); if (ty) k.noType = !ty.checked; });
+  B.querySelectorAll('select').forEach(x => x.onchange = () => { pull(); kidsStep1(); });
+  B.querySelectorAll('[data-f=type]').forEach(x => x.onchange = () => { pull(); kidsStep1(); });
   $('kidAdd').onclick = () => { pull(); kidsDraft.push({id: 'k' + Date.now().toString(36) + kidsDraft.length, name: '', born: ''}); kidsStep1(); setTimeout(() => { const ins = B.querySelectorAll('[data-f=name]'); ins[ins.length - 1].focus(); }, 30); };
   B.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { pull(); kidsDraft.splice(+b.dataset.x, 1); kidsStep1(); });
   if ($('kidCancel')) $('kidCancel').onclick = () => { $('kidsDlg').hidden = true; };
@@ -12251,7 +12259,7 @@ function kidsStep2(towns){   // whose town is each one?
     kidsFinish(pick); };
 }
 function kidsFinish(pick){
-  kidsList = kidsDraft.map(k => ({id: k.id, name: k.name, born: k.born})); kidsSave();
+  kidsList = kidsDraft.map(k => ({id: k.id, name: k.name, born: k.born, ...(kidTeen(k) && k.noType ? {noType: true} : {})})); kidsSave();
   for (const [id, t] of Object.entries(store.list)) {
     const kid = pick[id] ? kidById(pick[id]) : (t.kid && kidById(t.kid.id)) || (kidsList.length === 1 ? kidsList[0] : null);
     const was = JSON.stringify(t.kid || null); t.kid = kid ? {...kid} : null;
@@ -12295,7 +12303,7 @@ function openDlg(){
   const groups = kidsList && kidsList.length ? [...kidsList.map(k => ({k, list: entries.filter(([, s]) => s.kid && s.kid.id === k.id)})), {k: null, list: entries.filter(([, s]) => !s.kid || !kidById(s.kid.id))}] : null;
   if (groups) entries = groups.flatMap(g => g.list);
   const KCOL = ['#2f6fd0', '#e5487f', '#1f9a5a', '#ef6c2f', '#7b4bd0', '#0f8fa0'], kcol = g => g.k ? KCOL[kidsList.indexOf(g.k) % KCOL.length] : '#c8553d';
-  const kidHead = g => g.k ? `<li class="kidh" style="--kc:${kcol(g)}"><span class="kav">${esc((g.k.name || '?').slice(0, 1).toUpperCase())}</span><span class="kname">${esc(g.k.name)}<small>Age ${kidAge(g.k)} · ${kidTeen(g.k) ? 'typed chat with friends' : 'ready-made messages only'} · ${g.list.length} ${g.list.length === 1 ? 'town' : 'towns'}</small></span><button type="button" data-newfor="${g.k.id}">✨ New town</button></li>${g.list.length ? '' : `<li class="kidnone" style="--kc:${kcol(g)}">No towns yet. Tap ✨ New town to make ${esc(g.k.name)}'s first one.</li>`}`
+  const kidHead = g => g.k ? `<li class="kidh" style="--kc:${kcol(g)}"><span class="kav">${esc((g.k.name || '?').slice(0, 1).toUpperCase())}</span><span class="kname">${esc(g.k.name)}<small>Age ${kidAge(g.k)} · ${kidCanType(g.k) ? 'can type messages' : 'ready-made messages only'} · ${g.list.length} ${g.list.length === 1 ? 'town' : 'towns'}</small></span><button type="button" data-newfor="${g.k.id}">✨ New town</button></li>${g.list.length ? '' : `<li class="kidnone" style="--kc:${kcol(g)}">No towns yet. Tap ✨ New town to make ${esc(g.k.name)}'s first one.</li>`}`
     : g.list.length ? `<li class="kidh" style="--kc:#c8553d"><span class="kav">❔</span><span class="kname">Needs a kid<small>Every town belongs to one child</small></span><button type="button" data-fixkids="1">👪 Pick</button></li>` : '';
   const whose = g => g.plain ? '' : `<div class="twho" style="--kc:${kcol(g)}">${g.k ? `${esc(g.k.name)}'s town` : 'Needs a kid'}</div>`;
   $('townList').innerHTML = (groups ? groups : [{k: null, list: entries, plain: 1}]).map(g => (g.plain ? '' : kidHead(g)) + g.list.map(([id, s]) =>
@@ -15523,11 +15531,14 @@ let sayTab = 'hi';
 function openSay(){
   const tab = SAY_TABS.find(t => t.k === sayTab) || SAY_TABS[0];
   const alone = !liveOthersList().length;
+  const canType = myCanType();
   hsPop(`<h2>💬 Say something</h2>${alone ? '<p class="hssub">Friends who are online in other towns will see it.</p>' : ''}
+    ${canType ? '<form class="saytype" id="sayType"><input id="sayTypeIn" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="✍️ Type a message…" aria-label="Type a message"><button type="submit">Send</button></form><p class="hssub saynote">Be kind! Friends under 13 see that you typed, not what you typed.</p>' : '<p class="hssub saynote">Pick a message to send. (Typing your own is for players 13 and up.)</p>'}
     <div class="saytabs">${SAY_TABS.map(t => `<button type="button" data-st="${t.k}" class="${t.k === tab.k ? 'on' : ''}">${t.t}</button>`).join('')}</div>
     <div class="hsmsgs saygrid">${tab.m.map((m, i) => `<button type="button" data-sm="${i}">${m}</button>`).join('')}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
     () => { const p = $('hsPopBody'); p.querySelector('.hslater').onclick = hsPopClose;
+      if (canType) p.querySelector('#sayType').onsubmit = e => { e.preventDefault(); const t = String($('sayTypeIn').value || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!t) return; hsPopClose(); saySend(TYPED + t); };
       const fill = () => { const t = SAY_TABS.find(x => x.k === sayTab) || SAY_TABS[0];
         p.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === t.k));
         p.querySelector('.saygrid').innerHTML = t.m.map((m, i) => `<button type="button" data-sm="${i}">${m}</button>`).join('');
@@ -15609,7 +15620,7 @@ function liveSubscribe(fam, town){
         const was = p.d; p.d = d; if (liveFresh(d) && (!was || !liveFresh(was))) arrived = true;
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
-        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${d.msg}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${d.msg}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${d.msg}`); else sayHeard(d.name, d.msg, {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
+        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else sayHeard(d.name, sayShow(d.msg), {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
         ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d); rpsSeen(doc.id, d); kraceSeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); evStat('Hide & Seek · looked'); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running! If they leave the game, they stay hidden here for later.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
@@ -15751,7 +15762,7 @@ async function ptPoll(){
       ptSaySeen[t.uid] = d.sayAt;
       if (Date.now() - d.sayAt > 120000 || (livePl[t.uid] && liveFresh(livePl[t.uid].d))) continue;   // old, or they're right here (they already heard it in town)
       const town = d.whereUid && d.whereFam ? {fam: d.whereFam, uid: d.whereUid, name: d.where || t.name} : {fam: t.fam, uid: t.uid, name: t.name};
-      sayHeard(t.name, d.say, {town, home: {fam: t.fam, uid: t.uid, name: t.name}}); break; }
+      sayHeard(t.name, sayShow(d.say), {town, home: {fam: t.fam, uid: t.uid, name: t.name}}); break; }
     if (!ptFirst && fresh.length && document.visibilityState === 'visible') ptNotify(list.find(t => t.uid === fresh[0]), fresh.length);
     ptFirst = false;
   } finally { ptBusy = false; }
@@ -15974,7 +15985,7 @@ function liveOthers(objs, now){
         else drawRide({x: p.rx, y: p.ry, k: p.k, moving}, now, {pts: [[p.rx - p.k, p.ry], [p.rx + 1000, p.ry]], d: p.k, phase: moving ? 'walk' : 'wait'}); } catch (e) {}
       lookOverride = lo; rideOverride = ro;
       const g = P(p.rx, p.ry, 24); ctx.font = 'bold 8px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center';
-      const say = d.msgAt && Date.now() - d.msgAt < 6000 ? d.msg : d.actAt && Date.now() - d.actAt < 8000 ? `🎉 Playing on ${d.act}!` : '';
+      const say = d.msgAt && Date.now() - d.msgAt < 6000 ? sayShow(d.msg) : d.actAt && Date.now() - d.actAt < 8000 ? `🎉 Playing on ${d.act}!` : '';
       ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText(d.name, g[0], g[1]); ctx.fillStyle = '#7b4bb8'; ctx.fillText(d.name, g[0], g[1]);
       if (say) speechBubble(g[0], g[1] - 9, say, d.msgAt && Date.now() - d.msgAt < 6000 ? d.msgAt : d.actAt, '#7b4bb8');
     }]);
