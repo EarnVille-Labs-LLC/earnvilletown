@@ -13104,7 +13104,7 @@ const OPEN_BIZ = [
   {p: 0, ids: ['lemon', 'paper', 'mowtown']},
   {p: 10, ids: ['diner', 'wash', 'bakery']},
   {p: 25, ids: ['agent', 'pizza', 'icecream']},
-  {p: 50, ids: ['petwash', 'taco', 'coffee']}
+  {p: 50, ids: ['airport', 'petwash', 'coffee']}   // (🌮 Taco Truck was here: it stays for towns that already opened it)
 ];
 const obPrice = id => { const r = OPEN_BIZ.find(r => r.ids.includes(id)); return r ? r.p : null; };
 const obOpen = id => !!((S.jobPlaces && S.jobPlaces[id]) || (S.opened && S.opened[id]));
@@ -13376,7 +13376,6 @@ const DOLCI_OFFICE = (x, y, now) => {   // Vito's real estate office: the Real E
 JOBS.push({id: 'airport', e: '✈️', name: 'Airport', pay: '25¢ a landing', text: 'Be the air traffic controller over your town: drag a path from each plane to the runway and each helicopter to the heliport. Keep them apart, or they crash!'});
 JOB_SHORT.airport = ['Airport', '25¢ a landing'];
 JOB_PLACES.airport = 'Airport';
-OPEN_BIZ.push({p: 75, ids: ['airport']});
 const AP_COLORS = ['#2f6fd0', '#e5372a', '#1f9a5a', '#7b4bd0', '#ef6c2f'];
 const AP_TOWERS = ['Classic', 'Modern', 'Extra tall'];
 const AP_LEN = 4;   // the runway is 4 squares long
@@ -13759,7 +13758,7 @@ function renderJobList(){
   };
   const SEC = {75: ['✈️ Airport', `${fmt(75)} from Investments · design it yourself`, 'fif'], 0: ['🎁 Free to open', '', 'free'], 10: ['🏪 Shops', `${fmt(10)} each from Investments`, 'ten'], 25: ['🏬 Big businesses', `${fmt(25)} each`, 'tw'], 50: ['🌆 City businesses', `${fmt(50)} each`, 'fif']};
   const rows = OPEN_BIZ.map(r => { const [h, tag, c] = SEC[r.p] || [`💰 ${fmt(r.p)} each`, '', 'ten'];
-    return `<div class="obrow ${c}"><div class="obsec"><h3>${h}</h3>${tag ? `<span class="obtag">${tag}</span>` : ''}<hr></div><div class="obgrid">${r.ids.map(card).join('')}</div></div>`; }).join('');
+    return `<div class="obrow ${c}"><div class="obsec"><h3>${h}</h3>${tag ? `<span class="obtag">${tag}</span>` : ''}<hr></div><div class="obgrid">${(r.p === 50 && obOpen('taco') ? r.ids.concat('taco') : r.ids).map(card).join('')}</div></div>`; }).join('');
   const old = bizJobs();
   $('evJobBody').innerHTML = `<div class="obhero"><div class="obst"><small>Earned · starts over at ${resetAt().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})}</small><b>${fmt(j.earned, true)} <span>of ${fmt(cap)}</span></b><div class="obbar"><i style="width:${pct}%"></i></div></div>
       <div class="obst"><small>📈 Investments</small><b>${fmt(inv, true)}</b><div class="obsub">Use it to open more</div></div></div>
@@ -15307,6 +15306,7 @@ const WN_RELEASES = [
   {img: 'boardgames.jpg', t: '♠️ Board Games', d: 'The Board Games button walks you right into the Dolci Hall to play cards and board games with friends.'},
   {img: 'hallinvite.jpg', t: '📨 Invite friends to your hall and your table', d: 'In the Dolci Hall, tap 📨 Invite friends and tap a friend. Invite them from your table and they sit right down in your game, even if they were in their own town.'},
   {img: 'heroes.jpg', t: '🦸 New Superhero Match heroes', d: 'Every hero in Superhero Match has their own shape now: a pig, a turtle, a zebra, a fox and more. Easier to tell apart!'},
+  {img: 'airport.jpg', t: '✈️ The Airport', d: 'A new City business in Go to Work, where the Taco Truck used to be. Build an airport with 2 runways and a heliport, then be the air traffic controller: drag a path from each plane to its runway and each helicopter to the H. Keep them apart! 25¢ a landing.'},
   {img: 'frontdesk.jpg', t: '🛎️ Work the front desk', d: 'In the Real Estate Office, tap Work the front desk. Answer the ringing phone, grab a key from the key box for someone here to see a house, or search for homes on the computer. Run back and forth before they get tired of waiting!'},
   {img: 'petspa.jpg', t: '💅 Pet Spa extras', d: 'Pets look different after every step: wet and drippy after the bath, big and puffy after drying, shiny after brushing, neat after a trim. New spa tools too: 💅 Nails and 🌸 Perfume! Pets shake off water, leave muddy paw prints, woof and meow, and do a happy dance when they are done.'},
   {img: 'petshop.jpg', t: '🐾 A super cute Pet Shop', d: 'The Pet Shop job is a pastel pet store with treats, toys, a fish tank and a bird. Puppies, poodles, kitties and bunnies walk in the door on their own little legs and hop up onto the grooming tables.'},
