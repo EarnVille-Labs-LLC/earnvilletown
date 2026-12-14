@@ -13546,9 +13546,7 @@ function airportStart(){
     up(){ st.drag = null; },
     draw(c){
       // your town from the sky
-      for (const r of RW) {   // the runway glows so you can see where to land, with its ▶ end flashing
-        const nx = -r.dy, ny = r.dx, w = r.half;
-        c.strokeStyle = r.col; c.lineWidth = 3; c.globalAlpha = .9; c.beginPath(); c.moveTo(r.x1 + nx * w, r.y1 + ny * w); c.lineTo(r.x2 + nx * w, r.y2 + ny * w); c.lineTo(r.x2 - nx * w, r.y2 - ny * w); c.lineTo(r.x1 - nx * w, r.y1 - ny * w); c.closePath(); c.stroke(); c.globalAlpha = 1;
+      for (const r of RW) {   // the ▶ end of each runway flashes so you can see where to land (the runway's own colored edges are already drawn in town)
         const pulse = 1 + Math.sin(T * 5) * .15; c.fillStyle = r.col; c.beginPath(); c.arc(r.x1, r.y1, 13 * pulse, 0, 7); c.fill();
         c.save(); c.translate(r.x1, r.y1); c.rotate(Math.atan2(r.dy, r.dx)); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(6, 0); c.lineTo(-4, -6); c.lineTo(-4, 6); c.fill(); c.restore();
         c.fillStyle = r.col; c.font = 'bold 14px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#fff'; c.strokeText('LAND', r.x1 - r.dx * 36, r.y1 - r.dy * 36 + 5); c.fillText('LAND', r.x1 - r.dx * 36, r.y1 - r.dy * 36 + 5);
