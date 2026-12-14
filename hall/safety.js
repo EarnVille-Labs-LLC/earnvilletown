@@ -33,7 +33,7 @@
   /* who I've blocked: family uid → {email, name, at} */
   let blocked = {}, loaded = false, loading = null;
   const fb = () => (window.firebase && firebase.auth && firebase.auth().currentUser) ? {u: firebase.auth().currentUser, db: firebase.firestore()} : null;
-  const ref = f => f.db.doc('data/users/' + f.u.uid + '/prefs/blocked/list/all');
+  const ref = f => f.db.doc('data/users/' + f.u.uid + '/prefs/blocked/all');
   try { blocked = JSON.parse(localStorage.getItem('ev-blocked') || '{}') || {}; } catch (e) { blocked = {}; }
   function load(){
     if (loaded) return Promise.resolve(blocked); if (loading) return loading;
