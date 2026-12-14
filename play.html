@@ -591,7 +591,7 @@ body:not(.evvisit) .evhsbar{top:64px}
 .ptbb{display:flex;gap:8px;width:100%}.ptbb button{border:0;border-radius:12px;padding:10px 14px;background:#1f9a5a;color:#fff;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap}
 .ptbb button{flex:1}
 
-.htoy .hbox{line-height:0}.htoy .hbox svg{display:block;width:1em;height:.84em}
+.htoy .hbox{line-height:0}.htoy .hbox svg{display:block;width:1em;height:.84em}.htoy.hcloset .hbox svg{height:1.6em}
 .gbox{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 14px}
 .gbox button{border:3px solid #e3eaf1;border-radius:16px;background:#fff;padding:12px 8px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 .gbox button span{font-size:40px}.gbox button b{font-size:18px;color:#1f3550}.gbox button small{color:#5b6b7c;font-weight:700}
@@ -2146,7 +2146,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
         <button id="zoomFit" type="button" aria-label="Show whole town" style="font-size:14px">⤢</button>
       </div>
-      <div class="playbar" id="playBar"><button id="jobsBtn" type="button"><span class="ic" aria-hidden="true">💼</span><span class="lb">Go to Work</span></button><button id="payBtn" type="button" class="paybtn"><span class="ic" aria-hidden="true"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg></span><span class="lb">Budget</span></button><button id="buildBtn" class="buildfab" type="button"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Build</span></button><button id="shopBtn" type="button"><span class="ic" aria-hidden="true">🛍️</span><span class="lb">Shop</span></button><button id="playStuffBtn" type="button"><span class="ic" aria-hidden="true">🎉</span><span class="lb">Play</span></button><button id="hsBtn" type="button"><span class="ic" aria-hidden="true">👫</span><span class="lb">Play Together</span><span class="evbadge" hidden>0</span></button><button id="meBtn" type="button"><span class="ic" aria-hidden="true">🧒</span><span class="lb">Me</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
+      <div class="playbar" id="playBar"><button id="jobsBtn" type="button"><span class="ic" aria-hidden="true">💼</span><span class="lb">Go to Work</span></button><button id="payBtn" type="button" class="paybtn"><span class="ic" aria-hidden="true"><svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg></span><span class="lb">Budget</span></button><button id="buildBtn" class="buildfab" type="button"><span class="ic" aria-hidden="true">🛠️</span><span class="lb">Build</span></button><button id="shopBtn" type="button"><span class="ic" aria-hidden="true">🛍️</span><span class="lb">Shop</span></button><button id="playStuffBtn" type="button"><span class="ic" aria-hidden="true">🎉</span><span class="lb">Play</span></button><button id="hsBtn" type="button"><span class="ic" aria-hidden="true">👫</span><span class="lb">Play Together</span><span class="evbadge" hidden>0</span></button><button id="meBtn" type="button"><span class="ic" aria-hidden="true">🃏</span><span class="lb">Board Games</span></button><button id="fixBtn" type="button" class="fixbtn" hidden>🔧 Fix it</button></div>
       <button type="button" id="stmtBtn" class="stmtbtn">📄 Statement</button>
       <div class="hud" id="hud">
         <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
@@ -18176,7 +18176,7 @@ $('ckQuit').onclick = () => { if (ck && ck.bot && !ck.win) { botSync('checkers')
 /* 💡 tips as you go: if you skipped How to Play, the first time you open each thing you get one short tip */
 const EV_TIPS = {jobsBtn: '💼 Pick a job to earn money. The Lemonade Stand is a great first one!', payBtn: '✉️ Tap Donate, Pay or Deposit on each envelope until every dollar has a job.',
   buildBtn: '🛠️ Pick something to build, then tap a grass spot on the map to put it there.', shopBtn: '🛍️ You walk to the mall. Small things use Checking, big things use Savings.',
-  playStuffBtn: '🎉 This is your room. Tap a toy to play with it!', hsBtn: '👫 Visit a friend\'s town to play together. A parent adds your friends first.', meBtn: '🧒 Change how you look, and pick how you ride around town.'};
+  playStuffBtn: '🎉 This is your room. Tap a toy to play with it!', hsBtn: '👫 Visit a friend\'s town to play together. A parent adds your friends first.', meBtn: '🃏 Walk to the Dolci Hall to play board games and cards with friends. (Change how you look in your closet at home.)'};
 let evTipT = 0;
 function evTip(t){ $('evTipText').textContent = t; $('evTip').hidden = false; clearTimeout(evTipT); evTipT = setTimeout(() => { $('evTip').hidden = true; }, 10000); }
 $('evTipOk').onclick = () => { $('evTip').hidden = true; };
@@ -21010,7 +21010,7 @@ function drawMePreview(){
   c.clearRect(0, 0, 360, 440); const g = c.createLinearGradient(0, 0, 0, 440); g.addColorStop(0, '#d8f0ff'); g.addColorStop(1, '#bfe6a8'); c.fillStyle = g; lgRound(c, 0, 0, 360, 440, 28); c.fill();
   if (window.HallPerson) window.HallPerson.drawPerson(c, 180, 405, myHallLook(), {s: 2.75}); else lgPerson(c, 180, 400, L, {s: 3.3, walking: false, mood: 'ok'});
 }
-$('meBtn').onclick = openMe;
+$('meBtn').onclick = () => { playSound('tap'); goHall(); };   // 🃏 Board Games: walk to the Dolci Hall (change your look in the 👕 closet at home)
 $('evMeClose').onclick = () => { $('evMeDlg').hidden = true; if (firstMe) firstMeDone(); };
 /* The very first time: 1) make your kid, 2) place your buildings, 3) How to play, 4) Town Jobs */
 function firstRun(n = 0){
@@ -23130,6 +23130,13 @@ const HOUSE_SPOTS = {
   game: [905, 352, 44], guitar: [792, 380, 88], scope: [372, 330, 70], treehouse: null,
   bear: [1105, 300, 52], book: [470, 168, 40], puzzle: [530, 168, 38], yoyo: [590, 168, 36], stickers: [645, 168, 36], paint: [705, 168, 40],
   car: [610, 490, 40], ball: [455, 488, 44], kite: [1185, 120, 64], snack: [292, 340, 34]};
+/* 🚪 the closet in your room: open it to change how you look */
+const CLOSET_SVG = `<svg viewBox="0 0 80 128" width="1em" height="1.6em" aria-hidden="true"><rect x="2" y="2" width="76" height="120" rx="5" fill="#a86d36"/><rect x="2" y="2" width="76" height="10" rx="4" fill="#8a5a33"/>
+  <rect x="8" y="16" width="31" height="100" rx="3" fill="#f3e3c8"/><rect x="11" y="20" width="25" height="2" fill="#b07a45"/>
+  <path d="M15 22 l-4 8 h12 z" fill="#2f6fd0"/><rect x="11" y="30" width="12" height="20" rx="2" fill="#2f6fd0"/><path d="M27 22 l-4 8 h12 z" fill="#e5487f"/><rect x="23" y="30" width="12" height="24" rx="2" fill="#e5487f"/>
+  <rect x="12" y="64" width="22" height="6" rx="2" fill="#1f9a5a"/><rect x="12" y="72" width="22" height="6" rx="2" fill="#f4b400"/><ellipse cx="17" cy="106" rx="5" ry="3" fill="#3a2a1a"/><ellipse cx="28" cy="106" rx="5" ry="3" fill="#3a2a1a"/>
+  <path d="M41 16 h31 a3 3 0 0 1 3 3 v94 a3 3 0 0 1 -3 3 h-31 z" fill="#c98b4f"/><rect x="46" y="22" width="22" height="40" rx="3" fill="#d9a66b"/><rect x="46" y="70" width="22" height="38" rx="3" fill="#d9a66b"/><circle cx="46" cy="66" r="2.6" fill="#f4d06f"/>
+  <rect x="6" y="120" width="8" height="6" fill="#8a5a33"/><rect x="66" y="120" width="8" height="6" fill="#8a5a33"/></svg>`;
 const CHESSBOX_SVG = `<svg viewBox="0 0 60 50" width="1em" height="0.84em" aria-hidden="true"><rect x="3" y="14" width="54" height="33" rx="3" fill="#2f3a48"/><rect x="3" y="14" width="54" height="8" fill="#232c37"/>
   <rect x="1" y="6" width="58" height="12" rx="3" fill="#3d4a5c"/>${[0, 1, 2, 3, 4, 5, 6].map(i => `<rect x="${4 + i * 7.5}" y="8" width="3.75" height="4" fill="#f0d9b5"/><rect x="${7.75 + i * 7.5}" y="12" width="3.75" height="4" fill="#f0d9b5"/>`).join('')}
   <text x="30" y="43" font-size="22" text-anchor="middle" fill="#fff">♞</text></svg>`;
@@ -23148,6 +23155,7 @@ function gameBoxOpen(){
     () => { const p = $('hsPopBody'); p.querySelector('.hslater').onclick = hsPopClose; p.querySelectorAll('[data-gb]').forEach(b => b.onclick = () => { hsPopClose(); openBotPicker(b.dataset.gb); }); });
 }
 function itemAct(id){
+  if (id === 'closet') { playSound('tap'); openMe(); const d = $('evMeDlg'); d.style.zIndex = '75'; const x = new MutationObserver(() => { if (d.hidden) { d.style.zIndex = ''; x.disconnect(); } }); x.observe(d, {attributes: true, attributeFilter: ['hidden']}); return; }   // 👕 change your character (on top of your room)
   if (id === 'chessbox') { openBotPicker('chess'); return; }
   if (id === 'ckbox') { openBotPicker('checkers'); return; }
   if (id === 'tttbox') { openBotPicker('tictac'); return; }
@@ -23189,6 +23197,8 @@ function houseRoom(){
   for (const [id, svg, label, at] of [['chessbox', CHESSBOX_SVG, 'Chess', [40.5, 35]], ['ckbox', CKBOX_SVG, 'Checkers', [51, 35]], ['tttbox', TTTBOX_SVG, 'Tic-Tac-Toe', [61.5, 35]]]) {   // game boxes on the shelf: play the computer
     const gp = (S.housePos2 && S.housePos2[id]) || at;
     toys += `<button type="button" class="htoy" data-hid="${id}" style="left:${gp[0]}%;top:${gp[1]}%;z-index:${Math.round(gp[1] * 5)};--s:52"><span class="he hbox">${svg}</span><span class="hl">${label}</span></button>`; }
+  { const cp = (S.housePos2 && S.housePos2.closet) || [33, 84];   // the closet: change how you look
+    toys += `<button type="button" class="htoy hcloset" data-hid="closet" style="left:${cp[0]}%;top:${cp[1]}%;z-index:${Math.round(cp[1] * 5)};--s:96"><span class="he hbox">${CLOSET_SVG}</span><span class="hl">👕 My closet</span></button>`; }
   return `<div class="hwrap"><div class="hroom${hMoving ? ' moving' : ''}" id="hRoom">${houseScene(true)}
     ${!items.length ? '<div class="hsign">🛍️ Buy toys at the Shopping Center and they show up here!</div>' : hMoving ? '<div class="hsign">✋ Drag your stuff anywhere · tap 👆 Tap to play when finished</div>' : stickerMode === 'myhouse' ? '' : '<div class="hsign">👆 Tap anything that glows to play with it!</div>'}${toys}${stkLayer('myhouse')}</div></div>`;
 }
