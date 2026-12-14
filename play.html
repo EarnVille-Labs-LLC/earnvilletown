@@ -144,9 +144,9 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
 }
 .hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}.hc-undo{--hcc:#5a6b80}.hc-undo b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}.hc-undo.off{opacity:.55}
 #hud .hc-how>b,#hud .hc-undo>b{box-sizing:border-box!important;height:calc(1.2em + 9px)!important}   /* full width INCLUDING the padding, so the icon sits in the middle */
-.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-town{--hcc:#7b4bb8;text-align:center;cursor:pointer}.hc-town b{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}body.evvisit .hc-town{cursor:default}@media (max-width:699px){#hud .hc-town .hte{display:none}#hud .hc-town b{max-width:92px;font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-hol b{font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-how b,#hud .hc-undo b{padding-left:6px!important;padding-right:6px!important;font-size:15px!important}#hud .hudmenu{width:38px;height:38px}}.hc-new{--hcc:#f5b400;text-align:center}.hc-new.fresh{animation:wnpulse 1.6s ease-in-out infinite}.hc-new b{color:#b26b00;white-space:nowrap}@keyframes wnpulse{0%,100%{transform:none}50%{transform:scale(1.06)}}
+.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-town{--hcc:#7b4bb8;text-align:center;cursor:pointer}.hc-town b{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}body.evvisit .hc-town{cursor:default}@media (max-width:699px){#hud .hc-town .hte{display:none}#hud .hc-town b{max-width:92px;font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-hol b{font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-how b,#hud .hc-undo b{padding-left:6px!important;padding-right:6px!important;font-size:15px!important}#hud .hudmenu{width:38px;height:38px}}.hc-new{--hcc:#f5b400;text-align:center;padding-left:8px!important;padding-right:8px!important}.hc-new b{font-size:16px}.hc-new.fresh{animation:wnpulse 1.6s ease-in-out infinite}.hc-new b{color:#b26b00;white-space:nowrap}@keyframes wnpulse{0%,100%{transform:none}50%{transform:scale(1.06)}}
 .wnsheet{max-width:620px;max-height:88vh;overflow:auto}.wnlist{display:flex;flex-direction:column;gap:16px;padding:4px 2px 8px}.wncard{border:2px solid #e3eaf1;border-radius:18px;overflow:hidden;background:#fff}.wncard img{display:block;width:100%;height:auto;background:#e9f3fa}.wncard div{padding:12px 14px 14px}.wncard h3{margin:0 0 4px;font-size:18px}.wncard p{margin:0;color:#3e4c5c;font-size:15px;line-height:1.45}.wndate{font-size:12px;font-weight:800;color:#8a99a8;text-transform:uppercase;letter-spacing:.05em;margin:4px 0 -6px}.hc-hol b{white-space:nowrap}
-#hud .hudgrp{flex-wrap:nowrap}#hud .hc{min-width:0;flex:none}#hud .hc b{white-space:nowrap}
+#hud .hudgrp{flex-wrap:nowrap}body:not(.evdemo) #hud{flex-wrap:wrap}body:not(.evdemo) #hud .hudgrp{display:contents}   /* everything on top goes left to right, and wraps to a second row on smaller screens */#hud .hc{min-width:0;flex:none}#hud .hc b{white-space:nowrap}
 @media (max-width:1300px){#hud .hc small{padding:4px 8px;font-size:9.5px;letter-spacing:.04em}#hud .hc b{padding:3px 9px 6px;font-size:17px}.hudlogo .game{font-size:22px}.hudlogo .logo{width:32px;height:32px}.hudlogo{padding:6px 12px 6px 8px}#hud{gap:6px}}.hc-hol[hidden]{display:none}.hc-how{--hcc:#e08a00;min-width:0}.hc-how b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}
 @media (max-width:640px){.hc{border-top:4px solid var(--hcc)}}
 @media (max-width:640px){.hud{flex-wrap:wrap}.hudsp{display:none}.hc small{display:none}.hc b{font-size:14px}.hc b::before{content:attr(data-e) " "}.hudmenu{width:42px;height:42px;font-size:20px}}
@@ -2073,18 +2073,16 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div class="hud" id="hud">
         <button type="button" id="hudMenu" class="hudmenu" aria-label="Menu">☰</button>
         <div class="hudlogo" aria-label="EarnVille Town"><span class="logo"><svg viewBox="0 0 28 28" width="22" height="22"><path d="M14 4.5 L24.5 13.6 H21.6 V23.5 H16.6 V17.6 H11.4 V23.5 H6.4 V13.6 H3.5 Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg></span><span class="game"><span class="g1">Earn</span><span class="g2">Ville</span><span class="g1 g3">Town</span></span></div>
-        <button type="button" id="hudHow" class="hc hc-how" aria-label="How to Play"><small>How to Play</small><b>📖</b></button>
         <button type="button" id="hudUndo" class="hc hc-undo" aria-label="Undo"><small>Undo</small><b>↩️</b></button>
         <div class="hc hc-hol" id="hcHol" hidden><small id="hHolName">Holiday</small><b id="hHol"></b></div><button type="button" class="hc hc-town" id="hcTown" aria-label="My Towns"><small>Town</small><b id="hTown">🏡</b></button>
-        <div class="hudsp"></div>
         <div class="hudgrp">
-          <button type="button" class="hc hc-new" id="hcNew" hidden><small>What's New</small><b>✨ See it</b></button>
           <button type="button" class="hc hc-spend" id="hcSpend"><small>Checking</small><b id="hSpend">$0</b></button>
           <button type="button" class="hc hc-save" id="hcSave"><small>Savings</small><b id="hSave">$0</b></button>
           <button type="button" class="hc hc-inv" id="hcInv"><small>Investments</small><b id="hInv">$0</b></button>
           <button type="button" class="hc hc-church" id="hcChurch" title="Church Account: build church things"><small>Church</small><b id="hChurch">$0</b></button>
           <button type="button" class="hc hc-tax" id="hcTax" title="Tax Account: build town things"><small>Tax</small><b id="hTax">$0</b></button>
           <button type="button" class="hc hc-worth hc-feed" id="hcWorth"><small>Updates</small><b id="hWorth">🔔 <span id="hFeedN">View</span></b></button>
+          <button type="button" class="hc hc-new" id="hcNew" aria-label="What's New"><small>New</small><b>✨</b></button>
         </div>
       </div>
       <div id="evHsBar" class="evhsbar" hidden></div>
@@ -4334,7 +4332,8 @@ function drawHolidayBanner(){
   const tw = ctx.measureText(text).width + 28;
   let x = cw / 2, y = (cw < 1000 ? (cw < 640 ? 112 : 70) : 14) + (document.documentElement.classList.contains('evapp') ? 24 : 0);
   try {   // sit in the gap between the left and right boxes of the top bar; if it doesn't fit, go just under the bar
-    const cr = cv.getBoundingClientRect(), L = $('hudHow').getBoundingClientRect(), R = $('hcSpend').getBoundingClientRect();
+    const cr = cv.getBoundingClientRect(), Hd = $('hud').getBoundingClientRect(); y = Math.max(y, Hd.bottom - cr.top + 6);   // just under the top bar
+    const L = {width: 0}, R = {width: 0};
     if (L.width && R.width) { const a = L.right - cr.left, b = R.left - cr.left; x = cw / 2; if (x - tw / 2 >= a + 8 && x + tw / 2 <= b - 8) y = L.top - cr.top + (L.height - 30) / 2; else y = Math.max(L.bottom, R.bottom) - cr.top + 8; }   // always centered on the page
   } catch (e) {}
   ctx.fillStyle = 'rgba(255,255,255,.94)'; roundRect(x - tw / 2, y, tw, 30, 15); ctx.fill();
@@ -11811,7 +11810,7 @@ const TOUR = [   // short and simple: one idea per step
   {el: onTown(() => { setBuild(true); return $('kidBar'); }), title: '🛠️ Build', text: 'Use your Investments to build houses and grow your town.'},
   {el: offBuild(() => $('shopBtn')), title: '🛍️ Shop', text: 'Buy toys with Checking, or save up for something big like a bike or a puppy.'},
   {el: offBuild(() => $('hsBtn')), title: '👫 Play Together', text: 'Play games with a friend in their town, once a parent says yes.'},
-  {el: offBuild(() => $('hudHow')), title: '🎉 You\'re ready!', text: 'Tap 📖 any time to see this again. Now go earn your first dollar!'}
+  {el: offBuild(() => $('hudMenu')), title: '🎉 You\'re ready!', text: 'Tap ☰ and How to Play any time to see this again. Now go earn your first dollar!'}
 ];
 let tourI = -1, tourList = null, tourDone = null;   // tourList: the steps being shown (How to play, or a one-step pointer)
 function startTour(){
@@ -12734,7 +12733,7 @@ $('tourAgain').onclick = () => { closeDlg(); setTimeout(startTour, 200); };
 $('howTop').onclick = () => startTour();
 $('hudUndo').onclick = () => { const u = $('undoBtn'); if (u && !u.disabled) u.click(); else toast('Nothing to undo right now.', 'warn'); };
 $('pctClose').onclick = () => { $('pctDlg').hidden = true; };
-$('hudHow').onclick = () => { closeDrawer(); if (!$('evJobDlg').hidden) return; startTour(); };
+if ($('hudHow')) $('hudHow').onclick = () => { closeDrawer(); if (!$('evJobDlg').hidden) return; startTour(); };   // (How to Play lives in the ☰ menu now)
 $('renameOpen').onclick = () => { $('renameInput').value = S.name || ''; $('townDlg').hidden = true; $('renTownDlg').hidden = false; setTimeout(() => { const i = $('renameInput'); i.focus(); try { i.select(); } catch (e) {} }, 60); };
 const renClose = () => { $('renameInput').blur(); $('renTownDlg').hidden = true; openDlg(); };
 $('rnClose').onclick = renClose;
@@ -14824,7 +14823,7 @@ const wnSeenId = () => { const v = store && store.wnSeen; return v === 'update' 
 function wnShow(){
   const btn = $('hcNew'); if (!btn || !store || !S) return;
   if (store.wnSeen == null && S.made === todayISO()) { store.wnSeen = WN_LATEST; save(); }   // a brand new player has nothing "new" to catch up on
-  btn.hidden = !!window.__evDemo; btn.classList.toggle('fresh', (wnSeenId() || '') < WN_LATEST); const bb = btn.querySelector('b'); if (bb) bb.textContent = btn.classList.contains('fresh') ? '✨ See it' : '📜 All updates';   // always there, so you can look back at all the updates; it glows when something is new
+  btn.hidden = false; btn.classList.toggle('fresh', (wnSeenId() || '') < WN_LATEST);   // ✨ New is always on the top bar (far right); it glows when something is new   // always there, so you can look back at all the updates; it glows when something is new
 }
 function wnOpen(){
   const seen = wnSeenId() || '', fresh = WN_RELEASES.filter(r => r.id > seen), older = WN_RELEASES.filter(r => r.id <= seen);
