@@ -1164,6 +1164,16 @@ function askOutside(){
   });
 }
 $('townBtn').onclick = goOutside;
+/* ☰ the menu (top left, like in the town) */
+$('menuBtn').onclick = () => {
+  const items = [['out', '🚪', 'Go outside', 'Back to your town'], ...(myHall() ? [['style', '🎨', 'Hall style', 'Italian Club or Polish Hall']] : []), ['kid', '🔁', 'Switch player', 'Let someone else play'],
+    ['inv', '📨', 'Invite friends', 'Ask a friend to come to your hall'], ['friends', '👫', 'Add or change friends', 'Friends you can play with'], ['bell', '🔔', 'Notifications', 'Hear when friends invite you']];
+  pop(`<div class="bigic">☰</div><h2>Menu</h2><div class="hmenu">${items.map(([k, e, t, d]) => `<button type="button" data-m="${k}"><span>${e}</span><b>${t}<small>${d}</small></b></button>`).join('')}</div><div class="btns"><button type="button" data-x="1">Done</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closePop;
+    b.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { const k = x.dataset.m; closePop();
+      ({out: () => $('townBtn').click(), style: () => $('styleBtn').click(), kid: () => $('kidSwitch').click(), inv: () => $('invBtn').click(), friends: () => openFriends(), bell: () => $('bellBtn').click()})[k](); });
+  });
+};
 $('kidSwitch').onclick = guardQuit(() => { if (kids.length > 1) { NET.hallLeave(host, me.pid); location.href = location.pathname + '?pick' + (NET.mock ? '&mock=' + encodeURIComponent(qs.get('mock')) : ''); } else toast('Your family has one player. Make another town in EarnVille Town to add a player.'); });
 
 /* ---------- sign in ---------- */
