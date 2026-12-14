@@ -53,7 +53,11 @@ async function boot(){
   friends = await fr;
   friends.forEach(f => { HOSTNAME[f.uid] = nice(f.email) + "'s"; }); HOSTNAME[user.uid] = 'Your';
   if (!kids.length) kids = [{id: user.uid.slice(0, 12) + '-guest', name: short(user.email).slice(0, 20) || 'Player', guest: true}];
-  const saved = qs.get('kid') || localStorage.getItem('evhall-kid:' + user.uid), pick = kids.find(k => k.id === saved);
+  let saved = qs.get('kid') || localStorage.getItem('evhall-kid:' + user.uid), pick = kids.find(k => k.id === saved);
+  if (!pick && qs.get('kid') && qs.get('pick') == null) {   // the town you came from may still be saving to your account: look again before asking who's playing
+    for (let i = 0; i < 4 && !pick; i++) { await new Promise(ok => setTimeout(ok, 1500)); try { kids = await NET.kids(); } catch (e) {} pick = kids.find(k => k.id === saved); }
+    if (!pick) { saved = localStorage.getItem('evhall-kid:' + user.uid); pick = kids.find(k => k.id === saved); }
+  }
   if (kids.length === 1) enterAs(kids[0]);
   else if (pick && qs.get('pick') == null) enterAs(pick);   // ?kid= comes from tapping Go inside in EarnVille Town
   else pickKid();
@@ -1153,7 +1157,7 @@ $('bellBtn').onclick = async () => {
   const p = await Notification.requestPermission(); toast(p === 'granted' ? '🔔 You\'ll get a notification when someone invites you or it\'s your turn.' : 'Notifications are off. You can turn them on in your browser settings.', p === 'granted' ? 'good' : 'warn');
 };
 $('styleBtn').onclick = () => pickStyle(false);
-const goOutside = guardQuit(open => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html?from=hall' + (typeof open === 'string' ? '&open=' + encodeURIComponent(open) : '') + (me.pid ? '&town=' + encodeURIComponent(me.pid) : '') + ['vf', 'vt', 'vn', 'vw', 'vm'].map(k => qs.get(k) ? '&' + k + '=' + encodeURIComponent(qs.get(k)) : '').join(''); });   // back out the hall's front door, in the same town
+const goOutside = guardQuit(open => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html?from=hall' + (typeof open === 'string' ? '&open=' + encodeURIComponent(open) : '') + (me.pid ? '&town=' + encodeURIComponent(me.pid) : '') + (qs.get('vf') === host || NET.mock || host === NET.user.uid ? ['vf', 'vt', 'vn', 'vw', 'vm'].map(k => qs.get(k) ? '&' + k + '=' + encodeURIComponent(qs.get(k)) : '').join('') : '&vf=' + encodeURIComponent(host)); });   // a friend's hall: go out into THEIR town   // back out the hall's front door, in the same town
 $('doorBtn').onclick = goOutside;
 function askOutside(){
   if (me.game) return;

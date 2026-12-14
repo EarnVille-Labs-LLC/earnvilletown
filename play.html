@@ -6994,6 +6994,14 @@ function backFromHall(){
   };
   const openK = q.get('open'); if (openK) { const tryOpen = (n = 0) => { const b = $('menuDlg') && $('menuDlg').querySelector('[data-menu="' + openK.replace(/[^a-z]/g, '') + '"]'); if (b && typeof cw !== 'undefined' && cw) setTimeout(() => b.click(), 900); else if (n < 40) setTimeout(() => tryOpen(n + 1), 200); }; tryOpen(); }   // ☰ picked in the hall's menu: open it here
   const vt = q.get('vt'), vf = q.get('vf');
+  if (vf && !vt && !(meUser() && meUser().uid === vf)) {   // left a friend's hall (switched there, or came by invite): go out into one of THEIR towns
+    const go = async (n = 0) => { if (typeof syncOn !== 'undefined' && syncOn && !meUser() && n < 40) { setTimeout(() => go(n + 1), 250); return; }
+      try { const ts = (await friendTownsOf({uid: vf})).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)), t = ts[0];
+        if (t) { await liveJoin({fam: vf, uid: t.uid, name: t.name || 'their town', who: ''}, 'play'); if (hsVisit) setTimeout(out, 200); return; } } catch (e) { console.warn('friend town', e); }
+      toast('🏡 Your friend\'s town couldn\'t open, so you\'re back in your own town.', 'warn'); setTimeout(out, 300); };
+    setTimeout(go, 500);
+    return true;
+  }
   if (vt && vf) {   // the hall was in a friend's town: go back into that town, at the hall's door
     const t = {fam: vf, uid: vt, name: q.get('vn') || 'their town', who: q.get('vw') || ''}, mine = keyOfUid(vt), me = meUser();
     if (mine && me && me.uid === vf) t.own = mine;
@@ -12419,6 +12427,10 @@ async function kidsCheck(){
   kidsChecked = true; await kidsLoad(); if (!$('kidsDlg').hidden) return;
   if (!kidsCloud && kidsRef()) { kidsChecked = false; setTimeout(() => { try { kidsCheck(); } catch (e) {} }, 8000); return; }   // the account didn't answer yet: don't ask for kids you may already have added on another device
   const towns = Object.entries(store.list || {}).filter(([, t]) => !t.archived); if (!towns.length) return;   // a brand-new account names its first town (and picks its kid) there
+  { let fixed = 0;   // kids set up on two devices get different ids: a town whose kid has the same name belongs to that kid, no need to ask
+    for (const [key, t] of towns) if (t.kid && !kidById(t.kid.id)) { const n = String(t.kid.name || '').trim().toLowerCase(), m = n && (kidsList || []).filter(k => String(k.name || '').trim().toLowerCase() === n);
+      if (m && m.length === 1) { t.kid = {...m[0]}; if (key === store.cur && S) S.kid = {...m[0]}; t.savedAt = Date.now(); fixed++; } }
+    if (fixed) { try { save(); } catch (e) {} } }
   const ok = t => t.kid && kidById(t.kid.id);
   if (!(kidsList && kidsList.length) || kidsList.some(k => !k.name || !k.born)) { kidsSetup(null); kidsStep1(kidsList && kidsList.length ? '🎚️ Every child needs a name and an age.' : ''); return; }
   const orphans = towns.filter(([, t]) => !ok(t)); if (!orphans.length) return;
