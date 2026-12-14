@@ -892,6 +892,11 @@ body.evvisit .hstab{display:none}
 .ptinv b{color:#c2182b;font-size:15px}.pthide{background:#fff7e0;border-color:#f0a020}.pthide b{color:#a35a00}.ptinv.pthide button{background:#f08a00}.ptinv span{font-size:13px;font-weight:700;color:#5a3a40}.ptinv button{align-self:flex-start;border:0;border-radius:12px;padding:8px 12px;background:#e5323f;color:#fff;font:inherit;font-weight:800;cursor:pointer}
 .lwgh{margin:4px 0 8px;font-family:var(--display);font-size:18px;color:#1f3550}
 .lwgames{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.pthud{position:absolute;top:calc(84px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;background:#fff;border-radius:18px;padding:7px 10px;box-shadow:0 6px 20px #0003;font-family:Fredoka,sans-serif;max-width:calc(100% - 20px)}
+.pthud[hidden]{display:none}
+.pthud .ptname{font-weight:700;color:#1f3550;font-size:16px}.pthud .ptline{font-size:15px;color:#2b3a55}.pthud .ptbig{font-size:20px;color:#e53030}.pthud .ptit{color:#e53030}
+.pthud .ptbtns{display:flex;gap:5px}.pthud button{border:0;border-radius:999px;padding:7px 12px;font:700 14px Fredoka,sans-serif;background:#eef3f8;color:#1f3550;cursor:pointer}
+.pthud button.go{background:#1f9a5a;color:#fff}
 .apdesign{display:flex;flex-direction:column;gap:10px;padding:4px 2px}
 .apprev{display:flex;justify-content:center;background:#eaf4ff;border-radius:16px;padding:6px;min-height:120px;font-size:60px;align-items:center}.apprev img{width:180px;height:auto}
 .apname{display:flex;gap:8px;align-items:center;font-weight:700}.apname input{flex:1;font:700 16px Fredoka,sans-serif;border:2px solid #d7dfe8;border-radius:10px;padding:6px 9px}
@@ -3297,10 +3302,24 @@ function fixPark(){
   }
   if (fixParkSpot()) changed = true;
   if (fixAirport()) changed = true;
+  if (removeTaco()) changed = true;
   if (changed) { buildOcc(); recalcBounds(); save(); }
 }
 /* ✈️ Older towns may have a 1-runway airport (2 rows). Every airport has 2 runways now (3 rows): if the extra row
    behind it isn't free, take the airport off the map so it can be put down again in a spot that fits. */
+/* 🌮 The Taco Truck was taken out of the game: take it off the map and give the money back to Investments */
+function removeTaco(){
+  if ((typeof hsVisit !== 'undefined' && hsVisit) || window.__evDemo) return false;   // (never in a friend's town)
+  let back = 0, any = false;
+  if ((S.opened && S.opened.taco) || (S.jobPlaces && S.jobPlaces.taco)) { any = true; back += 50; if (S.opened) delete S.opened.taco; if (S.jobPlaces) delete S.jobPlaces.taco; }
+  const tacos = (S.biz || []).filter(b => !b.civ && /taco truck/i.test(b.name || ''));
+  for (const b of tacos) { any = true; const put = +b.put || 0; back += put; S.invested = r2(Math.max(0, (S.invested || 0) - put)); S.contributed = r2(Math.max(0, (S.contributed || 0) - put)); }
+  if (tacos.length) S.biz = S.biz.filter(b => !tacos.includes(b));
+  if (!any) return false;
+  S.cash = r2((S.cash || 0) + back);
+  if (back) setTimeout(() => { try { toast(`🌮 The Taco Truck closed for good. Your ${fmt(back, true)} went back to Investments.`, 'good'); } catch (e) {} }, 2500);
+  return true;
+}
 function fixAirport(){
   const a = S.airport; if (!a || a.v2) return false;   // (already done)
   const pos = S.jobPlaces && S.jobPlaces.airport, oldRows = (a.runways || 1) + 1;
@@ -10204,6 +10223,7 @@ $('hcTown').onclick = () => { if (hsVisit || window.__evDemo || KIDS) return; op
 function ui(){
   hudTown(); try { feedBadge(); } catch (e) {}
   if (S.map.bld.tower || S.map.parkW == null || S.map.bld.park || S.airport) fixPark();
+  else if (removeTaco()) { buildOcc(); save(); }   // 🌮 (fixPark does this too)
   if (S.schoolNew) { delete S.schoolNew; if (!window.__evDemo) { setTimeout(() => toast('🏫 Your town has a new School! Find it with the yellow school bus out front.', 'good'), 1500); save(); } }
   const ctrls = document.querySelectorAll('.panel button, .panel input, .panel select');
   if (!KIDS) ctrls.forEach(c => { c.disabled = false; });
@@ -13649,11 +13669,12 @@ function apDraw(objs){
   const me = apGame; if (!me || !me.F) return;
   objs.push([1e9, () => { ctx.save(); ctx.translate(me.F.x0, me.F.y0); ctx.scale(me.F.k, me.F.k); try { me.G.draw(ctx); } finally { ctx.restore(); } }]);
 }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && typeof apGame !== 'undefined' && apGame) apGame.G.over = true; });   // ⌨️ Esc = Clock out
 function apHud(html, st){
   let h = $('apHud');
   if (!h) { h = document.createElement('div'); h.id = 'apHud'; h.className = 'pthud'; ($('stage') || document.body).appendChild(h);
     h.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (!b || !apGame) return; if (b.dataset.ap === 'out') apGame.G.over = true; else toast('✈️ Drag from a plane to the ▶ end of its runway' + (apDesign().heli ? ', and from a 🚁 helicopter to the H' : '') + '. Keep them apart!', 'good'); }); }
-  const s = `<span class="ptname">✈️ Airport</span><span class="ptline">${html}</span><span class="ptbtns"><button type="button" data-ap="how" aria-label="How to play">❓</button>${st.ready || st.crash ? '' : '<button type="button" class="go" data-ap="out">✋ Clock out</button>'}</span>`;
+  const s = `<span class="ptname">✈️ Airport</span><span class="ptline">${html}</span><span class="ptbtns"><button type="button" data-ap="how" aria-label="How to play">❓</button>${st.crash ? '' : '<button type="button" class="go" data-ap="out">✋ Clock out</button>'}</span>`;
   if (h.dataset.s !== s) { h.dataset.s = s; h.innerHTML = s; }
   h.hidden = false;
 }
