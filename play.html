@@ -6863,10 +6863,19 @@ async function hallCount(fam){
 }
 /* your own hall, never picked yet: the first tap on it asks which one */
 const hallNeedsPick = () => !hsVisit && !window.__evDemo && !!hallMe() && hallStyles[hallMe()] === null;
-function pickHallStyle(after){
+const hallPickFirst = () => { try { if (window.__evDemo || hsVisit || !hallMe()) return false; hallWatch(hallFam() || hallMe()); return hallStyles[hallMe()] === null; } catch (e) { return false; } };
+/* the hall is next to place and its look was never picked: ask which hall first (once nothing else is on screen), then show where to place it */
+setInterval(() => { try {
+  if (!S || !S.map || setupName() !== 'hall') return;
+  if (!hallPickFirst()) { if ($('setupBar').hidden && tourI < 0 && !firstMe) showSetup(); return; }
+  $('setupBar').hidden = true;
+  if (document.querySelector('.overlay:not([hidden])') || (typeof tourI !== 'undefined' && tourI >= 0) || firstMe) return;
+  pickHallStyle(() => { showSetup(); toast(setupSpot() ? '🏛️ Now tap anywhere in the yellow to place it!' : '🏛️ Now find a spot for it! There\'s no 2 by 2 room yet, so see the yellow box below.', 'good'); }, true);
+} catch (e) {} }, 1200);
+function pickHallStyle(after, before){   // before: picked before placing the hall in town
   const ST = window.EVStyle.STYLES; let pick = hallStyleNow();   // tap back and forth between the two, then confirm
   const card = k => `<button type="button" class="hxpick" data-hx="${k}"><img src="${ST[k].pic}" alt=""><b>${ST[k].icon} ${ST[k].name}</b><small>${ST[k].blurb}</small></button>`;
-  hsPop(`<div class="hsbig">🏛️</div><h2>Pick your Dolci Hall</h2><p>Tap each one to see it on your hall, then confirm. Friends see it when they visit, and you can change it later inside the hall with 🎨 Hall style.</p><div class="hxpicks">${card('italian')}${card('polish')}</div><div class="hsbtns"><button type="button" class="hsgo" data-hxok="1"></button></div>`,
+  hsPop(`<div class="hsbig">🏛️</div><h2>${before ? '🎉 New! Pick your Dolci Hall' : 'Pick your Dolci Hall'}</h2><p>${before ? 'A place to play Chess, Checkers, Euchre and Texas Hold\'em with friends. First pick the one you like, then you\'ll place it in your town. You can change it later inside the hall with 🎨 Hall style.' : 'Tap each one to see it on your hall, then confirm. Friends see it when they visit, and you can change it later inside the hall with 🎨 Hall style.'}</p><div class="hxpicks">${card('italian')}${card('polish')}</div><div class="hsbtns"><button type="button" class="hsgo" data-hxok="1"></button></div>`,
     () => { const box = $('hsPopBody'), me = hallMe();
       const paint = () => { box.querySelectorAll('[data-hx]').forEach(x => x.classList.toggle('on', x.dataset.hx === pick)); box.querySelector('[data-hxok]').textContent = `✅ Yes, make it the ${ST[pick].name}`; };
       box.querySelectorAll('[data-hx]').forEach(b => b.onclick = () => { pick = b.dataset.hx; hallPreview = pick; paint(); playSound('tap'); });   // the building in town changes as you tap
@@ -9485,7 +9494,13 @@ function showSetup(){
   const n = setupName();
   $('setupBar').hidden = !n || tourI >= 0 || !$('codeDlg').hidden || firstMe;
   if (!n) return;
-  if (S.map.hallNew && n === 'hall') { $('setupText').innerHTML = `<b>🏛️ New! Tap anywhere in the yellow to place your Dolci Hall</b><small>Play Chess, Checkers, Euchre and Texas Hold'em with friends inside</small>`; return; }
+  if (n === 'hall' && hallPickFirst()) { $('setupBar').hidden = true; return; }   // first pick which hall, then place it
+  if (n === 'hall') { const only = S.map.setup.length === 1, room = !!setupSpot(), nm = window.EVStyle && EVStyle.STYLES[hallStyleNow()] ? EVStyle.STYLES[hallStyleNow()].name : 'Dolci Hall';
+    $('setupSkip').textContent = room ? (only ? '✨ Place it for me' : '✨ Place the rest for me') : '✨ Add land and place it for me';
+    $('setupText').innerHTML = room ? `<b>🏛️ Tap anywhere in the yellow to place your ${esc(nm)}</b><small>It takes 4 squares (2 by 2)</small>`
+      : `<b>🏛️ No room for your ${esc(nm)} yet!</b><small>It needs 4 empty squares in a 2 by 2 block. Use ✋ Move to make room, or tap the button and we'll add a free spot of land at the edge of your town.</small>`;
+    return; }
+  $('setupSkip').textContent = '✨ Place the rest for me';
   const done = SETUP_ORDER.length - S.map.setup.length;
   $('setupText').innerHTML = `<b>👆 Tap anywhere in the yellow to place your ${n === 'myhouse' ? 'house' : esc(BLD[n].name)}</b><small>${done + 1} of ${SETUP_ORDER.length}</small>`;
 }
@@ -9565,7 +9580,7 @@ function setupTap(x, y){
   S.map.bld[n] = [t[0], t[1]];
   S.map.setup.shift();
   playSound('home'); burst();
-  if (!S.map.setup.length) { delete S.map.setup; S.map.setupDone = 1; makeRain('home'); if (S.map.hallNew) { delete S.map.hallNew; setTimeout(() => toast('🎉 Your Dolci Hall is built! Tap it to pick how it looks and go inside.', 'good'), 600); } else setTimeout(learnPrompt, 900); }
+  if (!S.map.setup.length) { delete S.map.setup; S.map.setupDone = 1; makeRain('home'); if (S.map.hallNew) { delete S.map.hallNew; setTimeout(() => toast(hallNeedsPick() ? '🎉 Your Dolci Hall is built! Tap it to pick how it looks and go inside.' : '🎉 Your Dolci Hall is built! Tap it to go inside and play with friends.', 'good'), 600); } else setTimeout(learnPrompt, 900); }
   buildOcc(); save(); showSetup(); ui();
   return true;
 }
@@ -9575,7 +9590,7 @@ function placeRestForMe(){   // the buildings not placed yet go on good spots ne
   delete S.map.setup;
   for (const n of rest) { placeBld(S.map, n, S.homes || [], S.biz); const b = S.map.bld[n]; if (b) for (const [a, c] of footprint({type: 'bld', name: n}, b[0], b[1])) delete S.map.trees[K(a, c)]; }
   S.map.setupDone = 1; buildOcc(); save(); showSetup(); ui(); playSound('home'); makeRain('home');
-  if (S.map.hallNew) { delete S.map.hallNew; save(); toast('🎉 Your Dolci Hall is built! Tap it to pick how it looks and go inside.', 'good'); } else setTimeout(learnPrompt, 600);
+  if (S.map.hallNew) { delete S.map.hallNew; save(); toast(hallNeedsPick() ? '🎉 Your Dolci Hall is built! Tap it to pick how it looks and go inside.' : '🎉 Your Dolci Hall is built! Tap it to go inside and play with friends.', 'good'); } else setTimeout(learnPrompt, 600);
 }
 $('setupSkip').onclick = placeRestForMe;
 
