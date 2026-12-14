@@ -1156,6 +1156,7 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .bldpop::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-10px;border:10px solid transparent;border-bottom:0;border-top-color:#fff}
 .bldpop b{display:block;font-family:var(--display);font-size:19px;color:#1f3550;margin:0 18px 4px}.bldpop p{margin:0 0 10px;font-size:13.5px;font-weight:600;color:#4a5a6a;line-height:1.35}
 .bldpop .bpgo{width:100%;border:0;border-radius:12px;padding:11px;background:#2f6fd0;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;box-shadow:0 3px 0 #1f4f9a}
+.bldpop .bpgo.bpalt{margin-top:7px;background:#fff;color:#2f6fd0;box-shadow:inset 0 0 0 2px #2f6fd0;padding:8px;font-size:14px}
 .bldpop .bpx{position:absolute;top:6px;right:8px;border:0;background:#eef3f8;border-radius:50%;width:26px;height:26px;font-size:12px;cursor:pointer;color:#5a6b7d}
 .infocard{position:absolute;left:12px;top:calc(var(--hudh,84px) + 8px);z-index:5;width:min(310px,calc(100% - 24px));background:var(--paper);border-radius:14px;padding:14px 16px;box-shadow:0 8px 24px rgba(10,40,70,.25)}
 .infocard h3{margin:0 0 2px;font-family:var(--display);font-weight:600;font-size:18px;padding-right:30px}
@@ -6949,7 +6950,7 @@ async function hallCount(fam){
 }
 /* your own hall, never picked yet: the first tap on it asks which one */
 const hallNeedsPick = () => !hsVisit && !window.__evDemo && !!hallMe() && hallStyles[hallMe()] === null;
-const hallPickFirst = () => { try { if (window.__evDemo || hsVisit || !hallMe()) return false; hallWatch(hallFam() || hallMe()); return hallStyles[hallMe()] === null; } catch (e) { return false; } };
+const hallPickFirst = () => { try { if (window.__evDemo || hsVisit || !hallMe()) return false; hallWatch(hallFam() || hallMe()); return !(S.map && S.map.hallAsked); } catch (e) { return false; } };   // asked once per town, right before you place it
 /* the hall is next to place and its look was never picked: ask which hall first (once nothing else is on screen), then show where to place it */
 setInterval(() => { try {
   if (!S || !S.map || setupName() !== 'hall') return;
@@ -6966,7 +6967,7 @@ function pickHallStyle(after, before){   // before: picked before placing the ha
       const paint = () => { box.querySelectorAll('[data-hx]').forEach(x => x.classList.toggle('on', x.dataset.hx === pick)); box.querySelector('[data-hxok]').textContent = `✅ Yes, make it the ${ST[pick].name}`; };
       box.querySelectorAll('[data-hx]').forEach(b => b.onclick = () => { pick = b.dataset.hx; hallPreview = pick; paint(); playSound('tap'); });   // the building in town changes as you tap
       box.querySelector('[data-hxok]').onclick = () => {
-        const st = pick; hallStyles[me] = st; hallPreview = null; hsPopClose(); playSound('home'); burst();
+        const st = pick; hallStyles[me] = st; hallPreview = null; hsPopClose(); playSound('home'); burst(); if (before && S.map) { S.map.hallAsked = 1; try { save(); } catch (e) {} }
         EVStyle.set(st).catch(() => toast('That did not save. Check your internet and try again.', 'warn'));
         toast(`${ST[st].icon} Your Dolci Hall is the ${ST[st].name}!`, 'good');
         if (after) after();
@@ -7009,7 +7010,7 @@ function goHallNow(){
   const v = hsVisit && hsVisit.info && hsVisit.info.townUid ? hsVisit.info : null;   // in a friend's town: come back out into it
   const back = v ? '&vf=' + encodeURIComponent(v.familyUid || '') + '&vt=' + encodeURIComponent(v.townUid) + '&vn=' + encodeURIComponent(v.townName || '') + '&vw=' + encodeURIComponent(v.who || '') + '&vm=' + encodeURIComponent((hsVisit && hsVisit.live) || 'play') : '';
   try { save(); } catch (e) {}
-  location.href = '/hall.html?host=' + encodeURIComponent(fam) + (kid ? '&kid=' + encodeURIComponent(kid) : '') + back;
+  location.href = '/hall.html?host=' + encodeURIComponent(fam) + (kid ? '&kid=' + encodeURIComponent(kid) : '') + (!v && S && S.name ? '&tn=' + encodeURIComponent(S.name) : '') + back;   // tn: your town's name, shown at the top of the hall
 }
 const DRAW = {tower:now => drawTower(now), church:() => drawChurch(), irs:now => drawIRS(now), myhouse:() => drawMyHouse(), bank:() => drawBank(), shop:() => drawShop(), school:now => drawSchool(10, 10, now), hall:now => drawHall(now)};
 
@@ -10835,9 +10836,10 @@ function showBldPop(name){
   cancelAnimationFrame(bldPopRaf);
   if (!name) { el.hidden = true; return; }
   const d = BLD_POP[name];
-  el.innerHTML = `<button type="button" class="bpx" aria-label="Close">✕</button><b>${d.e} ${esc(BLD[name].name)}</b><p>${typeof d.t === 'function' ? d.t() : d.t}</p><button type="button" class="bpgo">${d.b || '🚪 Go inside'}</button>`;
+  el.innerHTML = `<button type="button" class="bpx" aria-label="Close">✕</button><b>${d.e} ${esc(BLD[name].name)}</b><p>${typeof d.t === 'function' ? d.t() : d.t}</p><button type="button" class="bpgo">${d.b || '🚪 Go inside'}</button>${name === 'hall' && !hsVisit && window.EVStyle ? '<button type="button" class="bpgo bpalt">🎨 Change which hall</button>' : ''}`;
   el.querySelector('.bpx').onclick = () => { selected = null; renderInfo(); };
   el.querySelector('.bpgo').onclick = () => { const n = bldPopName; selected = null; renderInfo(); if (d.go) d.go(); else walkInto(n); };
+  if (el.querySelector('.bpalt')) el.querySelector('.bpalt').onclick = () => { selected = null; renderInfo(); pickHallStyle(null); };   // 🎨 Italian club or Polish hall
   el.hidden = false;
   const place = () => {
     if (!bldPopName || el.hidden || !S.map.bld[bldPopName]) return;
