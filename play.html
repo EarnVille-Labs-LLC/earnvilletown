@@ -9180,6 +9180,7 @@ function flipStage(h){
 }
 /* While a house to sell is being built: a little yard sign at the front of the lot. FOR SALE in red and white, and under it a black rider with the Dolci Group name and logo. */
 const DOLCI_IMG = new Image(); DOLCI_IMG.src = '/dolci-sign.png';
+const DOLCI_BLACK = new Image(); DOLCI_BLACK.src = '/dolci-black.png';   // the office wall sign
 const dolciLogo = (cx, cy, w) => { if (DOLCI_IMG.complete && DOLCI_IMG.naturalWidth) { const h = w * DOLCI_IMG.naturalHeight / DOLCI_IMG.naturalWidth; ctx.drawImage(DOLCI_IMG, cx - w / 2, cy - h / 2, w, h); } else { ctx.fillStyle = '#fff'; ctx.font = `bold ${w / 7}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DOLCI GROUP', cx, cy); ctx.textBaseline = 'alphabetic'; } };
 const yardText = (t, cx, cy, size, col, maxW) => { ctx.fillStyle = col; ctx.font = `bold ${size}px Fredoka, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t, cx, cy, maxW); ctx.textBaseline = 'alphabetic'; };
 function drawYardSign(x, y, sold, rent){
@@ -22760,8 +22761,7 @@ function drawOffice(c2, g){
   R(30, 306, 112, 26, 6, '#33373c'); T('WELCOME', 86, 325, 'bold 14px Fredoka, sans-serif', '#d5dade');
   // the Dolci Group sign
   R(166, 60, 150, 92, 8, '#ffffff'); c2.strokeStyle = '#dde1e5'; c2.lineWidth = 2; lgRound(c2, 166, 60, 150, 92, 8); c2.stroke();
-  c2.strokeStyle = '#2fa84f'; c2.lineWidth = 5; c2.lineJoin = 'round'; c2.beginPath(); c2.moveTo(182, 104); c2.lineTo(196, 90); c2.lineTo(210, 104); c2.stroke(); c2.lineWidth = 4; c2.beginPath(); c2.moveTo(186, 100); c2.lineTo(186, 116); c2.lineTo(206, 116); c2.lineTo(206, 100); c2.stroke();
-  T('DOLCI', 262, 98, 'bold 22px Fredoka, sans-serif', '#2fa84f'); T('GROUP', 262, 121, 'bold 20px Fredoka, sans-serif', '#2b2f33'); T('REAL ESTATE', 241, 140, 'bold 10px Fredoka, sans-serif', '#2b2f33');
+  if (DOLCI_BLACK.complete && DOLCI_BLACK.naturalWidth) c2.drawImage(DOLCI_BLACK, 177, 85, 128, 41);   // the main black Dolci Group logo
   // the key box on the wall
   R(446, 110, 118, 126, 10, '#b07a45'); R(456, 132, 98, 96, 6, '#f6ead6'); T('🔑 KEYS', 505, 127, 'bold 14px Fredoka, sans-serif', '#ffffff');
   const KC = ['#e5487f', '#2f8fd8', '#f4b400', '#1f9a5a', '#8a4fd0', '#ef6c2f'];
