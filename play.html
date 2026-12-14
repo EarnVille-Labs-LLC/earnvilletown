@@ -2120,6 +2120,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div id="menuDlg" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle"><div class="sheet menusheet">
         <div class="sheet-head"><h2 id="menuTitle">☰ Menu</h2><button id="menuClose" class="x evdonebtn" type="button" aria-label="Close">Done ✓</button></div>
         <div class="menugrid">
+          <button type="button" data-menu="me"><span>🙂</span><b>Me</b><small>Your name, your look and your clothes</small></button>
           <button type="button" data-menu="towns"><span>🏡</span><b>My Towns</b><small>Switch towns, start a new one, rename</small></button>
           <button type="button" data-menu="parents"><span>👨‍👩‍👧</span><b>Parents</b><small>Budget percents, job limit, friends</small></button>
           <button type="button" data-menu="live"><span>👫</span><b>Play Together Friends</b><small>Parents: invite a family by email, or answer an invite</small></button>
@@ -19229,7 +19230,8 @@ $('menuClose').onclick = () => { $('menuDlg').hidden = true; };
 $('menuDlg').addEventListener('click', e => { if (e.target === $('menuDlg')) $('menuDlg').hidden = true; });
 $('menuDlg').querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
   const k = b.dataset.menu; $('menuDlg').hidden = true;
-  if (k === 'towns') { openDlg(); townDlgOnly('towns'); }
+  if (k === 'me') { if (hsVisit) toast('Go back to your own town to change how you look.', 'warn'); else openMe(); }
+  else if (k === 'towns') { openDlg(); townDlgOnly('towns'); }
   else if (k === 'parents') $('grownBtn').click();
   else if (k === 'how') startTour();
   else if (k === 'live') askCode('Friends', 'Type the 4-digit parent code to invite or manage friends.', openFriends);   // parents: invite a friend's family by email
