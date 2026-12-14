@@ -961,6 +961,7 @@ body.evvisit .hstab{display:none}
 .kidsheet{width:min(520px,100%)}.kidsheet .kpar{background:#eef6ff;border:2px solid #cfe3f2;border-radius:14px;padding:10px 12px;font-size:14px;color:#2a4560;margin:0}
 .kidrow{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;background:#fff;border:2px solid #e3e8ee;border-radius:14px;padding:8px}
 .kidrow input,.kidrow select{font:700 15px Nunito,system-ui,sans-serif;border:2px solid #d5dde6;border-radius:10px;padding:8px;min-width:0;background:#fff;color:#17283a}
+.lwsafe{border:0;background:#f3f6fa;border-radius:10px;width:34px;height:34px;font-size:16px;cursor:pointer;flex:none;margin-left:6px}
 .kidrow .kidtype{grid-column:1/-1;display:flex;align-items:center;gap:8px;font:700 13px Nunito,system-ui,sans-serif;color:#1f3550;background:#fff7e0;border-radius:10px;padding:6px 9px}.kidrow .kidtype input{width:18px;height:18px}
 .saytype{display:flex;gap:6px;margin:6px 0 2px}.saytype input{flex:1;min-width:0;font:700 16px Nunito,system-ui,sans-serif;border:2px solid #d5dde6;border-radius:999px;padding:9px 14px}.saytype button{border:0;border-radius:999px;background:#1f9a5a;color:#fff;font:800 15px Nunito,system-ui,sans-serif;padding:9px 16px;cursor:pointer}.saynote{margin:2px 0 6px!important;font-size:12px!important}
 .kidrow .kx{border:0;background:#fde8e8;color:#a32020;border-radius:10px;width:36px;height:36px;font-weight:900;cursor:pointer}
@@ -2916,7 +2917,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script><script src="/hall/gameart.js?v=2"></script>
+<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/safety.js?v=2"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script><script src="/hall/gameart.js?v=2"></script>
 <script>
 /* EarnVille accounts. Parents sign up with email and password (Firebase Authentication) and must confirm
    their email. Once signed in, the game boots and saves each town to the parent's account in Firestore,
@@ -13211,7 +13212,10 @@ const kidCanType = k => !!k && kidTeen(k) && !k.noType;
 /* ✍️ typed messages start with ✍️, so players under 13 (or with typing off) see that someone typed, not what they typed */
 const TYPED = '✍️ ';
 function myCanType(){ try { const h = (typeof hsVisit !== 'undefined' && hsVisit && hsVisit.home && hsVisit.home.kid) ? hsVisit.home : S; return kidCanType(h && h.kid); } catch (e) { return false; } }
-const sayShow = m => (m && String(m).startsWith('✍️') && !myCanType()) ? '✍️ typed a message (for 13 and up)' : m;
+const sayShow = m => (m && String(m).startsWith('✍️')) ? (myCanType() ? (window.EVSafe ? EVSafe.mask(m) : m) : '✍️ typed a message (for 13 and up)') : m;
+const safeBlocked = uid => !!(window.EVSafe && EVSafe.isBlocked(uid));
+const msgLog = {};   // the last few things each family said, so a 🚩 report can include them
+const logMsg = (uid, m) => { if (!uid || !m) return; const l = msgLog[uid] || (msgLog[uid] = []); if (l[l.length - 1] !== m) l.push(String(m)); if (l.length > 8) l.shift(); };
 const kidById = id => (kidsList || []).find(k => k.id === id) || null;
 const MONTHS_L = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 let kidsDraft = [], kidsThen = null;
@@ -17077,7 +17081,10 @@ function openSay(){
     <div class="hsmsgs saygrid">${tab.m.map((m, i) => `<button type="button" data-sm="${i}">${m}</button>`).join('')}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
     () => { const p = $('hsPopBody'); p.querySelector('.hslater').onclick = hsPopClose;
-      if (canType) p.querySelector('#sayType').onsubmit = e => { e.preventDefault(); const t = String($('sayTypeIn').value || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!t) return; hsPopClose(); saySend(TYPED + t); };
+      if (canType) p.querySelector('#sayType').onsubmit = e => { e.preventDefault(); const t = String($('sayTypeIn').value || '').replace(/\s+/g, ' ').trim().slice(0, 80); if (!t) return;
+        const c = window.EVSafe ? EVSafe.check(t) : {ok: true, text: t};
+        if (!c.ok) { toast('🛡️ ' + c.why, 'warn'); return; }
+        hsPopClose(); saySend(TYPED + c.text); if (c.hit) setTimeout(() => toast('🛡️ Some words were hidden. Please be kind!', 'warn'), 400); };
       const fill = () => { const t = SAY_TABS.find(x => x.k === sayTab) || SAY_TABS[0];
         p.querySelectorAll('[data-st]').forEach(b => b.classList.toggle('on', b.dataset.st === t.k));
         p.querySelector('.saygrid').innerHTML = t.m.map((m, i) => `<button type="button" data-sm="${i}">${m}</button>`).join('');
@@ -17154,12 +17161,14 @@ function liveSubscribe(fam, town){
       const me = liveMyId(), seen = new Set(); let arrived = false;
       snap.docs.forEach(doc => {
         if (doc.id === me) return;
-        const d = doc.data(); seen.add(doc.id);
+        const d = doc.data();
+        if (safeBlocked(d.uid)) { delete livePl[doc.id]; return; }   // 🚫 someone you blocked
+        seen.add(doc.id);
         const p = livePl[doc.id] || (livePl[doc.id] = {rx: d.x, ry: d.y, k: 0});
         const was = p.d; p.d = d; if (liveFresh(d) && (!was || !liveFresh(was))) arrived = true;
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
-        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else sayHeard(d.name, sayShow(d.msg), {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
+        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; logMsg(d.uid, d.msg); if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else sayHeard(d.name, sayShow(d.msg), {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
         ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d); rpsSeen(doc.id, d); partySeen(doc.id, d); kraceSeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); evStat('Hide & Seek · looked'); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running! If they leave the game, they stay hidden here for later.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
@@ -17296,12 +17305,12 @@ async function ptPoll(){
     await Promise.all(list.map(async t => { try { const d = await ptIsOnline(t); if (d) { now.add(t.uid); ptWhere[t.uid] = d; } } catch (e) {} }));
     const fresh = [...now].filter(id => !ptOnline.has(id));
     ptOnline = now; ptPaint();
-    for (const t of list) { const d = ptWhere[t.uid]; if (!d || !d.say || !d.sayAt || !now.has(t.uid)) continue;   // 💬 a friend in another town said something
+    for (const t of list) { const d = ptWhere[t.uid]; if (!d || !d.say || !d.sayAt || !now.has(t.uid) || safeBlocked(t.fam)) continue;   // 💬 a friend in another town said something
       if (ptFirst || ptSaySeen[t.uid] === d.sayAt) { ptSaySeen[t.uid] = d.sayAt; continue; }
       ptSaySeen[t.uid] = d.sayAt;
       if (Date.now() - d.sayAt > 120000 || (livePl[t.uid] && liveFresh(livePl[t.uid].d))) continue;   // old, or they're right here (they already heard it in town)
       const town = d.whereUid && d.whereFam ? {fam: d.whereFam, uid: d.whereUid, name: d.where || t.name} : {fam: t.fam, uid: t.uid, name: t.name};
-      sayHeard(t.name, sayShow(d.say), {town, home: {fam: t.fam, uid: t.uid, name: t.name}}); break; }
+      logMsg(t.fam, d.say); sayHeard(t.name, sayShow(d.say), {town, home: {fam: t.fam, uid: t.uid, name: t.name}}); break; }
     if (!ptFirst && fresh.length && document.visibilityState === 'visible') ptNotify(list.find(t => t.uid === fresh[0]), fresh.length);
     ptFirst = false;
   } finally { ptBusy = false; }
@@ -17590,12 +17599,24 @@ function liveWho(){
   const v = hsVisit && hsVisit.live ? hsVisit : null, owner = v ? v.info.townName : (S && S.name);
   const rows = Object.entries(livePl).filter(([, p]) => liveFresh(p.d)).map(([id, p]) => { const d = p.d, own = v && d.role === 'host';
     const doing = d.act === '__sneak' || d.hide ? '🙈 Hiding somewhere…' : d.role === 'watch' ? '👀 Watching' : d.act && d.act[0] === '~' ? `🟢 Here now</small><small class="lwdo">${esc(d.act.slice(1))}` : d.act ? `🟢 Here now</small><small class="lwdo">🎉 Playing on ${esc(d.act)}` : '🟢 Here now';
-    return `<div class="lwrow"><span class="lwav">${liveFace(d)}</span><span class="lwt"><b>${esc(d.name)}</b><small>${doing}</small></span>${own ? '<span class="lwown">🏡 Owner</span>' : ''}</div>`; }).join('');
+    return `<div class="lwrow"><span class="lwav">${liveFace(d)}</span><span class="lwt"><b>${esc(d.name)}</b><small>${doing}</small></span>${own ? '<span class="lwown">🏡 Owner</span>' : ''}${d.uid && meUser() && d.uid !== meUser().uid ? `<button type="button" class="lwsafe" data-safe="${esc(id)}" title="Report or block" aria-label="Report or block ${esc(d.name)}">🛡️</button>` : ''}</div>`; }).join('');
   const me = `<div class="lwrow"><span class="lwav">${S && S.person === 'girl' ? '👧' : '🧒'}</span><span class="lwt"><b>You</b><small>🟢 ${v ? 'Visiting' : 'In your town'}</small></span>${v ? '' : '<span class="lwown">🏡 Owner</span>'}</div>`;
   hsPop(`<h2>👫 Who's in ${esc(owner || 'this town')}</h2><div class="lwlist">${rows}${me}</div>
     ${!v || v.live === 'play' ? `<h3 class="lwgh">🎮 Pick a game</h3><div class="lwgames">${LIVE_GAMES.map(g => `<button type="button" data-g="${g.k}" style="--gc:${g.c}"><span class="lwart">${g.art}</span><b>${g.n}</b><small>${g.sub}</small></button>`).join('')}</div><button type="button" class="hsclose2" data-g="hshow">❓ How to play Hide &amp; Seek</button>` : ''}
     <div class="hsbtns"><button type="button" class="hslater">Close</button></div>`,
-    () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { hsPopClose(); x.dataset.g === 'hide' ? hsGameTap() : x.dataset.g === 'hshow' ? liveHsHow() : liveBtn(x.dataset.g); }); });
+    () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { hsPopClose(); x.dataset.g === 'hide' ? hsGameTap() : x.dataset.g === 'hshow' ? liveHsHow() : liveBtn(x.dataset.g); });
+      b.querySelectorAll('[data-safe]').forEach(x => x.onclick = () => { const p = livePl[x.dataset.safe]; if (!p || !p.d || !window.EVSafe) return; hsPopClose(); safeMenu(p.d.uid, p.d.name, 'Town: ' + (owner || '')); }); });
+}
+/* 🛡️ report or block a family; after blocking, leave their town if you're in it */
+function safeMenu(uid, name, where, email){
+  if (!window.EVSafe) return;
+  EVSafe.menu({uid, name, email, msgs: (msgLog[uid] || []).map(m => String(m)), where, by: liveMyName()}, kind => {
+    if (kind !== 'block') return;
+    for (const [k, p] of Object.entries(livePl)) if (p && p.d && p.d.uid === uid) delete livePl[k];
+    try { hsFriends = hsFriends.filter(f => f.uid !== uid); } catch (e) {}
+    if (hsVisit && hsVisit.info && hsVisit.info.familyUid === uid) { toast('🚫 Blocked. Taking you home.', 'good'); setTimeout(() => { if (hsVisit) endVisit(); }, 600); }
+    try { renderLiveBar(); } catch (e) {}
+  });
 }
 /* little pictures of each game for the Games screen: the same cards as the Dolci Hall (hall/gameart.js), plus Rock Paper Scissors */
 const LIVE_GAMES = [
@@ -18786,6 +18807,7 @@ async function renderFriends(){
       loadFriends()]);
     sent = a.docs.map(d => ({id: d.id, ...d.data()})).sort((x, y) => (y.at || 0) - (x.at || 0));
     got = b.docs.map(d => ({id: d.id, ...d.data()}));
+    if (window.EVSafe) { await EVSafe.load(); got = got.filter(g => !EVSafe.isBlocked(g.fromUid)); }   // 🚫 no invites from families you blocked
   } catch (e) { console.warn(e); toast('Friends could not load' + frWhy(e) + '. Check your internet and try again.', 'warn'); }
   const friendUids = new Set(hsFriends.map(f => f.uid));
   const status = s => s.status === 'accepted' ? '✓ Said yes' : s.status === 'declined' ? 'Said no' : 'Waiting';
@@ -18797,7 +18819,7 @@ async function renderFriends(){
       ${(() => { const mine = Object.values(store.list || {}).filter(t => t && t.uid && !t.archived); return mine.length ? `<div class="evinvtowns"><b>Choose which town your friend can play in</b>
         <label class="frtown frall"><input type="checkbox" id="evInvAll" checked><span>Share all my towns<small>New towns you make later are shared too.</small></span></label>
         <details class="frsome"><summary>Only pick certain towns</summary>${mine.map(t => `<label class="frtown"><input type="checkbox" data-invt value="${esc(t.uid)}" checked><span>🏘️ ${esc(t.name || 'Town')}</span></label>`).join('')}</details></div>` : ''; })()}</section>
-    <section class="evsec2"><h4>🫂 Friends</h4>${hsFriends.length ? hsFriends.map(f => `<div class="evrow"><span>${esc(f.email || 'Friend')}${frNoTowns(f) ? '<small class="frneed">⚠️ Pick which towns play together</small>' : ''}</span><span class="evrb"><button class="evgo${frNoTowns(f) ? ' glow' : ''}" type="button" data-frt="${esc(f.uid)}">🏘️ Towns</button><button class="evsec" type="button" data-unf="${esc(f.uid)}">Remove</button></span></div>`).join('') : '<p class="evnote">No friends yet.</p>'}</section>
+    <section class="evsec2"><h4>🫂 Friends</h4>${hsFriends.length ? hsFriends.map(f => `<div class="evrow"><span>${esc(f.email || 'Friend')}${frNoTowns(f) ? '<small class="frneed">⚠️ Pick which towns play together</small>' : ''}</span><span class="evrb"><button class="evgo${frNoTowns(f) ? ' glow' : ''}" type="button" data-frt="${esc(f.uid)}">🏘️ Towns</button><button class="evsec" type="button" data-unf="${esc(f.uid)}">Remove</button><button class="evsec" type="button" data-blk="${esc(f.uid)}" title="Report or block">🛡️</button></span></div>`).join('') : '<p class="evnote">No friends yet.</p>'}</section>
     ${sent.length ? `<section class="evsec2"><h4>📤 Invites you sent</h4>${sent.map(s => `<div class="evrow"><span>${esc(s.toEmail)} · <i>${status(s)}</i></span>${s.status === 'accepted' && !friendUids.has(s.toUid) ? `<button class="evgo" type="button" data-link="${esc(s.id)}">Finish</button>` : `<button class="evsec" type="button" data-cancel="${esc(s.id)}">${s.status === 'pending' ? 'Cancel' : 'Clear'}</button>`}</div>`).join('')}</section>` : ''}`;
   { const all = $('evInvAll'), rows = [...$('evFrBody').querySelectorAll('[data-invt]')];   // the towns picker under the invite
     if (all) { all.onchange = () => { rows.forEach(r => r.checked = all.checked); if (!all.checked) all.closest('label').nextElementSibling.open = true; };
@@ -18826,6 +18848,11 @@ async function renderFriends(){
   $('evFrBody').querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { try { await fdb().collection('invites').doc(b.dataset.cancel).delete(); } catch (e) {} renderFriends(); });
   $('evFrBody').querySelectorAll('[data-link]').forEach(b => b.onclick = () => linkFriend(sent.find(s => s.id === b.dataset.link), u));
   $('evFrBody').querySelectorAll('[data-frt]').forEach(b => b.onclick = () => frChooseTowns(hsFriends.find(f => f.uid === b.dataset.frt)));
+  $('evFrBody').querySelectorAll('[data-blk]').forEach(b => b.onclick = () => { const f = hsFriends.find(x => x.uid === b.dataset.blk); if (!f) return; closeFriends && closeFriends(); safeMenu(f.uid, f.email || 'Friend', 'Friends list', f.email); });
+  { const bl = window.EVSafe ? Object.entries(EVSafe.blocked()) : [];   // 🚫 families you blocked (a parent can unblock)
+    if (bl.length) { const sec = document.createElement('section'); sec.className = 'evsec2'; sec.innerHTML = `<h4>🚫 Blocked</h4><p class="evnote">They can't visit, message you or send invites. Unblocking doesn't make you friends again: you'd send a new invite.</p>${bl.map(([uid, x]) => `<div class="evrow"><span>${esc(x.email || x.name || 'A family')}</span><button class="evsec" type="button" data-unb="${esc(uid)}">Unblock</button></div>`).join('')}`;
+      $('evFrBody').appendChild(sec);
+      sec.querySelectorAll('[data-unb]').forEach(b => b.onclick = async () => { const n = 2 + Math.floor(Math.random() * 7), m = 3 + Math.floor(Math.random() * 6); if (prompt(`Grown-ups only: what is ${n} + ${m}?`) !== String(n + m)) { toast('That\'s not right. Ask a grown-up.', 'warn'); return; } await EVSafe.unblock(b.dataset.unb); toast('Unblocked.', 'good'); renderFriends(); }); } }
   $('evFrBody').querySelectorAll('[data-unf]').forEach(b => b.onclick = async () => {
     try { await Promise.all([fdb().collection('friends/' + u.uid + '/with').doc(b.dataset.unf).delete(), fdb().collection('friends/' + b.dataset.unf + '/with').doc(u.uid).delete()]); } catch (e) { console.warn(e); }
     toast('Friend removed.', 'good'); renderFriends();
@@ -18873,7 +18900,9 @@ async function hsInviteCheck(){
   setTimeout(stormCheck, 3000);   // ❄️ a snowstorm (the test site starts one by itself)
   loadFriends();   // a family you invited may have said yes: share the towns you picked and tell you
   try {
-    const snap = await fdb().collection('invites').where('toEmail', '==', (u.email || '').toLowerCase()).where('status', '==', 'pending').get();
+    const snap0 = await fdb().collection('invites').where('toEmail', '==', (u.email || '').toLowerCase()).where('status', '==', 'pending').get();
+    if (window.EVSafe) await EVSafe.load();
+    const snap = {docs: snap0.docs.filter(d => !safeBlocked(d.data().fromUid))};
     const n = snap.docs.length, b = $('evInvTip');
     window.__evInvN = n; window.__evInvFrom = snap.docs.map(d => d.data().fromEmail || 'A family');
     const mi = document.querySelector('[data-menu=live]'); if (mi) { mi.classList.toggle('hasinv', n > 0); mi.dataset.n = n; }
