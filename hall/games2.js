@@ -311,15 +311,56 @@ const MM = [
   {k: 'sunny', n: 'Sunny Sparks', suit: '#f4b400', cape: '#e5372a', mask: '#b37a00', e: '☀️', skin: '#e0b48a', hair: '#3a2a1a'},
   {k: 'frosty', n: 'Frosty Fox', suit: '#5fb4e8', cape: '#ffffff', mask: '#1f5f8a', e: '❄️', skin: '#f7d7b8', hair: '#e8d8b0'}];
 const mmInfo = k => MM.find(m => m.k === k);
-function heroSVG(m){   // a little hero standing proud: cape, suit, mask and a badge on the chest
-  return `<svg viewBox="0 0 60 70" aria-hidden="true"><path d="M17 26 L9 62 Q30 68 51 62 L43 26 Z" fill="${m.cape}" stroke="#0002"/>
-    <rect x="21" y="25" width="18" height="24" rx="6" fill="${m.suit}"/><rect x="22" y="47" width="6" height="16" rx="3" fill="${m.suit}"/><rect x="32" y="47" width="6" height="16" rx="3" fill="${m.suit}"/>
-    <rect x="21" y="60" width="8" height="5" rx="2" fill="${m.mask}"/><rect x="31" y="60" width="8" height="5" rx="2" fill="${m.mask}"/>
-    <path d="M21 30 Q13 36 18 44" stroke="${m.suit}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M39 30 Q47 36 42 44" stroke="${m.suit}" stroke-width="5" fill="none" stroke-linecap="round"/>
-    <rect x="21" y="44" width="18" height="3.5" fill="${m.mask}"/><circle cx="30" cy="33" r="6" fill="#fff" stroke="${m.mask}" stroke-width="1.5"/><text x="30" y="36" font-size="7" text-anchor="middle">${m.e}</text>
-    <circle cx="30" cy="15" r="9" fill="${m.skin}"/><path d="M21 13 Q30 3 39 13 Q35 8 30 8 Q25 8 21 13Z" fill="${m.hair}"/>
-    <rect x="21.5" y="12.5" width="17" height="5" rx="2.5" fill="${m.mask}"/><circle cx="26.5" cy="15" r="1.6" fill="#fff"/><circle cx="33.5" cy="15" r="1.6" fill="#fff"/>
-    <path d="M26.5 20 Q30 22.5 33.5 20" stroke="#5a2a1a" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>`;
+/* each hero has their own body shape, so every pair looks different at a glance (not just a new color) */
+function heroSVG(m){
+  const eyes = (x1, x2, y, c = '#fff') => `<circle cx="${x1}" cy="${y}" r="1.7" fill="${c}"/><circle cx="${x2}" cy="${y}" r="1.7" fill="${c}"/>`;
+  const smile = (x, y, w = 4) => `<path d="M${x - w} ${y} Q${x} ${y + 3} ${x + w} ${y}" stroke="#5a2a1a" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+  const badge = (x, y, r = 5.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${m.mask}" stroke-width="1.4"/><text x="${x}" y="${y + 2.6}" font-size="${r * 1.25}" text-anchor="middle">${m.e}</text>`;
+  const body = {
+    piggy: () => `<path d="M14 30 L6 64 Q30 70 54 64 L46 30 Z" fill="${m.cape}"/>
+      <ellipse cx="30" cy="44" rx="17" ry="15" fill="${m.suit}"/><rect x="18" y="55" width="7" height="10" rx="3" fill="${m.suit}"/><rect x="35" y="55" width="7" height="10" rx="3" fill="${m.suit}"/>
+      <circle cx="30" cy="20" r="13" fill="#f7b3c8"/><path d="M19 11 L17 3 L25 9 Z M41 11 L43 3 L35 9 Z" fill="#f08fb0"/>
+      <rect x="18" y="15" width="24" height="5.5" rx="2.7" fill="${m.mask}"/>${eyes(24, 36, 17.7)}<ellipse cx="30" cy="25" rx="5.5" ry="4" fill="#f08fb0"/><circle cx="28" cy="25" r="1" fill="#8a1f4a"/><circle cx="32" cy="25" r="1" fill="#8a1f4a"/>${badge(30, 45, 6)}`,
+    turtle: () => `<ellipse cx="30" cy="44" rx="22" ry="17" fill="#2c7a46"/><path d="M14 44 Q30 22 46 44 Q30 60 14 44Z" fill="${m.suit}" stroke="#0f5a33" stroke-width="1.5"/>
+      <path d="M22 40 L30 34 L38 40 L34 50 L26 50Z" fill="none" stroke="#0f5a33" stroke-width="1.3"/>
+      <ellipse cx="14" cy="60" rx="6" ry="4" fill="#7cc864"/><ellipse cx="46" cy="60" rx="6" ry="4" fill="#7cc864"/>
+      <path d="M6 30 L16 32 L11 38 L20 39" stroke="${m.cape}" stroke-width="3" fill="none" stroke-linejoin="round"/>
+      <ellipse cx="30" cy="20" rx="12" ry="10" fill="#7cc864"/><rect x="19" y="15" width="22" height="5" rx="2.5" fill="${m.mask}"/>${eyes(25, 35, 17.5)}${smile(30, 23)}<text x="30" y="48" font-size="9" text-anchor="middle">${m.e}</text>`,
+    zippy: () => `<path d="M20 22 L12 66 L30 60 L48 66 L40 22 Z" fill="${m.cape}"/>
+      <rect x="22" y="24" width="16" height="26" rx="4" fill="#fff"/><path d="M22 29 h16 M22 35 h16 M22 41 h16 M22 47 h16" stroke="${m.suit}" stroke-width="2.6"/>
+      <rect x="23" y="48" width="5" height="17" rx="2" fill="#fff" stroke="${m.suit}"/><rect x="32" y="48" width="5" height="17" rx="2" fill="#fff" stroke="${m.suit}"/>
+      <ellipse cx="30" cy="13" rx="7" ry="10" fill="#fff" stroke="${m.suit}" stroke-width="1.2"/><path d="M27 4 v18 M33 4 v18" stroke="${m.suit}" stroke-width="1.6"/>
+      <path d="M24 5 L22 -1 L27 3 Z M36 5 L38 -1 L33 3 Z" fill="${m.suit}"/><path d="M30 2 Q36 6 31 10" stroke="${m.suit}" stroke-width="3" fill="none"/>
+      <rect x="22.5" y="9.5" width="15" height="4.5" rx="2.2" fill="${m.mask}"/>${eyes(26.5, 33.5, 11.7)}<ellipse cx="30" cy="19.5" rx="4" ry="2.6" fill="#d9d9d9"/>${badge(30, 37, 4.8)}`,
+    bubble: () => `<circle cx="30" cy="22" r="17" fill="#bff0f7" opacity=".6" stroke="${m.cape}" stroke-width="1.5"/><path d="M19 13 Q23 8 28 8" stroke="#fff" stroke-width="2" fill="none"/>
+      <path d="M17 38 Q30 30 43 38 L47 62 Q30 68 13 62 Z" fill="${m.cape}" opacity=".9"/><circle cx="30" cy="48" r="12" fill="${m.suit}"/>
+      <rect x="22" y="57" width="6" height="9" rx="3" fill="${m.suit}"/><rect x="32" y="57" width="6" height="9" rx="3" fill="${m.suit}"/>
+      <circle cx="30" cy="22" r="10" fill="${m.skin}"/><path d="M20 20 Q30 8 40 20 Q35 13 30 13 Q25 13 20 20Z" fill="${m.hair}"/>
+      <rect x="21" y="19" width="18" height="5" rx="2.5" fill="${m.mask}"/>${eyes(26, 34, 21.5)}${smile(30, 27, 3.5)}${badge(30, 48, 5)}
+      <circle cx="8" cy="20" r="3" fill="none" stroke="${m.cape}"/><circle cx="52" cy="14" r="4" fill="none" stroke="${m.cape}"/><circle cx="50" cy="30" r="2" fill="none" stroke="${m.cape}"/>`,
+    rocket: () => `<rect x="38" y="28" width="9" height="22" rx="4" fill="#9aa4b0"/><path d="M38 50 L42.5 62 L47 50 Z" fill="#ffb020"/><path d="M40 50 L42.5 57 L45 50 Z" fill="#ffe27a"/>
+      <path d="M24 24 L16 56 L28 52 Z" fill="${m.cape}"/>
+      <path d="M24 24 h12 l2 26 h-16 Z" fill="${m.suit}"/><rect x="24" y="49" width="5" height="16" rx="2" fill="${m.suit}"/><rect x="31" y="49" width="5" height="16" rx="2" fill="${m.suit}"/>
+      <path d="M36 28 L46 20" stroke="${m.suit}" stroke-width="4" stroke-linecap="round"/><circle cx="47" cy="19" r="2.5" fill="${m.skin}"/>
+      <path d="M21 15 Q30 -3 39 15 Z" fill="${m.suit}"/><path d="M30 0 L32 6 L28 6 Z" fill="${m.mask}"/><circle cx="30" cy="16" r="8.5" fill="${m.skin}"/><path d="M22 14 Q30 4 38 14Z" fill="${m.suit}"/>
+      <rect x="22.5" y="13" width="15" height="4.5" rx="2.2" fill="${m.mask}"/>${eyes(26.5, 33.5, 15.2, '#2b3a55')}${smile(30, 20, 3)}${badge(30, 33, 4.6)}`,
+    maple: () => `<path d="M12 26 L6 62 L54 62 L48 26 Z" fill="${m.cape}"/>
+      <rect x="15" y="26" width="30" height="28" rx="5" fill="${m.suit}"/><rect x="16" y="52" width="11" height="13" rx="3" fill="${m.suit}"/><rect x="33" y="52" width="11" height="13" rx="3" fill="${m.suit}"/>
+      <rect x="7" y="28" width="9" height="18" rx="4" fill="${m.suit}"/><rect x="44" y="28" width="9" height="18" rx="4" fill="${m.suit}"/><circle cx="11.5" cy="47" r="4" fill="${m.skin}"/><circle cx="48.5" cy="47" r="4" fill="${m.skin}"/>
+      <rect x="19" y="8" width="22" height="19" rx="6" fill="${m.skin}"/><path d="M30 -1 L33 5 L39 3 L36 9 L24 9 L21 3 L27 5 Z" fill="#e5372a"/>
+      <rect x="19" y="13" width="22" height="5" rx="2.5" fill="${m.mask}"/>${eyes(25, 35, 15.5)}<path d="M24 22 h12" stroke="#5a2a1a" stroke-width="1.6" stroke-linecap="round"/>${badge(30, 38, 6.5)}`,
+    sunny: () => `${Array.from({length: 12}, (_, i) => { const a = i * Math.PI / 6, x1 = 30 + Math.cos(a) * 17, y1 = 38 + Math.sin(a) * 17, x2 = 30 + Math.cos(a) * 25, y2 = 38 + Math.sin(a) * 25; return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${m.cape}" stroke-width="3" stroke-linecap="round"/>`; }).join('')}
+      <circle cx="30" cy="38" r="16" fill="${m.suit}"/><rect x="22" y="52" width="6" height="13" rx="3" fill="${m.mask}"/><rect x="32" y="52" width="6" height="13" rx="3" fill="${m.mask}"/>
+      <circle cx="30" cy="33" r="9.5" fill="${m.skin}"/><path d="M21 31 Q30 20 39 31 Q35 26 30 26 Q25 26 21 31Z" fill="${m.hair}"/>
+      <rect x="21" y="30" width="18" height="5" rx="2.5" fill="${m.mask}"/>${eyes(26, 34, 32.5)}${smile(30, 38, 3.5)}<text x="30" y="50.5" font-size="6" text-anchor="middle">${m.e}</text>`,
+    frosty: () => `<path d="M40 52 Q58 44 54 26 Q50 40 40 44 Z" fill="#ef8a3c"/><path d="M54 26 Q56 34 50 38 Q52 30 54 26Z" fill="#fff"/>
+      <path d="M18 28 L12 60 Q30 66 46 58 L42 28 Z" fill="${m.cape}" stroke="#cfe3f0"/>
+      <ellipse cx="30" cy="42" rx="11" ry="13" fill="${m.suit}"/><ellipse cx="30" cy="45" rx="6" ry="8" fill="#fff"/><rect x="22" y="52" width="6" height="13" rx="3" fill="#ef8a3c"/><rect x="32" y="52" width="6" height="13" rx="3" fill="#ef8a3c"/>
+      <path d="M17 12 L19 -2 L27 8 Z M43 12 L41 -2 L33 8 Z" fill="#ef8a3c"/><path d="M20 9 L20.5 2 L25 8 Z M40 9 L39.5 2 L35 8 Z" fill="#fff"/>
+      <path d="M16 12 Q30 4 44 12 L36 26 Q30 30 24 26 Z" fill="#ef8a3c"/><path d="M24 26 Q30 30 36 26 L33 20 L27 20 Z" fill="#fff"/><circle cx="30" cy="27" r="1.6" fill="#2b2b2b"/>
+      <rect x="18" y="13" width="24" height="5" rx="2.5" fill="${m.mask}"/>${eyes(24.5, 35.5, 15.5)}${badge(30, 40, 4.6)}`
+  };
+  return `<svg viewBox="0 -3 60 73" aria-hidden="true">${(body[m.k] || body.piggy)()}</svg>`;
 }
 function mmFace(id){ const m = mmInfo(id.split(':')[0]); return m ? `${heroSVG(m)}<small>${m.n}</small>` : ''; }
 function mmFlip(s, seat, i){

@@ -81,7 +81,7 @@ async function enterAs(k){
   if (innerWidth < 700) { cam.zoom = 2.2; centerOn(me.x, me.y); }
   localStorage.setItem('evhall-kid:' + NET.user.uid, k.id);
   $('gate').hidden = true; $('app').hidden = false;
-  if (!looks[k.id]) { looks[k.id] = me.look; NET.saveHallLook(k.id, me.look); setTimeout(() => { toast(`👋 Welcome to the ${hallName()}, ${esc(me.name)}! Tap <b>Me</b> to change how you look.`, 'good'); }, 900); }
+  if (!looks[k.id]) { looks[k.id] = me.look; NET.saveHallLook(k.id, me.look); setTimeout(() => { toast(`👋 Welcome to the ${hallName()}, ${esc(me.name)}! Change how you look in the 👕 closet in your house.`, 'good'); }, 900); }
   // go to the hall where friends are; if nobody is around, your own
   let best = NET.hostFor(), most = 0;
   const want = qs.get('host'), wanted = want && !NET.mock && (want === NET.user.uid || friends.some(f => f.uid === want));   // the hall you walked into from a town
@@ -1043,7 +1043,7 @@ $('meTabs').addEventListener('click', e => { const b = e.target.closest('[data-t
 $('mePane').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; let v = b.dataset.v; if (v === 'true') v = true; else if (v === 'false') v = false; me.look = Object.assign({}, me.look, {[b.dataset.k]: v}); if (b.dataset.k === 'top' && v === 'dress') me.look.bot = 'skirt'; renderMe(); saveLook(); });
 $('meRand').onclick = () => { me.look = lookRandom(); renderMe(); saveLook(); };
 $('meX').onclick = () => { $('meDlg').hidden = true; };
-$('meBtn').onclick = openMe;
+if ($('meBtn')) $('meBtn').onclick = openMe;   // (Me left the bottom bar: change your look in the 👕 closet in your house)
 let lookT = 0;
 function saveLook(){ clearTimeout(lookT); lookT = setTimeout(() => { looks[me.pid] = me.look; NET.saveHallLook(me.pid, me.look); send(true); }, 600); }
 
