@@ -7752,10 +7752,11 @@ setInterval(() => { try {
     if (a.k !== 'hallinv' || hallInvSeen[key]) return; hallInvSeen[key] = 1;
     if (Date.now() - (d.actAt || 0) > 180000) return;   // an old invite
     try { playSound('stars'); } catch (e) {}
-    hsPop(`<div class="hsbig">📨🏛️</div><h2>${esc(d.name || 'A friend')} invited ${a.to ? esc(a.to) : 'you'}!</h2><p>Come to their ${esc(a.hall || 'hall')} and play together?</p>
+    const gn = a.game && a.game.n;
+    hsPop(`<div class="hsbig">📨🏛️</div><h2>${esc(d.name || 'A friend')} invited ${a.to ? esc(a.to) : 'you'}${gn ? ' to play ' + esc(gn) : ''}!</h2><p>${gn ? `Come to their table in the ${esc(a.hall || 'hall')}? You'll sit right down in the game.` : `Come to their ${esc(a.hall || 'hall')} and play together?`}</p>
       <div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">🏛️ Yes, let's go!</button></div>`, () => {
       const b = $('hsPopBody'); b.querySelector('.hslater').onclick = () => { hsPopClose(); col.doc(doc.id).delete().catch(() => {}); };
-      b.querySelector('.hsgo').onclick = () => { col.doc(doc.id).delete().catch(() => {}); try { save(); } catch (e) {} setTimeout(() => { location.href = '/hall.html?host=' + encodeURIComponent(a.host); }, 200); };
+      b.querySelector('.hsgo').onclick = () => { col.doc(doc.id).delete().catch(() => {}); try { save(); } catch (e) {} setTimeout(() => { location.href = '/hall.html?host=' + encodeURIComponent(a.host) + (a.game && a.game.t ? '&join=' + encodeURIComponent(a.game.t + ':' + a.game.g) : ''); }, 200); };
     });
   }), e => console.warn('hall invites', e));
 } catch (e) {} }, 3000);
