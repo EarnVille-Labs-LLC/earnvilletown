@@ -90,6 +90,7 @@ async function enterAs(k){
   const back = resumeAfterUpdate(k.id, best);
   joinHall(back ? back.host : best);
   if (back) restoreAfterUpdate(back); else welcomeSong();
+  watchInvites();
   requestAnimationFrame(frame);
   setInterval(() => send(true), BEAT);
   setInterval(driver, 600);
@@ -1078,6 +1079,55 @@ async function openFriends(){
   B.querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { try { await NET.cancelInvite(b.dataset.cancel); } catch (e) {} openFriends(); });
   B.querySelectorAll('[data-link]').forEach(b => b.onclick = async () => { try { await NET.linkFriend(inv.sent.find(s => s.id === b.dataset.link)); toast('Friends!', 'good'); } catch (e) { toast('That did not work. Try again.', 'warn'); } openFriends(); });
   B.querySelectorAll('[data-unf]').forEach(b => b.onclick = async () => { if (!confirm('Remove this friend? Your families will stop playing together.')) return; try { await NET.unfriend(b.dataset.unf); toast('Friend removed.', 'good'); } catch (e) {} openFriends(); });
+}
+/* ---------- 📨 Invite friends: tap a friend and they get "come to my hall!" (in the hall or in EarnVille Town) ---------- */
+const invSent = {};
+$('invBtn').onclick = async () => {
+  pop('<div class="bigic">📨</div><h2>Invite friends</h2><p class="gnote">Loading your friends…</p>');
+  try { friends = await NET.friends(); friends.forEach(f => { HOSTNAME[f.uid] = HOSTNAME[f.uid] || nice(f.email) + "'s"; }); } catch (e) { console.warn(e); }
+  if (!friends.length) {
+    pop(`<div class="bigic">📨</div><h2>Invite friends</h2><p>You don't have any friends yet. A grown-up can add a friend's family in <b>👫 Friends</b>.</p>
+      <div class="btns"><button type="button" class="go" data-f="1">👫 Open Friends</button><button type="button" data-x="1">Close</button></div>`, b => {
+      b.querySelector('[data-f]').onclick = () => { closePop(); openFriends(); }; b.querySelector('[data-x]').onclick = closePop; });
+    return;
+  }
+  const fams = await Promise.all(friends.map(async f => ({f, kids: await NET.friendKids(f)})));
+  const hereNames = new Set(others().map(o => String(o.d.name || '').toLowerCase()));
+  const kidBtn = (fi, ki, name) => { const key = friends[fi].uid + ':' + name, sent = invSent[key] && Date.now() - invSent[key] < 120000, here = hereNames.has(name.toLowerCase());
+    return `<button type="button" class="invkid${sent ? ' sent' : ''}" data-inv="${fi}:${ki}"${here ? ' disabled' : ''}><span>👤</span><b>${esc(name)}</b><i>${here ? '✅ Here now' : sent ? '✓ Invited' : '📨 Invite'}</i></button>`; };
+  pop(`<div class="bigic">📨</div><h2>Invite friends</h2><p>Tap a friend to invite them into your ${hallName()}. They get the invite right away.</p>
+    <div class="invlist">${fams.map(({f, kids}, fi) => `<div class="invfam"><h4>${esc(nice(f.email))}'s family</h4><div class="invkids">${(kids.length ? kids : [{name: nice(f.email)}]).map((k, ki) => kidBtn(fi, ki, k.name)).join('')}</div></div>`).join('')}</div>
+    <div class="btns"><button type="button" data-x="1">Done</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closePop;
+    b.querySelectorAll('[data-inv]').forEach(x => x.onclick = async () => {
+      const [fi, ki] = x.dataset.inv.split(':').map(Number), {f, kids} = fams[fi], to = (kids[ki] || {name: nice(f.email)}).name;
+      x.disabled = true; x.querySelector('i').textContent = 'Sending…';
+      try {
+        await NET.sendHallInvite(f.uid, {name: me.name, act: {k: 'hallinv', host, hall: hallName(), to, from: me.name}});
+        invSent[f.uid + ':' + to] = Date.now(); x.classList.add('sent'); x.querySelector('i').textContent = '✓ Invited'; chime('pop');
+        toast(`📨 ${esc(to)} got your invite to the ${hallName()}!`, 'good');
+      } catch (e) { console.warn(e); x.disabled = false; x.querySelector('i').textContent = '📨 Invite'; toast('The invite could not be sent. Check your internet and try again.', 'warn'); }
+    });
+  });
+};
+/* someone invited you: go to their hall? */
+const seenInv = {};
+function watchInvites(){
+  NET.watchHallInvites(list => {
+    for (const d of list) {
+      const a = d.act || {}; if (a.k !== 'hallinv' || seenInv[d.id + ':' + d.actAt]) continue;
+      seenInv[d.id + ':' + d.actAt] = 1;
+      if (Date.now() - (d.actAt || 0) > 180000) continue;   // an old invite
+      if (window.EVSafe && EVSafe.isBlocked && EVSafe.isBlocked(d.uid)) continue;
+      if (a.host === host) { NET.clearHallInvite(d.id); toast(`📨 ${esc(d.name)} invited you, and you're already here! 👋`, 'good'); continue; }
+      chime('invite'); notifyAway(`📨 ${d.name} invited you to their hall!`, 'Come play in the ' + (a.hall || 'hall') + '.');
+      pop(`<div class="bigic">📨</div><h2>${esc(d.name)} invited ${a.to ? esc(a.to) : 'you'}!</h2><p>Come to ${esc(HOSTNAME[a.host] && HOSTNAME[a.host] !== 'Your' ? HOSTNAME[a.host] : d.name + "'s")} ${esc(a.hall || 'hall')} and play together?</p>
+        <div class="btns"><button type="button" class="go" data-y="1">🏛️ Yes, let's go!</button><button type="button" data-n="1">No thanks</button></div>`, b => {
+        b.querySelector('[data-n]').onclick = () => { closePop(); NET.clearHallInvite(d.id); };
+        b.querySelector('[data-y]').onclick = guardQuit(() => { closePop(); NET.clearHallInvite(d.id); if (!HOSTNAME[a.host]) HOSTNAME[a.host] = d.name + "'s"; joinHall(a.host); toast('🏛️ Welcome to ' + $('hallName').textContent + '!', 'good'); });
+      });
+    }
+  });
 }
 $('peopleBtn').onclick = () => { $('people').hidden = !$('people').hidden; };
 $('bellBtn').onclick = async () => {

@@ -7741,6 +7741,24 @@ function hxPolish(){
 const hallStyles = {}, hallWatching = {};   // family → 'italian' | 'polish' | null (never picked); undefined while loading
 const hallMe = () => { try { return firebase.auth().currentUser.uid; } catch (e) { return ''; } };
 const hallFam = () => (hsVisit && hsVisit.info && hsVisit.info.familyUid) || hallMe();
+/* 📨 A friend invited you into their hall (sent from the 🏛️ hall's "Invite friends"): show it here in the town too */
+let hallInvUid = '', hallInvUnsub = null; const hallInvSeen = {};
+setInterval(() => { try {
+  const uid = hallMe(); if (!uid || uid === hallInvUid || window.__evDemo) return;
+  if (hallInvUnsub) { try { hallInvUnsub(); } catch (e) {} } hallInvUid = uid;
+  const col = firebase.firestore().collection('live/' + uid + '/towns/hallinv/players');
+  hallInvUnsub = col.onSnapshot(snap => snap.docs.forEach(doc => {
+    const d = doc.data() || {}, a = d.act || {}, key = doc.id + ':' + d.actAt;
+    if (a.k !== 'hallinv' || hallInvSeen[key]) return; hallInvSeen[key] = 1;
+    if (Date.now() - (d.actAt || 0) > 180000) return;   // an old invite
+    try { playSound('stars'); } catch (e) {}
+    hsPop(`<div class="hsbig">📨🏛️</div><h2>${esc(d.name || 'A friend')} invited ${a.to ? esc(a.to) : 'you'}!</h2><p>Come to their ${esc(a.hall || 'hall')} and play together?</p>
+      <div class="hsbtns"><button type="button" class="hslater">No thanks</button><button type="button" class="hsgo">🏛️ Yes, let's go!</button></div>`, () => {
+      const b = $('hsPopBody'); b.querySelector('.hslater').onclick = () => { hsPopClose(); col.doc(doc.id).delete().catch(() => {}); };
+      b.querySelector('.hsgo').onclick = () => { col.doc(doc.id).delete().catch(() => {}); try { save(); } catch (e) {} setTimeout(() => { location.href = '/hall.html?host=' + encodeURIComponent(a.host); }, 200); };
+    });
+  }), e => console.warn('hall invites', e));
+} catch (e) {} }, 3000);
 function hallWatch(fam){
   if (!fam || hallWatching[fam] || !window.EVStyle || window.__evDemo) return;
   hallWatching[fam] = 1; EVStyle.watch(fam, st => { hallStyles[fam] = st; });
