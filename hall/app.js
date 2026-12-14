@@ -832,9 +832,9 @@ function renderGame(){
     if (canPick) top += `<p class="gnote">${gm.twoP ? 'Wait for a friend, or tap the open seat to play the computer.' : `Tap an open seat to add a computer player.${gm.min === gm.max ? ` ${gm.name} needs ${gm.min} players.` : ''}`}</p>`;
     if (seat >= 0 && !gm.twoP) {
       const ready = gm.min === gm.max ? filled === gm.min : filled >= gm.min;
-      if (host) top += `<div class="btns">${ready ? '<button type="button" class="go" data-g="start">▶️ Start the game</button>' : ''}<button type="button" data-g="ring">🔔 Ask everyone again</button></div>`;
+      if (host) top += `<div class="btns">${ready ? '<button type="button" class="go" data-g="start">▶️ Start the game</button>' : ''}<button type="button" data-g="invite">📨 Invite friends</button><button type="button" data-g="ring">🔔 Ask everyone again</button></div>`;
       else top += `<p class="gnote">Waiting for ${esc(nameOf(hostPid(st)))} to start the game.</p>`;
-    } else if (seat >= 0) top += `<div class="btns"><button type="button" data-g="ring">🔔 Ask everyone again</button></div>`;
+    } else if (seat >= 0) top += `<div class="btns"><button type="button" data-g="invite">📨 Invite friends</button><button type="button" data-g="ring">🔔 Ask everyone again</button></div>`;
     top += '</div>';
   }
   let body = '';
@@ -894,6 +894,7 @@ $('gameBody').addEventListener('click', e => {
   if (g === 'leave') { if (playingNow()) askQuit(null); else standUp(); return; }
   if (g === 'chat') { chatTab = 'table'; openChat(true); return; }
   if (g === 'join') { joinTable(me.game.t); return; }
+  if (g === 'invite') { openInvite({t: T.st.table, g: T.gid, kind: T.kind}); return; }
   if (g === 'ring') { me.act = {k: 'inv', g: T.gid, kind: T.kind, t: T.st.table, at: Date.now()}; send(true); toast('🔔 Everyone in the hall got the invite again!', 'good'); return; }
   if (g === 'start') { commit(T.gid, s => { startGame(s, false); }); return; }
   if (g === 'bots' || g === 'bot2') { commit(T.gid, s => { startGame(s, true); }); return; }
@@ -1082,7 +1083,10 @@ async function openFriends(){
 }
 /* ---------- 📨 Invite friends: tap a friend and they get "come to my hall!" (in the hall or in EarnVille Town) ---------- */
 const invSent = {};
-$('invBtn').onclick = async () => {
+$('invBtn').onclick = () => openInvite(null);
+/* game: {t, g, kind} when you invite from your table: they come to your hall and sit right down in your game */
+async function openInvite(game){
+  const gm = game && GAMES[game.kind];
   pop('<div class="bigic">📨</div><h2>Invite friends</h2><p class="gnote">Loading your friends…</p>');
   try { friends = await NET.friends(); friends.forEach(f => { HOSTNAME[f.uid] = HOSTNAME[f.uid] || nice(f.email) + "'s"; }); } catch (e) { console.warn(e); }
   if (!friends.length) {
@@ -1093,9 +1097,9 @@ $('invBtn').onclick = async () => {
   }
   const fams = await Promise.all(friends.map(async f => ({f, kids: await NET.friendKids(f)})));
   const hereNames = new Set(others().map(o => String(o.d.name || '').toLowerCase()));
-  const kidBtn = (fi, ki, name) => { const key = friends[fi].uid + ':' + name, sent = invSent[key] && Date.now() - invSent[key] < 120000, here = hereNames.has(name.toLowerCase());
+  const kidBtn = (fi, ki, name) => { const key = friends[fi].uid + ':' + name + (game ? ':' + game.g : ''), sent = invSent[key] && Date.now() - invSent[key] < 120000, here = !game && hereNames.has(name.toLowerCase());   // in the hall already? they can still be asked to your table
     return `<button type="button" class="invkid${sent ? ' sent' : ''}" data-inv="${fi}:${ki}"${here ? ' disabled' : ''}><span>👤</span><b>${esc(name)}</b><i>${here ? '✅ Here now' : sent ? '✓ Invited' : '📨 Invite'}</i></button>`; };
-  pop(`<div class="bigic">📨</div><h2>Invite friends</h2><p>Tap a friend to invite them into your ${hallName()}. They get the invite right away.</p>
+  pop(`<div class="bigic">${gm ? gm.icon : '📨'}</div><h2>Invite friends${gm ? ' to ' + esc(gm.name) : ''}</h2><p>${gm ? `Tap a friend to invite them to your ${esc(gm.name)} game. If they say yes, they come to your hall and sit right down at your table.` : `Tap a friend to invite them into your ${hallName()}. They get the invite right away.`}</p>
     <div class="invlist">${fams.map(({f, kids}, fi) => `<div class="invfam"><h4>${esc(nice(f.email))}'s family</h4><div class="invkids">${(kids.length ? kids : [{name: nice(f.email)}]).map((k, ki) => kidBtn(fi, ki, k.name)).join('')}</div></div>`).join('')}</div>
     <div class="btns"><button type="button" data-x="1">Done</button><button type="button" data-f="1">👫 Add or change friends</button></div>`, b => {
     b.querySelector('[data-x]').onclick = closePop; b.querySelector('[data-f]').onclick = () => { closePop(); openFriends(); };
@@ -1103,13 +1107,24 @@ $('invBtn').onclick = async () => {
       const [fi, ki] = x.dataset.inv.split(':').map(Number), {f, kids} = fams[fi], to = (kids[ki] || {name: nice(f.email)}).name;
       x.disabled = true; x.querySelector('i').textContent = 'Sending…';
       try {
-        await NET.sendHallInvite(f.uid, {name: me.name, act: {k: 'hallinv', host, hall: hallName(), to, from: me.name}});
-        invSent[f.uid + ':' + to] = Date.now(); x.classList.add('sent'); x.querySelector('i').textContent = '✓ Invited'; chime('pop');
-        toast(`📨 ${esc(to)} got your invite to the ${hallName()}!`, 'good');
+        await NET.sendHallInvite(f.uid, {name: me.name, act: {k: 'hallinv', host, hall: hallName(), to, from: me.name, ...(game ? {game: {t: game.t, g: game.g, kind: game.kind, n: gm ? gm.name : ''}} : {})}});
+        invSent[f.uid + ':' + to + (game ? ':' + game.g : '')] = Date.now(); x.classList.add('sent'); x.querySelector('i').textContent = '✓ Invited'; chime('pop');
+        toast(gm ? `${gm.icon} ${esc(to)} got your invite to play ${esc(gm.name)}!` : `📨 ${esc(to)} got your invite to the ${hallName()}!`, 'good');
       } catch (e) { console.warn(e); x.disabled = false; x.querySelector('i').textContent = '📨 Invite'; toast('The invite could not be sent. Check your internet and try again.', 'warn'); }
     });
   });
 };
+/* invited to a game: once the hall's tables have loaded, sit down in that game's open seat */
+let seatWant = null;
+function seatMe(g){ seatWant = {t: g.t, g: g.g, until: Date.now() + 15000}; trySeat(); }
+function trySeat(){
+  if (!seatWant) return;
+  const w = seatWant, T = tableGames[w.t];
+  if (T && T.gid === w.g) { seatWant = null; if (!(me.game && me.game.g === w.g)) joinTable(w.t); return; }
+  if (Date.now() > w.until) { seatWant = null; toast('That game already ended. Start a new one, or ask for another invite!', 'warn'); return; }
+  setTimeout(trySeat, 500);
+}
+{ const j = qs.get('join'); if (j && j.includes(':')) { const [t, g] = j.split(':'); setTimeout(() => seatMe({t, g}), 1500); } }   // came from EarnVille Town with a game invite
 /* someone invited you: go to their hall? */
 const seenInv = {};
 function watchInvites(){
@@ -1119,12 +1134,15 @@ function watchInvites(){
       seenInv[d.id + ':' + d.actAt] = 1;
       if (Date.now() - (d.actAt || 0) > 180000) continue;   // an old invite
       if (window.EVSafe && EVSafe.isBlocked && EVSafe.isBlocked(d.uid)) continue;
-      if (a.host === host) { NET.clearHallInvite(d.id); toast(`📨 ${esc(d.name)} invited you, and you're already here! 👋`, 'good'); continue; }
-      chime('invite'); notifyAway(`📨 ${d.name} invited you to their hall!`, 'Come play in the ' + (a.hall || 'hall') + '.');
-      pop(`<div class="bigic">📨</div><h2>${esc(d.name)} invited ${a.to ? esc(a.to) : 'you'}!</h2><p>Come to ${esc(HOSTNAME[a.host] && HOSTNAME[a.host] !== 'Your' ? HOSTNAME[a.host] : d.name + "'s")} ${esc(a.hall || 'hall')} and play together?</p>
+      const gi = a.game && GAMES[a.game.kind];
+      if (a.host === host && !gi) { NET.clearHallInvite(d.id); toast(`📨 ${esc(d.name)} invited you, and you're already here! 👋`, 'good'); continue; }
+      chime('invite'); notifyAway(gi ? `${gi.icon} ${d.name} invited you to play ${gi.name}!` : `📨 ${d.name} invited you to their hall!`, 'Come play in the ' + (a.hall || 'hall') + '.');
+      pop(`<div class="bigic">${gi ? gi.icon : '📨'}</div><h2>${esc(d.name)} invited ${a.to ? esc(a.to) : 'you'}${gi ? ' to play ' + esc(gi.name) : ''}!</h2><p>${gi ? `Come to ${esc(d.name)}'s table in the ${esc(a.hall || 'hall')}? You'll sit right down in the game.` : `Come to ${esc(HOSTNAME[a.host] && HOSTNAME[a.host] !== 'Your' ? HOSTNAME[a.host] : d.name + "'s")} ${esc(a.hall || 'hall')} and play together?`}</p>
         <div class="btns"><button type="button" class="go" data-y="1">🏛️ Yes, let's go!</button><button type="button" data-n="1">No thanks</button></div>`, b => {
         b.querySelector('[data-n]').onclick = () => { closePop(); NET.clearHallInvite(d.id); };
-        b.querySelector('[data-y]').onclick = guardQuit(() => { closePop(); NET.clearHallInvite(d.id); if (!HOSTNAME[a.host]) HOSTNAME[a.host] = d.name + "'s"; joinHall(a.host); toast('🏛️ Welcome to ' + $('hallName').textContent + '!', 'good'); });
+        b.querySelector('[data-y]').onclick = guardQuit(() => { closePop(); NET.clearHallInvite(d.id); if (!HOSTNAME[a.host]) HOSTNAME[a.host] = d.name + "'s";
+          if (a.host !== host) { joinHall(a.host); toast('🏛️ Welcome to ' + $('hallName').textContent + '!', 'good'); }
+          if (gi) seatMe(a.game); });
       });
     }
   });
