@@ -13324,7 +13324,7 @@ const kidChatTxt = k => kidTeen(k) ? (k.noType ? '<b>ready-made messages only (t
 const kidCanType = k => !!k && kidTeen(k) && !k.noType;
 /* ✍️ typed messages start with ✍️, so players under 13 (or with typing off) see that someone typed, not what they typed */
 const TYPED = '✍️ ';
-function myCanType(){ try { const h = (typeof hsVisit !== 'undefined' && hsVisit && hsVisit.home && hsVisit.home.kid) ? hsVisit.home : S; return kidCanType(h && h.kid); } catch (e) { return false; } }
+function myCanType(){ try { const h = (typeof hsVisit !== 'undefined' && hsVisit && hsVisit.home && hsVisit.home.kid) ? hsVisit.home : S; const k = h && h.kid; return kidCanType((k && k.id && h === S && typeof kidById === 'function' && kidById(k.id)) || k); } catch (e) { return false; } }   // use the kid's latest age and setting from Parents
 const sayShow = m => (m && String(m).startsWith('✍️')) ? (myCanType() ? (window.EVSafe ? EVSafe.mask(m) : m) : '✍️ typed a message (for 13 and up)') : m;
 const safeBlocked = uid => !!(window.EVSafe && EVSafe.isBlocked(uid));
 const msgLog = {};   // the last few things each family said, so a 🚩 report can include them
