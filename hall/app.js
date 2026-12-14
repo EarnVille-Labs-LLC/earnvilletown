@@ -115,7 +115,8 @@ const myHall = () => NET.mock || host === NET.user.uid;
 function applyStyle(st){
   H.setStyle(st || S.DEFAULT); document.body.classList.toggle('polish', H.style === 'polish');
   const vn = qs.get('vf') === host && qs.get('vn');   // came from the friend's town: say whose it is by their town's name too
-  $('hallName').textContent = (HOSTNAME[host] === 'Your' ? '🏡 You\'re in your ' : '👋 You\'re in ' + (HOSTNAME[host] || (NET.mock ? 'the' : 'a friend\'s')) + ' ') + hallName() + (vn && HOSTNAME[host] !== 'Your' ? ' · ' + vn : '');
+  const mine = HOSTNAME[host] === 'Your' || (myHall() && !qs.get('vf')), tn = mine ? qs.get('tn') : vn;   // 🏡 the town's name goes first, so you always know whose hall this is
+  $('hallName').innerHTML = (tn ? `🏡 <b class="tn">${esc(tn)}</b> · ` : (mine ? '🏡 ' : '👋 ')) + (mine ? 'your ' : (HOSTNAME[host] && HOSTNAME[host] !== 'Your' ? esc(HOSTNAME[host]) + ' ' : tn ? '' : (NET.mock ? 'the ' : 'a friend\'s '))) + esc(hallName());
   document.title = hallName() + ' · EarnVille';
   const q = document.querySelector('#quick button:last-child'); if (q) q.textContent = H.style === 'polish' ? 'Na zdrowie! 🥳' : 'Salute! 🥳';
   $('styleBtn').hidden = !myHall();
