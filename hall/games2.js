@@ -90,7 +90,8 @@ G.four = {
     if (st.line && st.line.length === 4) {   // ✏️ a line through the winning four
       const W = 414, cw = (W - 6 * 5) / 7, H = C4H * cw + (C4H - 1) * 5, at = i => [(i % C4W) * (cw + 5) + cw / 2, Math.floor(i / C4W) * (cw + 5) + cw / 2];
       const [x1, y1] = at(st.line[0]), [x2, y2] = at(st.line[3]), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ex = dx / L * cw * .42, ey = dy / L * cw * .42;
-      h += `<svg class="c4line" viewBox="0 0 ${W} ${H.toFixed(1)}" preserveAspectRatio="none"><line x1="${(x1 - ex).toFixed(1)}" y1="${(y1 - ey).toFixed(1)}" x2="${(x2 + ex).toFixed(1)}" y2="${(y2 + ey).toFixed(1)}"/></svg>`;
+      h += `<svg class="c4line" viewBox="0 0 ${W} ${H.toFixed(1)}" preserveAspectRatio="none">${(() => { const xy = `x1="${(x1 - ex).toFixed(1)}" y1="${(y1 - ey).toFixed(1)}" x2="${(x2 + ex).toFixed(1)}" y2="${(y2 + ey).toFixed(1)}"`;
+        return `<defs><linearGradient id="c4rb" gradientUnits="userSpaceOnUse" ${xy}><stop offset="0" stop-color="#ff3b6b"/><stop offset=".25" stop-color="#ff9f1a"/><stop offset=".5" stop-color="#2fd06b"/><stop offset=".75" stop-color="#2fa8ff"/><stop offset="1" stop-color="#a34fff"/></linearGradient></defs><line class="c4out" ${xy}/><line class="c4rb" ${xy}/>`; })()}</svg>`;   // 🌈 a rainbow line with a white edge
     }
     return h + `</div><p class="ckcount">🔴 ${pn(st, 0)} · 🟡 ${pn(st, 1)}</p>`;
   },
