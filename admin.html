@@ -77,6 +77,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 .stgrp h3{margin:0 0 6px;font-size:15px}.stgrp table{width:100%;border-collapse:collapse;font-size:14px}.stgrp td{padding:3px 0;border-top:1px solid #e9eef3}.stgrp td.n{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;padding-left:8px}.stgrp td small{color:#6b7c8d;font-weight:600}
 .dethead{display:flex;flex-wrap:wrap;gap:8px 20px;font-weight:700;font-size:14px;margin-bottom:8px;color:#36495c}
 @media (max-width:600px){.bars{grid-template-columns:repeat(7,minmax(0,1fr))}.bar.old{display:none}}
+.renbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 8px;font-size:13px}.renbad{color:#c63f32}.renbtn{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:800;cursor:pointer;background:#eef2f6;color:#1f3550}.renbtn.go{background:#c8202f;color:#fff}
 </style>
 </head>
 <body>
@@ -158,6 +159,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
+<script src="/hall/safety.js?v=2"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -280,7 +282,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       <td>${r.live ? '<span class="st on"><i class="dot"></i>Playing now</span>' : `<span class="st">${esc(ago(r.lastSeen))}</span>`}</td>
       <td><b>${esc(r.email)}</b>${(r.email || '').toLowerCase() === OWNER ? '<small class="metag">You · not counted in the totals</small>' : ''}${r.live && r.liveTown ? `<small>in ${esc(r.liveTown)}</small>` : ''}</td>
       <td>${r.loc ? '📍 ' + esc(r.loc) : '–'}</td>
-      <td class="n">${r.towns}<small>${esc(r.townNames)}</small></td>
+      <td class="n">${r.towns}<small>${r.townList.map(t => esc(t.name || 'Town') + (badName(t.name || '') ? ' <b class="renbad" title="This name has a word we don\'t allow">⚠️</b>' : '')).join(', ')}</small></td>
       <td class="n">${r.friendN < 0 ? '–' : r.friendN}</td>
       <td class="n">${esc(hrs(r.secs))}</td><td class="n">${mins(r.week)}</td><td class="n">${mins(r.today)}</td><td class="n">${r.daysPlayed}</td>
       <td>${esc(fmtDay(r.created))}</td><td>${esc(fmtDay(r.lastSeen))}</td><td>${esc(r.device || '–')}</td>
@@ -364,6 +366,25 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     return `<details class="alldata"><summary>📊 Everything in this town</summary>${townData(t.s).map(([h, rows]) => `<h4>${h}</h4><table class="dt"><colgroup><col style="width:32%"><col style="width:16%"><col></colgroup>${rows.map(([k, n, c]) => (c ? `<tr><th>${esc(k)}</th><td class="n">${n}</td><td>${c}</td></tr>` : `<tr><th>${esc(k)}</th><td class="n" colspan="2">${n}</td></tr>`)).join('')}</table>`).join('')}
       <button type="button" class="ghost dl" data-dl="${esc(t.uid + ':' + t.id)}">⬇ Download this town's data (JSON)</button></details>`;
   }
+  /* ✏️ ask a family to rename a town: next time they open it, they have to pick a new name before they can play */
+  const nameFix = {};
+  const badName = n => { try { if (!window.EVSafe) return false; const c = EVSafe.check(n); return !c.ok || c.hit; } catch (e) { return false; } };
+  function renameHTML(t){
+    const asked = nameFix[t.uid] && nameFix[t.uid][t.id];
+    return `<div class="renbox">${badName(t.name) ? '<b class="renbad">⚠️ This name has a word we don\'t allow.</b>' : ''}${asked ? `<span>✏️ Asked to rename ${esc(ago(new Date(asked.at)))}. They'll have to pick a new name next time they play.</span><button type="button" class="renbtn" data-renoff="${esc(t.uid)}:${esc(t.id)}">Cancel the request</button>`
+      : `<button type="button" class="renbtn go" data-ren="${esc(t.uid)}:${esc(t.id)}">✏️ Make them rename this town</button>`}</div>`;
+  }
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-ren],[data-renoff]'); if (!b) return;
+    const [uid, id] = (b.dataset.ren || b.dataset.renoff).split(':'), on = !!b.dataset.ren, t = (townCache[uid] || []).find(x => x.id === id);
+    if (on && !confirm(`Make them rename "${t ? t.name : 'this town'}"? Next time they open it, they'll have to pick a new name before they can play.`)) return;
+    b.disabled = true;
+    try {
+      await db.doc('namefix/' + uid).set({towns: {[id]: on ? {old: t ? t.name : '', at: Date.now()} : firebase.firestore.FieldValue.delete()}}, {merge: true});
+      nameFix[uid] = nameFix[uid] || {}; if (on) nameFix[uid][id] = {old: t ? t.name : '', at: Date.now()}; else delete nameFix[uid][id];
+      const r = rows.find(x => x.uid === uid), cell = document.getElementById('det-' + uid); if (r && cell) { cell.innerHTML = detHTML(r); bindDl(); }
+    } catch (err) { alert('That didn\'t save (' + (err.code || err.message) + '). If it says permission, publish the new database rules first.'); b.disabled = false; }
+  });
   function townCard(t){
     if (t.err) return `<div class="town"><h3>${esc(t.name)}</h3><p class="note">Couldn't read this town (${esc(t.err)}).</p></div>`;
     const s = t.s, homes = (s.homes || []).length, flips = (s.flips || []).length, biz = (s.biz || []).filter(b => !b.civ).length;
@@ -376,7 +397,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const animals = ((s.map && s.map.animals) || []).length, toys = (s.owned || []).length;
     const firstDay = s.startDate || '';
     const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
-    return `<div class="town"><h3>${esc(t.name)}</h3><a class="viewtown" href="/play.html?view=${encodeURIComponent(t.uid + ':' + t.id)}" target="_blank" rel="noopener">👀 View this town</a><dl>
+    return `<div class="town"><h3>${esc(t.name)}</h3>${renameHTML(t)}<a class="viewtown" href="/play.html?view=${encodeURIComponent(t.uid + ':' + t.id)}" target="_blank" rel="noopener">👀 View this town</a><dl>
       ${row('Size', `${lvl} · ${people} people`)}${row('Net worth', money(worth))}
       ${row('Checking', money(s.spending))}${row('Savings', money(s.savings))}${row('Investments', money((s.cash || 0) + (s.invested || 0)))}
       ${row('Given to church', money(s.churchTotal))}${row('Taxes paid', money(s.taxTotal))}
@@ -388,6 +409,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
   }
   async function loadTowns(r){
     if (!r || townCache[r.uid] || !r.towns) return;
+    try { const f = await db.doc('namefix/' + r.uid).get(); nameFix[r.uid] = (f.exists && f.data().towns) || {}; } catch (e) { nameFix[r.uid] = {}; }
     townCache[r.uid] = await Promise.all(r.townList.map(async t => {
       try {
         let text = '';
