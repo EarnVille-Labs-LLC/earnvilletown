@@ -157,6 +157,7 @@ function gotDocs(all){
   const now = Date.now();
   for (const [id, d] of Object.entries(all)) {
     if (id === me.pid) continue;
+    if (window.EVSafe && d && EVSafe.isBlocked(d.uid)) { delete all[id]; continue; }   // 🚫 someone you blocked: not seen, not heard
     const was = docs[id];
     docs[id] = d;
     if (!fresh(d)) continue;
@@ -549,7 +550,7 @@ function renderPeople(){
   $('count').textContent = list.length + 1;
   $('peopleList').innerHTML = [{id: me.pid, d: {name: me.name, game: me.game}}].concat(list).map(({id, d}) => {
     const T = d.game && tableGames[d.game.t], gm = T && GAMES[T.kind];
-    return `<li${id === me.pid ? ' class="me"' : ''}><b>${esc(d.name)}${id === me.pid ? ' (you)' : ''}</b><small>${T && T.gid === d.game.g ? `${d.game.s >= 0 ? 'Playing' : 'Watching'} ${gm.icon} ${gm.name}` : 'Walking around'}</small></li>`; }).join('');
+    return `<li${id === me.pid ? ' class="me"' : ''}>${id !== me.pid && d.uid && d.uid !== NET.user.uid ? `<button type="button" class="cmsafe" data-safe="${esc(id)}" title="Report or block" aria-label="Report or block ${esc(d.name)}">🛡️</button>` : ''}<b>${esc(d.name)}${id === me.pid ? ' (you)' : ''}</b><small>${T && T.gid === d.game.g ? `${d.game.s >= 0 ? 'Playing' : 'Watching'} ${gm.icon} ${gm.name}` : 'Walking around'}</small></li>`; }).join('');
 }
 
 /* ---------- tapping the hall ---------- */
@@ -620,7 +621,13 @@ let chatTab = 'all', unread = 0;
 /* ✍️ chat by age: under 13 sends the ready-made messages; 13 and up can also type. Typed messages start with ✍️, and players who can't type see that someone typed, not what. */
 const TYPED = '✍️ ';
 function canType(k){ if (!k || !k.born || k.noType) return false; const [y, m] = String(k.born).split('-').map(Number), d = new Date(); let a = d.getFullYear() - y; if (d.getMonth() + 1 < (m || 1)) a--; return a >= 13; }
-const showMsg = t => String(t).startsWith('✍️') && !me.canType ? '✍️ typed a message (for 13 and up)' : t;
+const showMsg = t => String(t).startsWith('✍️') ? (me.canType ? (window.EVSafe ? EVSafe.mask(t) : t) : '✍️ typed a message (for 13 and up)') : t;
+/* 🛡️ report or block the family of someone in the hall */
+function safeMenu(id){
+  const m = allMsgs.filter(x => x.id === id), d = docs[id] || {}, uid = d.uid || (m[0] && m[0].uid); if (!uid || !window.EVSafe) return;
+  EVSafe.menu({uid, name: d.name || (m[0] && m[0].name) || 'Player', msgs: m.map(x => x.t), where: 'Dolci Hall', by: me.name}, kind => { if (kind === 'block') { for (const [k, x] of Object.entries(docs)) if (x && x.uid === uid) { delete docs[k]; delete view[k]; } friends = friends.filter(f => f.uid !== uid); renderChat(); renderPeople(); updateTables(); if (host === uid) { toast('🚫 Blocked. Taking you to your own hall.', 'good'); joinHall(NET.user.uid); } } });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-safe]'); if (b) safeMenu(b.dataset.safe); });
 function say(text, to){
   text = String(text || '').trim().slice(0, 160); if (!text) return;
   me.msgs.push({i: ++me.msgN, t: text, to: to || 'all', at: Date.now()}); if (me.msgs.length > 15) me.msgs.shift();
@@ -629,7 +636,7 @@ function say(text, to){
 }
 const allMsgs = [];
 function newMsg(id, name, m){
-  allMsgs.push({id, name, t: String(m.t).slice(0, 160), to: m.to, at: m.at});
+  allMsgs.push({id, name, uid: docs[id] && docs[id].uid, t: String(m.t).slice(0, 160), to: m.to, at: m.at});
   if (allMsgs.length > 200) allMsgs.shift();
   if ($('chat').hidden || (chatTab !== m.to && !(chatTab === 'table' && me.game && m.to === me.game.g) && !(chatTab === 'all' && m.to === 'all'))) { unread++; $('chatN').textContent = unread; $('chatN').hidden = false; }
   chime('msg'); notifyAway(`💬 ${name}`, showMsg(m.t));
@@ -643,7 +650,7 @@ function renderChat(){
   const want = chatTab === 'all' ? 'all' : me.game && me.game.g;
   const list = allMsgs.filter(m => m.to === want).slice(-80);
   const box = $('chatLog'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
-  box.innerHTML = list.length ? list.map(m => `<div class="cm${m.id === me.pid ? ' mine' : ''}"><b>${esc(m.id === me.pid ? 'You' : m.name)}</b><span>${esc(m.id === me.pid ? m.t : showMsg(m.t))}</span></div>`).join('') : `<p class="cmempty">${chatTab === 'all' ? 'Say hi to everyone in the hall! 👋' : 'Only the people at your table see this.'}</p>`;
+  box.innerHTML = list.length ? list.map(m => `<div class="cm${m.id === me.pid ? ' mine' : ''}"><b>${esc(m.id === me.pid ? 'You' : m.name)}</b><span>${esc(m.id === me.pid ? m.t : showMsg(m.t))}</span>${m.id !== me.pid && m.uid && m.uid !== NET.user.uid ? `<button type="button" class="cmsafe" data-safe="${esc(m.id)}" title="Report or block" aria-label="Report or block ${esc(m.name)}">🛡️</button>` : ''}</div>`).join('') : `<p class="cmempty">${chatTab === 'all' ? 'Say hi to everyone in the hall! 👋' : 'Only the people at your table see this.'}</p>`;
   if (atEnd || list.length && list[list.length - 1].id === me.pid) box.scrollTop = box.scrollHeight;
   $('chatIn').placeholder = chatTab === 'all' ? 'Message everyone in the hall…' : 'Message just your table…';
 }
@@ -652,7 +659,9 @@ $('chatBtn').onclick = () => { if ($('chat').hidden) openChat(true); else { $('c
 $('chatX').onclick = () => { $('chat').hidden = true; document.body.classList.remove('chaton'); };
 $('tabAll').onclick = () => { chatTab = 'all'; renderChat(); };
 $('tabTable').onclick = () => { chatTab = 'table'; renderChat(); };
-$('chatForm').onsubmit = e => { e.preventDefault(); if (!me.canType) return; const t = String($('chatIn').value || '').trim(); $('chatIn').value = ''; if (t) say(TYPED + t, chatTab === 'table' && me.game ? me.game.g : 'all'); };
+$('chatForm').onsubmit = e => { e.preventDefault(); if (!me.canType) return; const t = String($('chatIn').value || '').trim(); if (!t) return;
+  const c = window.EVSafe ? EVSafe.check(t) : {ok: true, text: t}; if (!c.ok) { toast('🛡️ ' + c.why, 'warn'); return; }   // the word filter: no bad words, no phone numbers, emails, links or addresses
+  $('chatIn').value = ''; say(TYPED + c.text, chatTab === 'table' && me.game ? me.game.g : 'all'); if (c.hit) toast('🛡️ Some words were hidden. Please be kind!', 'warn'); };
 $('quick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) say(b.textContent, chatTab === 'table' && me.game ? me.game.g : 'all'); });
 
 /* ---------- pop-ups ---------- */

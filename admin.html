@@ -112,6 +112,12 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       <div class="tile"><span>Towns made</span><b id="tTowns">–</b><small id="tTownsSub"></small></div>
     </div>
 
+    <div class="card" id="repCard" hidden>
+      <h2>🚩 Reports and blocks</h2>
+      <div id="repList"></div>
+      <p class="note" style="margin-top:10px">Players tap 🛡️ next to someone to report or block them. A report also emails office@dolcigroup.com. A block ends the two families' friendship.</p>
+    </div>
+
     <div class="card" id="liveCard">
       <h2><i class="dot"></i>Playing right now</h2>
       <div class="livelist" id="liveList"></div>
@@ -212,6 +218,13 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
         townList, towns: townList.length, townNames: townList.map(t => t.name || 'Town').join(', '), lastSaved: townList.reduce((m, t) => Math.max(m, t.updatedAt || 0), 0)};
     }));
     if (doFull) fullAt = Date.now();
+    { // 🚩 reports and blocks, newest first
+      const reps = []; for (const doc of snap.docs) { const a = doc.data(); for (const r of (Array.isArray(a.reports) ? a.reports : [])) reps.push({...r, byEmail: a.email || doc.id}); }
+      reps.sort((x, y) => (y.at || 0) - (x.at || 0));
+      $('repCard').hidden = !reps.length;
+      $('repList').innerHTML = reps.slice(0, 50).map(r => `<div class="liverow" style="align-items:flex-start;flex-direction:column;gap:2px"><div><b>${r.why === 'Blocked' ? '🚫 Blocked' : '🚩 ' + esc(r.why || 'Report')}</b>: ${esc(r.aboutName || '')} <small>(${esc(r.aboutEmail || r.aboutUid || '')})</small></div>
+        <small>by ${esc(r.by || '')} · ${esc(r.byEmail)} · ${esc(r.where || '')} · ${new Date(r.at || 0).toLocaleString()}</small>${r.said && r.said.length ? `<small style="color:#555">💬 ${r.said.map(esc).join(' · ')}</small>` : ''}</div>`).join('');
+    }
     const fams = rows.filter(r => (r.email || '').toLowerCase() !== OWNER);   // everything below leaves out the owner's own playing
     const n = fams.length, conf = fams.filter(r => r.verified).length, liveRows = fams.filter(r => r.live);
     const all = fams.reduce((s, r) => s + r.secs, 0), wk = fams.reduce((s, r) => s + r.week, 0), tw = fams.reduce((s, r) => s + r.towns, 0), td = fams.reduce((s, r) => s + r.today, 0);
