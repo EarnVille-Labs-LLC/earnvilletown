@@ -21501,7 +21501,8 @@ function start(data){
 }
 /* TEST ONLY: play.html?resethall takes the Dolci Hall out of your towns once, so you see the "place your Dolci Hall" step like an existing player.
    The link cleans itself up right away, so reloading doesn't take the hall away again. */
-const RESET_HALL = (() => { if (!/[?&]resethall\b/.test(location.search)) return false; try { const u = new URL(location.href); u.searchParams.delete('resethall'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {} return true; })();
+// (never on the real site)
+const RESET_HALL = (() => { if (!/[?&]resethall\b/.test(location.search) || /(^|\.)earnvilletown\.com$/.test(location.hostname)) return false; try { const u = new URL(location.href); u.searchParams.delete('resethall'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (e) {} return true; })();
 const hallResetDone = new Set();
 /* Bring every saved town up to date (used when the game opens and after restoring a backup) */
 function prepareStore(){
