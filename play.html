@@ -144,7 +144,7 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
 }
 .hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}.hc-undo{--hcc:#5a6b80}.hc-undo b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}.hc-undo.off{opacity:.55}
 #hud .hc-how>b,#hud .hc-undo>b{box-sizing:border-box!important;height:calc(1.2em + 9px)!important}   /* full width INCLUDING the padding, so the icon sits in the middle */
-.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-town{--hcc:#7b4bb8;text-align:center;cursor:pointer}.hc-town b{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}body.evvisit .hc-town{cursor:default}@media (max-width:699px){#hud .hc-town .hte{display:none}#hud .hc-town b{max-width:92px;font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-hol b{font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-how b,#hud .hc-undo b{padding-left:6px!important;padding-right:6px!important;font-size:15px!important}#hud .hudmenu{width:38px;height:38px}}.hc-new{--hcc:#f5b400;text-align:center;animation:wnpulse 1.6s ease-in-out infinite}.hc-new b{color:#b26b00;white-space:nowrap}@keyframes wnpulse{0%,100%{transform:none}50%{transform:scale(1.06)}}
+.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-town{--hcc:#7b4bb8;text-align:center;cursor:pointer}.hc-town b{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}body.evvisit .hc-town{cursor:default}@media (max-width:699px){#hud .hc-town .hte{display:none}#hud .hc-town b{max-width:92px;font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-hol b{font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-how b,#hud .hc-undo b{padding-left:6px!important;padding-right:6px!important;font-size:15px!important}#hud .hudmenu{width:38px;height:38px}}.hc-new{--hcc:#f5b400;text-align:center}.hc-new.fresh{animation:wnpulse 1.6s ease-in-out infinite}.hc-new b{color:#b26b00;white-space:nowrap}@keyframes wnpulse{0%,100%{transform:none}50%{transform:scale(1.06)}}
 .wnsheet{max-width:620px;max-height:88vh;overflow:auto}.wnlist{display:flex;flex-direction:column;gap:16px;padding:4px 2px 8px}.wncard{border:2px solid #e3eaf1;border-radius:18px;overflow:hidden;background:#fff}.wncard img{display:block;width:100%;height:auto;background:#e9f3fa}.wncard div{padding:12px 14px 14px}.wncard h3{margin:0 0 4px;font-size:18px}.wncard p{margin:0;color:#3e4c5c;font-size:15px;line-height:1.45}.wndate{font-size:12px;font-weight:800;color:#8a99a8;text-transform:uppercase;letter-spacing:.05em;margin:4px 0 -6px}.hc-hol b{white-space:nowrap}
 #hud .hudgrp{flex-wrap:nowrap}#hud .hc{min-width:0;flex:none}#hud .hc b{white-space:nowrap}
 @media (max-width:1300px){#hud .hc small{padding:4px 8px;font-size:9.5px;letter-spacing:.04em}#hud .hc b{padding:3px 9px 6px;font-size:17px}.hudlogo .game{font-size:22px}.hudlogo .logo{width:32px;height:32px}.hudlogo{padding:6px 12px 6px 8px}#hud{gap:6px}}.hc-hol[hidden]{display:none}.hc-how{--hcc:#e08a00;min-width:0}.hc-how b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}
@@ -1054,6 +1054,7 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .ownrow>div{display:flex;gap:6px;flex-wrap:wrap}.ownrow button{border:0;border-radius:10px;padding:7px 10px;background:#eef2f6;font:600 14px Fredoka,Trebuchet MS,sans-serif;color:#1f3550;cursor:pointer}.ownrow button.go{background:#1f9a5a;color:#fff}
 .ownrow input{width:90px;border:2px solid #d5dde6;border-radius:10px;padding:6px 8px;font:500 14px Fredoka,Trebuchet MS,sans-serif}
 .evnewver{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;border:0;border-radius:16px;background:#1f3550;color:#fff;font:500 16px Fredoka,Trebuchet MS,sans-serif;padding:12px 18px;box-shadow:0 10px 26px #0005;cursor:pointer;max-width:calc(100% - 24px)}.evnewver b{color:#ffd34d;margin-left:4px}
+.invflash{animation:invflash .65s ease-in-out 4}@keyframes invflash{50%{box-shadow:0 0 0 5px #1f9a5a,0 0 18px #1f9a5a;transform:scale(1.05)}}
 .kdh{margin:12px 0 6px;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550}
 .kdtrack{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:6px 8px;border:2px solid #e3e8ef;border-radius:14px;padding:8px 10px;margin:6px 0;background:#fff;text-align:left}.kdtb{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .kdtrack>span{font-size:24px}.kdtrack>div{flex:1;min-width:110px}.kdtrack b{display:block;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550}.kdtrack small{color:#5b6b78;font-size:13px}
@@ -16138,6 +16139,20 @@ function hiderPic(h, W = 110, H = 150){
 /* ✨ What's New: a button by Checking shows up whenever the game gets new stuff. Each change has a picture and a short note. Newest first. */
 /* ✨ What's New: each update adds a release at the top. The button shows up only when there's a release you haven't seen yet. Newest first. */
 const WN_RELEASES = [
+  {id: '2026-12-13', date: 'December 13', items: [
+  {img: 'kartdrive.jpg', t: '🏎️ Drive your go-kart around town', d: 'Ride your go-kart and tap 🏎️ Drive & race. Hold ▲ for gas, ▼ to back up, and ◀ ▶ to steer (or use the arrow keys). Buildings and houses block you.'},
+  {img: 'kartrace.jpg', t: '🏁 Race Robo on a new track every time', d: '2 laps on a track through your own streets. The edges keep you on the track and you glide around the turns. Beat Robo and save tracks you like.'},
+  {img: 'kartdraw.jpg', t: '✏️ Draw your own race track', d: 'Tap Make my own track and tap the streets, spot after spot. When you tap Done, your line turns into a real race track. Crossing over makes a bridge! Rename or delete your tracks any time.'},
+  {img: 'kartfriend.jpg', t: '👫 Race a friend', d: 'In Play Together, pick 🏎️ Kart race and choose a friend. You both start together and see each other racing. No kart? Your friend can lend you one for the race.'},
+  {img: 'closet.jpg', t: '👕 A closet in your room', d: 'Change how you look with the new closet in My House: boy or girl, hair, face, clothes, hats and how you ride.'},
+  {img: 'boardgames.jpg', t: '♠️ Board Games', d: 'The Board Games button walks you right into the Dolci Hall to play cards and board games with friends.'},
+  {img: 'hallinvite.jpg', t: '📨 Invite friends to your hall and your table', d: 'In the Dolci Hall, tap 📨 Invite friends and tap a friend. Invite them from your table and they sit right down in your game, even if they were in their own town.'},
+  {img: 'heroes.jpg', t: '🦸 New Superhero Match heroes', d: 'Every hero in Superhero Match has their own shape now: a pig, a turtle, a zebra, a fox and more. Easier to tell apart!'},
+  {img: 'return.jpg', t: '↩️ Bought something by mistake?', d: 'While you\'re still in the Shopping Center, tap Return it and you get all your money back. Once you walk out, it\'s yours.'}]},
+  {id: '2026-12-11', date: 'This week', items: [
+  {img: 'rps.jpg', t: '✊ Rock Paper Scissors', d: 'Play a friend in Play Together. First to 3 wins, and the winner of each round lights up green.'},
+  {img: 'parlor.jpg', t: '🍨 An old-time ice cream parlor', d: 'The Ice Cream Shop has a pink checker floor, candy jars, a scooping counter and big name tags so you can read every treat.'},
+  {img: 'bigtown.jpg', t: '🗺️ Bigger towns', d: 'Your town can grow much bigger now, and it still loads fast.'}]},
   {id: '2026-12-04e', date: 'December 4 · tonight', items: [
   {img: 'colors.jpg', t: '🎨 Every house gets its own colors', d: 'Build the same house again and it comes in different wall and roof colors, so your street is colorful. Custom Homes keep the colors you design.'}]},
   {id: '2026-12-04d', date: 'December 4 · later', items: [
@@ -16165,7 +16180,7 @@ const wnSeenId = () => { const v = store && store.wnSeen; return v === 'update' 
 function wnShow(){
   const btn = $('hcNew'); if (!btn || !store || !S) return;
   if (store.wnSeen == null && S.made === todayISO()) { store.wnSeen = WN_LATEST; save(); }   // a brand new player has nothing "new" to catch up on
-  btn.hidden = window.__evDemo || (wnSeenId() || '') >= WN_LATEST;
+  btn.hidden = !!window.__evDemo; btn.classList.toggle('fresh', (wnSeenId() || '') < WN_LATEST); const bb = btn.querySelector('b'); if (bb) bb.textContent = btn.classList.contains('fresh') ? '✨ See it' : '📜 All updates';   // always there, so you can look back at all the updates; it glows when something is new
 }
 function wnOpen(){
   const seen = wnSeenId() || '', fresh = WN_RELEASES.filter(r => r.id > seen), older = WN_RELEASES.filter(r => r.id <= seen);
@@ -21083,7 +21098,11 @@ $('hcChurch').onclick = () => { closeDrawer(); openBuy('church'); };
 $('hcTax').onclick = () => { closeDrawer(); openBuy('tax'); };
 $('hcSave').onclick = () => goInside('bank');
 $('hcSpend').onclick = () => goInside('shop');
-$('hcInv').onclick = () => { openDrawer(); const c = document.querySelector('.c-invest'); if (c) c.scrollIntoView({behavior: 'smooth', block: 'start'}); };
+$('hcInv').onclick = () => {   // 📈 Investments: open Build at the "Make Money · Invest" boxes (what your Investments money builds)
+  closeDrawer(); openBuy(null);
+  setTimeout(() => { const els = document.querySelectorAll('#bldBoxes .ks-money, #bldBoxes .bbx-flip, #bldBoxes .bbx-home'); if (els[0]) els[0].scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'start'});
+    els.forEach(e => { e.classList.remove('invflash'); void e.offsetWidth; e.classList.add('invflash'); }); setTimeout(() => els.forEach(e => e.classList.remove('invflash')), 2600); }, 120);
+};
 $('hcWorth').onclick = () => openFeed();
 const BUDGET_IC = '<svg class="budic" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="4" width="36" height="30" rx="3" fill="#7fc96b" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(-10 32 20)"/><circle cx="32" cy="19" r="7" fill="#b9e3a8" stroke="#2f7a3a" stroke-width="2" transform="rotate(-10 32 20)"/><text x="32" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(-10 32 20)">$</text><rect x="20" y="10" width="34" height="26" rx="3" fill="#a5dc8e" stroke="#2f7a3a" stroke-width="2.5" transform="rotate(8 37 23)"/><text x="37" y="28" text-anchor="middle" font-size="13" font-weight="900" fill="#2f7a3a" font-family="Arial" transform="rotate(8 37 23)">$</text><path d="M6 28 h52 v30 a3 3 0 0 1 -3 3 h-46 a3 3 0 0 1 -3 -3z" fill="#f6d9a6" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 30 L32 47 L58 30" fill="none" stroke="#b07a35" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 58 L25 42 M58 58 L39 42" stroke="#d6a868" stroke-width="2"/></svg>';
 function hudUpdate(){
