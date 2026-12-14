@@ -1055,6 +1055,7 @@ body.evembed .demobar{bottom:10px;font-size:13px;padding:7px 8px 7px 14px}body.e
 .ownrow input{width:90px;border:2px solid #d5dde6;border-radius:10px;padding:6px 8px;font:500 14px Fredoka,Trebuchet MS,sans-serif}
 .evnewver{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;border:0;border-radius:16px;background:#1f3550;color:#fff;font:500 16px Fredoka,Trebuchet MS,sans-serif;padding:12px 18px;box-shadow:0 10px 26px #0005;cursor:pointer;max-width:calc(100% - 24px)}.evnewver b{color:#ffd34d;margin-left:4px}
 .invflash{animation:invflash .65s ease-in-out 4}@keyframes invflash{50%{box-shadow:0 0 0 5px #1f9a5a,0 0 18px #1f9a5a;transform:scale(1.05)}}
+.xtree .xl{animation:xtw 1.5s ease-in-out infinite alternate}@keyframes xtw{from{opacity:1}to{opacity:.35}}@media (prefers-reduced-motion:reduce){.xtree .xl{animation:none}}
 .kdh{margin:12px 0 6px;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550}
 .kdtrack{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:6px 8px;border:2px solid #e3e8ef;border-radius:14px;padding:8px 10px;margin:6px 0;background:#fff;text-align:left}.kdtb{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .kdtrack>span{font-size:24px}.kdtrack>div{flex:1;min-width:110px}.kdtrack b{display:block;font:600 16px Fredoka,Trebuchet MS,sans-serif;color:#1f3550}.kdtrack small{color:#5b6b78;font-size:13px}
@@ -4407,6 +4408,31 @@ function drawHolidaySky(dt, now){
     }
   }
   ctx.restore();
+}
+/* 🎄 days until Christmas (only during the Christmas season), or null */
+function xmasDays(){
+  if (HOL.id !== 'christmas' || !HOL.info || !S) return null;
+  const td = gameToday(S); td.setHours(12, 0, 0); return Math.max(0, Math.round((HOL.info.d - td) / 864e5));
+}
+/* a little wooden sign in front of your house counting down the days to Christmas */
+function xmasSignObjs(objs, now){
+  const days = xmasDays(); if (days == null || !S.map || !S.map.bld || !S.map.bld.myhouse || HOL.w < .05) return;
+  const g = doorGeom('myhouse'), d = g.side === 'y' ? [g.from[0] + .78, g.from[1] + .25] : [g.from[0] + .25, g.from[1] + .78];
+  if (walkBlocked(Math.floor(d[0]), Math.floor(d[1]))) return;
+  objs.push([d[0] + d[1] + 1.3, () => {   // (after the house, which is sorted by its far corner)
+    const p = P(d[0], d[1], 0), a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * HOL.w;
+    ctx.fillStyle = 'rgba(28,61,28,.22)'; ctx.beginPath(); ctx.ellipse(p[0], p[1] + 1, 7, 2.5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = C('#7a5233'); ctx.fillRect(p[0] - 4.5, p[1] - 15, 1.8, 15); ctx.fillRect(p[0] + 2.7, p[1] - 15, 1.8, 15);
+    const w = 26, h = 15, x = p[0] - w / 2, y = p[1] - 29;
+    ctx.fillStyle = C('#c98b4f'); ctx.beginPath(); ctx.roundRect(x, y, w, h, 2.5); ctx.fill();
+    ctx.strokeStyle = C('#e5372a'); ctx.lineWidth = 1.2; ctx.setLineDash([2, 2]); ctx.beginPath(); ctx.roundRect(x + 1.2, y + 1.2, w - 2.4, h - 2.4, 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(p[0], y + .5, 12, 2, 0, 0, 7); ctx.fill();   // a little snow on top
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+    if (days <= 0) { ctx.font = 'bold 4.6px Fredoka, Trebuchet MS, sans-serif'; ctx.fillText('🎄 Merry', p[0], y + 5.3); ctx.fillText('Christmas!', p[0], y + 10.3); }
+    else { ctx.font = 'bold 7px Fredoka, Trebuchet MS, sans-serif'; ctx.fillText(String(days), p[0], y + 6); ctx.font = 'bold 3.6px Fredoka, Trebuchet MS, sans-serif'; ctx.fillText(days === 1 ? 'DAY TO XMAS' : 'DAYS TO XMAS', p[0], y + 11.6); }
+    ctx.font = '6px sans-serif'; ctx.fillText('🎄', x + 1.5, y - 1);
+    ctx.globalAlpha = a0;
+  }]);
 }
 /* A banner at the top of the map counting down to the holiday. */
 function drawHolidayBanner(){
@@ -16138,7 +16164,8 @@ function hiderPic(h, W = 110, H = 150){
 /* ✨ What's New: a button by Checking shows up whenever the game gets new stuff. Each change has a picture and a short note. Newest first. */
 /* ✨ What's New: each update adds a release at the top. The button shows up only when there's a release you haven't seen yet. Newest first. */
 const WN_RELEASES = [
-  {id: '2026-12-13', date: 'December 13', items: [
+  {id: '2026-12-13b', date: 'December 13', items: [
+  {img: 'xmastree.jpg', t: '🎄 A Christmas tree in your room', d: 'Your room has a twinkling Christmas tree with presents, and a little sign in front of your house counts down the days to Christmas.'},
   {img: 'kartdrive.jpg', t: '🏎️ Drive your go-kart around town', d: 'Ride your go-kart and tap 🏎️ Drive & race. Hold ▲ for gas, ▼ to back up, and ◀ ▶ to steer (or use the arrow keys). Buildings and houses block you.'},
   {img: 'kartrace.jpg', t: '🏁 Race Robo on a new track every time', d: '2 laps on a track through your own streets. The edges keep you on the track and you glide around the turns. Beat Robo and save tracks you like.'},
   {img: 'kartdraw.jpg', t: '✏️ Draw your own race track', d: 'Tap Make my own track and tap the streets, spot after spot. When you tap Done, your line turns into a real race track. Crossing over makes a bridge! Rename or delete your tracks any time.'},
@@ -20435,6 +20462,7 @@ function evMapObjs(objs, dt, now){
   if (S.treehouse && !(thb && thb.mode === 'spot')) { const [x, y] = S.treehouse; objs.push([x + y + 1, () => drawTreehouse(x, y, now, thStage())]); }
   if (thb && thb.mode === 'spot' && thb.spot) { const [x, y] = thb.spot; objs.push([x + y + .5, () => drawThGhost(x, y, now)]); }
   agentObjs(objs, now);
+  xmasSignObjs(objs, now);
   if (kdEdit) kdEditObjs(objs, now);
   if (walkers.length && !kd) return;   // while paying out, the usual walker is your person
   const me = evMe;
@@ -23242,6 +23270,22 @@ function hroomBind(){
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', () => { st = null; el.classList.remove('drag'); });
   });
 }
+/* 🎄 a Christmas tree in your room during the Christmas season, with a countdown on the present tag */
+function xmasTreeSVG(){
+  const days = xmasDays(); if (days == null) return '';
+  const lights = ['#ffd34d', '#e5372a', '#3d8ff0', '#ff8fd0', '#7ee081'], tiers = [[758, 214, 34, 52], [758, 252, 52, 58], [758, 296, 70, 62], [758, 342, 88, 62]];
+  let o = `<g class="xtree"><rect x="750" y="396" width="16" height="22" fill="#7a5233"/><rect x="732" y="410" width="52" height="16" rx="-26" fill="#c0392b"/>`;
+  for (const [cx, y, hw, h] of tiers) o += `<path d="M${cx} ${y - 18} L${cx + hw} ${y + h - 18} Q${cx} ${y + h - 6} ${cx - hw} ${y + h - 18} Z" fill="#2f8f4e"/><path d="M${cx} ${y - 18} L${cx + hw * .45} ${y + h - 22} L${cx} ${y + h - 14} Z" fill="#3aa35b" opacity=".7"/>`;
+  o += `<path d="M722 262 Q760 280 796 258 M708 304 Q760 326 812 300 M694 350 Q760 374 826 346" stroke="#ffd34d" stroke-width="3" fill="none" opacity=".9"/>`;
+  [[740, 248], [776, 244], [726, 290], [760, 300], [792, 286], [714, 338], [746, 346], [782, 342], [812, 330], [702, 382], [738, 390], [776, 388], [816, 378]].forEach(([x, y], i) =>
+    o += `<circle class="xl" style="animation-delay:${(i % 5) * .3}s" cx="${x}" cy="${y}" r="6" fill="${lights[i % lights.length]}" stroke="#ffffff88" stroke-width="1.5"/>`);
+  o += `<path d="M758 176 l6 13 14 1 -11 9 4 14 -13 -8 -13 8 4 -14 -11 -9 14 -1 z" fill="#ffd34d" stroke="#e0a800" stroke-width="1.5"/>`;
+  o += `<rect x="686" y="404" width="40" height="30" rx="-27" fill="#3d8ff0"/><rect x="703" y="404" width="6" height="30" fill="#ffd34d"/><path d="M706 404 q-10 -12 -14 -2 q8 4 14 2 q6 -12 14 -2 q-8 4 -14 2" fill="#ffd34d"/>
+    <rect x="798" y="410" width="34" height="24" rx="-27" fill="#e5487f"/><rect x="813" y="410" width="5" height="24" fill="#fff"/><rect x="798" y="419" width="34" height="5" fill="#fff"/>
+    <rect x="832" y="396" width="44" height="38" rx="-27" fill="#1f9a5a"/><rect x="851" y="396" width="6" height="38" fill="#e5372a"/><rect x="832" y="412" width="44" height="6" fill="#e5372a"/>
+    <g transform="rotate(-8 876 392)"><rect x="858" y="384" width="40" height="18" rx="-27" fill="#fff" stroke="#c0392b" stroke-width="1.5"/><text x="878" y="397" font-size="11" text-anchor="middle" fill="#c0392b" font-family="Fredoka, sans-serif" font-weight="700">${days <= 0 ? 'Open me!' : days + (days === 1 ? ' day' : ' days')}</text></g></g>`;
+  return o;
+}
 function houseScene(bare){
   const own = new Set(S.owned || []), night = DARK > .2;
   const em = (id, x, y, s, extra = '') => `<text class="evtoy" data-hplay="${id}" x="${x}" y="${y}" font-size="${s}" text-anchor="middle" ${extra}>${[...SHOP, ...BIG].find(i => i.id === id).e}</text>`;
@@ -23270,6 +23314,7 @@ function houseScene(bare){
   <rect x="1010" y="300" width="250" height="110" rx="14" fill="#2f8fd8"/><rect x="1010" y="280" width="250" height="40" rx="14" fill="#ffffff"/><rect x="1180" y="230" width="80" height="180" rx="10" fill="#8a5a33"/><rect x="1030" y="320" width="210" height="80" rx="10" fill="#7cc4ff"/>
   <rect x="250" y="350" width="110" height="12" rx="4" fill="#a86d36"/><rect x="262" y="362" width="8" height="40" fill="#8a5a33"/><rect x="340" y="362" width="8" height="40" fill="#8a5a33"/>
   <ellipse cx="300" cy="346" rx="14" ry="6" fill="#ffb3c9"/><text x="300" y="342" font-size="26" text-anchor="middle">🐷</text>
+  ${xmasTreeSVG()}
   ${bare ? '' : toys}
   ${bare ? '' : own.size ? '<g><rect x="490" y="14" width="300" height="38" rx="19" fill="#1f3550" opacity=".85"/><text x="640" y="40" font-size="20" text-anchor="middle" fill="#fff" font-family="Fredoka, sans-serif" font-weight="700">👆 Tap your stuff to play!</text></g>' : '<g><rect x="460" y="14" width="360" height="38" rx="19" fill="#1f3550" opacity=".85"/><text x="640" y="40" font-size="20" text-anchor="middle" fill="#fff" font-family="Fredoka, sans-serif" font-weight="700">🛍️ Buy things at the Shopping Center!</text></g>'}
   </svg>`;
