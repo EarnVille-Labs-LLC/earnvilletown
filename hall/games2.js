@@ -87,6 +87,11 @@ G.four = {
     const my = me >= 0 && this.turnSeat(st) === me;
     let h = `<div class="c4board${my ? ' can' : ''}">`;
     for (let i = 0; i < C4W * C4H; i++) { const v = st.b[i]; h += `<button type="button" data-c="${i % C4W}" aria-label="column ${i % C4W + 1}" class="${st.line && st.line.includes(i) ? 'won' : ''}${st.last === i ? ' last' : ''}">${v === '.' ? '' : `<i class="d${v}"></i>`}</button>`; }
+    if (st.line && st.line.length === 4) {   // ✏️ a line through the winning four
+      const W = 414, cw = (W - 6 * 5) / 7, H = C4H * cw + (C4H - 1) * 5, at = i => [(i % C4W) * (cw + 5) + cw / 2, Math.floor(i / C4W) * (cw + 5) + cw / 2];
+      const [x1, y1] = at(st.line[0]), [x2, y2] = at(st.line[3]), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ex = dx / L * cw * .42, ey = dy / L * cw * .42;
+      h += `<svg class="c4line" viewBox="0 0 ${W} ${H.toFixed(1)}" preserveAspectRatio="none"><line x1="${(x1 - ex).toFixed(1)}" y1="${(y1 - ey).toFixed(1)}" x2="${(x2 + ex).toFixed(1)}" y2="${(y2 + ey).toFixed(1)}"/></svg>`;
+    }
     return h + `</div><p class="ckcount">🔴 ${pn(st, 0)} · 🟡 ${pn(st, 1)}</p>`;
   },
   click(st, me, ui, el){

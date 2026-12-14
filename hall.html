@@ -306,12 +306,16 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .g2books{text-align:center;margin:6px 0 0;font-weight:700}.g2books small{color:var(--muted)}
 .hand .card.sel{transform:translateY(-14px);box-shadow:0 0 0 4px #f4b400,0 4px 0 #0002}
 /* connect four */
-.c4board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:#2f6fd0;border-radius:16px;padding:8px;max-width:430px;margin:0 auto;box-shadow:inset 0 -6px 0 #0003}
+.c4board{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;background:#2f6fd0;border-radius:16px;padding:8px;max-width:430px;margin:0 auto;box-shadow:inset 0 -6px 0 #0003}
 .c4board button{aspect-ratio:1;border:0;border-radius:50%;background:#eaf2ff;padding:0;display:grid;place-items:center;box-shadow:inset 0 3px 0 #0002;cursor:default}
 .c4board.can button{cursor:pointer}.c4board.can button:hover{background:#fff6c8}
 .c4board i{width:88%;height:88%;border-radius:50%;display:block;box-shadow:inset 0 -4px 0 #0003}
 .c4board i.dr{background:#e5372a}.c4board i.dy{background:#f4c21a}
 .c4board button.won{box-shadow:0 0 0 3px #fff,0 0 12px #fff}.c4board button.last i{outline:3px solid #fff8}
+.c4line{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);pointer-events:none;overflow:visible}
+.c4line line{stroke:#fff;stroke-width:11;stroke-linecap:round;filter:drop-shadow(0 0 4px #0008);stroke-dasharray:600;stroke-dashoffset:600;animation:c4draw .6s .2s ease-out forwards}
+.c4line line+line{stroke:#1f9a5a}
+@keyframes c4draw{to{stroke-dashoffset:0}}
 .gview.myturn .c4board{box-shadow:0 0 0 4px #4cd28a,0 0 26px #4cd28acc}
 /* war */
 .warboard{display:flex;align-items:center;justify-content:center;gap:14px;margin:6px 0}
