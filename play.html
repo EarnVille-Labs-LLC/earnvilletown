@@ -16188,7 +16188,9 @@ function hiderPic(h, W = 110, H = 150){
 /* ✨ What's New: a button by Checking shows up whenever the game gets new stuff. Each change has a picture and a short note. Newest first. */
 /* ✨ What's New: each update adds a release at the top. The button shows up only when there's a release you haven't seen yet. Newest first. */
 const WN_RELEASES = [
-  {id: '2026-12-13b', date: 'December 13', items: [
+  {id: '2026-12-13c', date: 'December 13', items: [
+  {img: 'petshop.jpg', t: '🐾 A super cute Pet Shop', d: 'The Pet Shop job is a pastel pet store with treats, toys, a fish tank and a bird. Puppies, poodles, kitties and bunnies walk in the door on their own little legs and hop up onto the grooming tables.'},
+  {img: 'pizzamoney.jpg', t: '💵 Pizza customers leave money', d: 'At the Pizza Shop, happy customers leave their money on the counter. Tap it to grab it!'},
   {img: 'boardgames.jpg', t: '♠️ Board Games', d: 'The Board Games button walks you right into the Dolci Hall to play cards and board games with friends.'},
   {img: 'hallinvite.jpg', t: '📨 Invite friends to your hall and your table', d: 'In the Dolci Hall, tap 📨 Invite friends and tap a friend. Invite them from your table and they sit right down in your game, even if they were in their own town.'},
   {img: 'heroes.jpg', t: '🦸 New Superhero Match heroes', d: 'Every hero in Superhero Match has their own shape now: a pig, a turtle, a zebra, a fox and more. Easier to tell apart!'},
@@ -22487,6 +22489,83 @@ function washStart(){
   }
   washGame();
 }
+/* 🐾 the super cute pet shop: pastel paw-print walls, shelves of treats and toys, a fish tank, a bird cage, and three grooming tables */
+function drawPetShop(c2, t){
+  const R = (x, y, w, h, r, col) => { c2.fillStyle = col; lgRound(c2, x, y, w, h, r); c2.fill(); };
+  c2.fillStyle = '#fde4ee'; c2.fillRect(0, 0, 960, 300);
+  for (let i = 0; i < 16; i++) for (let j = 0; j < 5; j++) { const x = 30 + i * 62 + (j % 2) * 31, y = 30 + j * 56; c2.fillStyle = '#f9c9dc';   // paw prints on the wallpaper
+    c2.beginPath(); c2.ellipse(x, y + 5, 7, 6, 0, 0, 7); c2.fill(); for (const [dx, dy] of [[-8, -4], [-3, -9], [3, -9], [8, -4]]) { c2.beginPath(); c2.arc(x + dx, y + dy, 2.6, 0, 7); c2.fill(); } }
+  c2.fillStyle = '#ffffff'; c2.fillRect(0, 286, 960, 16); c2.fillStyle = '#f4b6cc'; c2.fillRect(0, 298, 960, 4);
+  for (let i = 0; i < 24; i++) { const x = i * 42 + 18; c2.fillStyle = ['#ff8fb8', '#7fd3c8', '#ffd34d', '#b49cf0'][i % 4]; c2.beginPath(); c2.moveTo(x - 14, 0); c2.lineTo(x + 14, 0); c2.lineTo(x, 22); c2.fill(); }   // bunting
+  // the sign
+  R(330, 34, 300, 58, 29, '#ffffff'); c2.strokeStyle = '#ff8fb8'; c2.lineWidth = 4; lgRound(c2, 334, 38, 292, 50, 25); c2.stroke();
+  c2.fillStyle = '#e5487f'; c2.font = 'bold 27px Fredoka, sans-serif'; c2.textAlign = 'center'; c2.fillText(job && job.o && job.o.biz ? '🐾 ' + job.o.name : '🐾 Pet Shop 🐾', 480, 73);
+  // shelves of treats and toys
+  for (const [sx, sy] of [[208, 122], [208, 202]]) { R(sx, sy + 44, 250, 10, 4, '#c98b4f');
+    const goods = sy < 150 ? [['#ff8fb8', '🦴'], ['#7fd3c8', '🐟'], ['#ffd34d', '🥕'], ['#b49cf0', '🦴']] : [['#ef6c2f', '🎾'], ['#2f8fd8', '🧸'], ['#1f9a5a', '🐭'], ['#e5487f', '🧶']];
+    goods.forEach(([col, e], i) => { const x = sx + 12 + i * 60; R(x, sy + (i % 2) * 6, 46, 44 - (i % 2) * 6, 7, col); c2.font = '22px sans-serif'; c2.textAlign = 'center'; c2.fillText(e, x + 23, sy + 32); }); }
+  // fish tank with swimming fish
+  R(690, 120, 150, 100, 10, '#2b6f8a'); R(696, 126, 138, 88, 6, '#7fd3f0'); c2.fillStyle = '#e8d6a8'; c2.fillRect(696, 200, 138, 14);
+  c2.fillStyle = '#3aa35b'; for (const x of [712, 800]) { c2.beginPath(); c2.moveTo(x, 202); c2.quadraticCurveTo(x + 8, 170, x, 150); c2.quadraticCurveTo(x - 4, 175, x - 6, 202); c2.fill(); }
+  for (let k = 0; k < 3; k++) { const fx = 765 + Math.sin(t * .8 + k * 2) * 50, fy = 150 + k * 18, d = Math.cos(t * .8 + k * 2) > 0 ? 1 : -1; c2.save(); c2.translate(fx, fy); c2.scale(d, 1); c2.font = '20px sans-serif'; c2.fillText(k === 1 ? '🐠' : '🐟', 0, 6); c2.restore(); }
+  for (let k = 0; k < 4; k++) { c2.fillStyle = '#ffffffaa'; c2.beginPath(); c2.arc(820, 205 - ((t * 40 + k * 22) % 80), 3, 0, 7); c2.fill(); }
+  R(682, 220, 166, 12, 4, '#c98b4f');
+  // a bird cage with a bird
+  c2.strokeStyle = '#d9a940'; c2.lineWidth = 2; c2.beginPath(); c2.moveTo(892, 40); c2.lineTo(892, 92); c2.stroke();
+  c2.beginPath(); c2.ellipse(892, 120, 34, 30, 0, Math.PI, 0); c2.lineTo(926, 176); c2.lineTo(858, 176); c2.closePath(); c2.stroke();
+  for (let i = 0; i < 7; i++) { c2.beginPath(); c2.moveTo(862 + i * 10, 112 - (i > 0 && i < 6 ? 14 : 0)); c2.lineTo(862 + i * 10, 176); c2.stroke(); }
+  c2.font = '26px sans-serif'; c2.textAlign = 'center'; c2.fillText('🐦', 892, 160 + Math.sin(t * 3) * 3);
+  // the floor: pastel checker tiles
+  for (let i = 0; i < 20; i++) for (let j = 0; j < 7; j++) { c2.fillStyle = (i + j) % 2 ? '#d9f3ec' : '#fff7fb'; c2.fillRect(i * 48, 302 + j * 48, 48, 48); }
+  // the shop door on the right (pets come in here)
+  R(902, 196, 58, 130, 8, '#b49cf0'); R(910, 206, 42, 56, 6, '#e6dcff'); c2.fillStyle = '#ffd34d'; c2.beginPath(); c2.arc(914, 290, 4, 0, 7); c2.fill();
+  c2.fillStyle = '#e5487f'; c2.font = 'bold 12px Fredoka, sans-serif'; c2.fillText('OPEN', 931, 240);
+  R(870, 520, 90, 40, 10, '#ff8fb8'); c2.fillStyle = '#fff'; c2.font = 'bold 13px Fredoka, sans-serif'; c2.fillText('WELCOME', 915, 545);
+  // three grooming tables with tubs
+  WASH_BAYS.forEach((b, i) => { c2.fillStyle = '#00000018'; c2.beginPath(); c2.ellipse(b.x, b.y + 74, 96, 12, 0, 0, 7); c2.fill();
+    c2.fillStyle = '#9aa4b0'; c2.fillRect(b.x - 74, b.y + 6, 8, 66); c2.fillRect(b.x + 66, b.y + 6, 8, 66);
+    R(b.x - 92, b.y - 6, 184, 18, 9, ['#7fd3c8', '#ff8fb8', '#b49cf0'][i]); R(b.x - 92, b.y - 6, 184, 6, 3, '#ffffff88');
+    c2.fillStyle = '#ffffffcc'; c2.font = 'bold 14px Fredoka, sans-serif'; c2.textAlign = 'center'; c2.fillText(`Table ${i + 1}`, b.x, b.y + 40);
+    c2.fillStyle = '#ffffff'; for (let k = 0; k < 3; k++) { c2.beginPath(); c2.arc(b.x - 60 + k * 22, b.y - 14 - ((t * 20 + k * 9 + i * 7) % 18), 4, 0, 7); c2.fill(); } });   // a few soap bubbles
+  // the tool cart behind you
+  R(18, 176, 160, 252, 16, '#ff8fb8'); R(26, 182, 144, 240, 12, '#fff0f6'); c2.fillStyle = '#c9a0b4'; c2.fillRect(34, 428, 10, 22); c2.fillRect(152, 428, 10, 22);
+  c2.fillStyle = '#9aa4b0'; for (const x of [39, 157]) { c2.beginPath(); c2.arc(x, 454, 7, 0, 7); c2.fill(); }
+}
+/* a cute pet seen from the side: walks with real legs (and a little bounce), wags its tail, and wears a bow when it gets one */
+const petTone = (hex, a) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(a < 0 ? v * (1 + a) : v + (255 - v) * a))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };   // lighter (+) or darker (−) fur
+function drawPetFig(c2, p, moving, bow, t){
+  const k = p.kind, fur = p.fur || '#c98b4f', dark = petTone(fur, -.25), ph = p.ph || 0, bounce = moving ? Math.abs(Math.sin(ph)) * 5 : 0, S = k === 'bunny' || k === 'cat' ? .9 : 1.05;
+  c2.save(); c2.scale(p.dir || 1, 1); c2.scale(S, S); c2.translate(0, -bounce);
+  c2.fillStyle = '#00000022'; c2.beginPath(); c2.ellipse(0, 4 + bounce, 58, 9, 0, 0, 7); c2.fill();
+  const leg = (x, a) => { const sw = moving ? Math.sin(ph + a) * 9 : 0; c2.fillStyle = dark; lgRound(c2, x + sw - 6, -26, 12, 30, 6); c2.fill(); c2.fillStyle = fur; c2.beginPath(); c2.ellipse(x + sw, 2, 8, 5, 0, 0, 7); c2.fill(); };
+  if (k === 'bunny') { leg(-24, 0); leg(20, Math.PI); c2.fillStyle = fur; c2.beginPath(); c2.ellipse(-6, -40, 40, 30, 0, 0, 7); c2.fill(); c2.fillStyle = '#ffffff'; c2.beginPath(); c2.arc(-46, -44, 10, 0, 7); c2.fill(); }
+  else { leg(-30, 0); leg(-14, Math.PI); leg(18, Math.PI); leg(32, 0);
+    c2.fillStyle = fur; c2.beginPath(); c2.ellipse(0, -40, k === 'cat' ? 44 : 48, 24, 0, 0, 7); c2.fill(); }
+  // tail
+  const wag = Math.sin(t * (moving ? 10 : 6) + ph) * .5;
+  c2.save(); c2.translate(-44, -46); c2.rotate(-.6 + wag); c2.fillStyle = k === 'poodle' ? fur : dark;
+  if (k === 'cat') { c2.strokeStyle = fur; c2.lineWidth = 9; c2.lineCap = 'round'; c2.beginPath(); c2.moveTo(0, 0); c2.quadraticCurveTo(-18, -30, -4, -50); c2.stroke(); }
+  else if (k === 'poodle') { c2.beginPath(); c2.arc(-6, -22, 12, 0, 7); c2.fill(); c2.fillRect(-9, -14, 6, 16); }
+  else if (k !== 'bunny') { lgRound(c2, -6, -30, 12, 32, 6); c2.fill(); }
+  c2.restore();
+  if (k === 'poodle') { c2.fillStyle = fur; for (const [x, y, r] of [[-30, -52, 16], [-10, -58, 18], [12, -56, 17], [30, -48, 15]]) { c2.beginPath(); c2.arc(x, y, r, 0, 7); c2.fill(); } }
+  // head
+  const hx = k === 'bunny' ? 26 : 44, hy = k === 'bunny' ? -58 : -62;
+  c2.fillStyle = fur; c2.beginPath(); c2.arc(hx, hy, k === 'cat' ? 24 : 26, 0, 7); c2.fill();
+  if (k === 'dog' || k === 'pup') { c2.fillStyle = dark; c2.beginPath(); c2.ellipse(hx - 16, hy + 4, 10, 20, .3, 0, 7); c2.fill(); c2.fillStyle = petTone(fur, .15); c2.beginPath(); c2.ellipse(hx + 18, hy + 8, 14, 11, 0, 0, 7); c2.fill(); }
+  if (k === 'poodle') { c2.beginPath(); c2.arc(hx - 4, hy - 24, 16, 0, 7); c2.fill(); c2.fillStyle = petTone(fur, -.08); c2.beginPath(); c2.ellipse(hx - 18, hy + 6, 12, 18, .2, 0, 7); c2.fill(); c2.fillStyle = fur; c2.beginPath(); c2.ellipse(hx + 18, hy + 8, 13, 10, 0, 0, 7); c2.fill(); }
+  if (k === 'cat') { c2.fillStyle = fur; for (const dx of [-12, 12]) { c2.beginPath(); c2.moveTo(hx + dx - 10, hy - 14); c2.lineTo(hx + dx, hy - 36); c2.lineTo(hx + dx + 10, hy - 14); c2.fill(); }
+    c2.strokeStyle = '#ffffffaa'; c2.lineWidth = 1.5; for (const dy of [-2, 4]) { c2.beginPath(); c2.moveTo(hx + 20, hy + 6 + dy); c2.lineTo(hx + 40, hy + 2 + dy * 2); c2.stroke(); } }
+  if (k === 'bunny') { c2.fillStyle = fur; for (const [dx, r] of [[-8, -.15], [8, .15]]) { c2.save(); c2.translate(hx + dx, hy - 20); c2.rotate(r + (moving ? Math.sin(ph) * .1 : 0)); c2.beginPath(); c2.ellipse(0, -22, 8, 24, 0, 0, 7); c2.fill(); c2.fillStyle = '#ffb3c9'; c2.beginPath(); c2.ellipse(0, -22, 4, 17, 0, 0, 7); c2.fill(); c2.fillStyle = fur; c2.restore(); } }
+  // face: shiny eyes, a nose and a smile
+  const ex = hx + 8; c2.fillStyle = '#2b2b2b'; c2.beginPath(); c2.arc(ex, hy - 4, 4.6, 0, 7); c2.fill(); c2.fillStyle = '#fff'; c2.beginPath(); c2.arc(ex + 1.6, hy - 5.6, 1.6, 0, 7); c2.fill();
+  c2.fillStyle = k === 'bunny' || k === 'cat' ? '#ff8fb8' : '#2b2b2b'; c2.beginPath(); c2.arc(hx + (k === 'cat' || k === 'bunny' ? 22 : 30), hy + 4, k === 'cat' || k === 'bunny' ? 3.4 : 5, 0, 7); c2.fill();
+  c2.strokeStyle = '#2b2b2b'; c2.lineWidth = 2; c2.beginPath(); c2.arc(hx + 18, hy + 10, 5, .2, Math.PI - .4); c2.stroke();
+  c2.fillStyle = '#ff9fbf88'; c2.beginPath(); c2.arc(hx + 2, hy + 8, 5, 0, 7); c2.fill();   // rosy cheek
+  if (moving && (k === 'dog' || k === 'pup')) { c2.fillStyle = '#ff6f91'; lgRound(c2, hx + 20, hy + 12, 8, 12, 4); c2.fill(); }   // happy tongue
+  if (bow) { c2.fillStyle = '#e5487f'; c2.save(); c2.translate(hx - 6, hy - 24); c2.beginPath(); c2.moveTo(0, 0); c2.lineTo(-14, -9); c2.lineTo(-14, 9); c2.closePath(); c2.moveTo(0, 0); c2.lineTo(14, -9); c2.lineTo(14, 9); c2.closePath(); c2.fill(); c2.beginPath(); c2.arc(0, 0, 4.5, 0, 7); c2.fill(); c2.restore(); }
+  c2.restore();
+}
 function washGame(){
   const cars = [];
   const COLS = ['#d9381e', '#2f6fd0', '#1f9a5a', '#f4b400', '#8a4fd0', '#ef6c2f', '#e5487f', '#16a3a3'];
@@ -22496,8 +22575,14 @@ function washGame(){
     spawnCar(){
       const col = pickOf(COLS), lane = Math.random() < .5;
       const free = this.bays.map((b, i) => b ? -1 : i).filter(i => i >= 0);
-      const wants = free.length && Math.random() < .75;
+      const wants = free.length && (washPet || Math.random() < .75);
+      if (washPet && !free.length) { this.next = this.t + 1.2; return; }   // pets only come in when a grooming table is free
       const n = rnd(curJobLvl() >= 3 ? 3 : 2, Math.min(5, 2 + Math.floor(this.washed / 2) + (curJobLvl() >= 2 ? 1 : 0))), jobs = [0, 1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, n).sort((a, b) => a - b);
+      if (washPet) { const kinds = ['dog', 'poodle', 'cat', 'bunny', 'pup'], kind = pickOf(kinds);
+        cars.push({x: 1060, y: 540, kind, fur: {dog: pickOf(['#c98b4f', '#8a5a33', '#e8c38f']), poodle: pickOf(['#ffffff', '#f6d6e4', '#e9e2d0']), cat: pickOf(['#9aa4b0', '#ef9a4a', '#4a4f57']), bunny: pickOf(['#ffffff', '#d9c2a6']), pup: pickOf(['#f2e2c8', '#2b2b2b'])}[kind],
+          jobs, bay: pickOf(free), state: 'drive', need: 0, pat: 1, work: 0, sp: 150 + Math.random() * 40, mood: 'ok', ph: Math.random() * 6, dir: -1, hop: 0,
+          dirt: Array.from({length: 6}, () => [Math.random() * 90 - 45, Math.random() * 24 - 14, 6 + Math.random() * 6])});
+        this.bays[cars[cars.length - 1].bay] = cars[cars.length - 1]; return; }
       cars.push({x: -140, y: 530, col, jobs, bay: wants ? pickOf(free) : -1, state: 'drive', need: 0, pat: 1, work: 0, sp: 260 + Math.random() * 80, mood: 'ok', dirt: Array.from({length: 6}, () => [Math.random() * 150 - 75, Math.random() * 30 - 20, 8 + Math.random() * 8])});
       const c = cars[cars.length - 1]; if (c.bay >= 0) this.bays[c.bay] = c;
       void lane;
@@ -22506,6 +22591,15 @@ function washGame(){
       this.left -= dt; if (this.left <= 0) { this.over = true; return; }
       if (this.t >= this.next) { this.spawnCar(); this.next = this.t + Math.max(2.4, 4.8 - this.washed * .2); }
       for (const c of cars) {
+        if (washPet && (c.state === 'drive' || c.state === 'pull' || c.state === 'out')) {   // 🐾 pets really walk: legs move, a little bounce, and they hop up and down
+          const B = c.bay >= 0 ? WASH_BAYS[c.bay] : null;
+          if (c.state === 'drive') { c.dir = -1; c.x -= c.sp * dt; c.ph += dt * 14; if (B && c.x <= B.x + 70) { c.x = B.x + 70; c.state = 'pull'; c.hop = 0; } }
+          else if (c.state === 'pull') { c.hop = Math.min(1, c.hop + dt / .55); const t = c.hop; c.x = B.x + 70 - 70 * t; c.y = 540 + (B.y - 540) * t - Math.sin(t * Math.PI) * 70; if (t >= 1) { c.y = B.y; c.x = B.x; c.state = 'wait'; c.dir = 1; } }
+          else { c.dir = 1; if (c.y < 539) { c.hop = Math.min(1, (c.hop >= 1 ? 0 : c.hop) + dt / .5); const t = c.hop; c.x = (B ? B.x : c.x) + 80 * t; c.y = (B ? B.y : 540) + (540 - (B ? B.y : 540)) * t - Math.sin(t * Math.PI) * 50; if (t >= 1) { c.y = 540; c.hop = 2; } }
+            else { c.x += (c.mood === 'happy' ? 200 : 170) * dt; c.ph += dt * 15; } }
+          if (c.state === 'out' && c.bay >= 0 && this.bays[c.bay] === c && c.y >= 500) this.bays[c.bay] = null;
+          continue;
+        }
         if (c.state === 'drive') { c.x += c.sp * dt; if (c.bay >= 0 && c.x >= WASH_BAYS[c.bay].x) { c.x = WASH_BAYS[c.bay].x; c.state = 'pull'; } }
         else if (c.state === 'pull') { c.y -= 260 * dt; if (c.y <= WASH_BAYS[c.bay].y) { c.y = WASH_BAYS[c.bay].y; c.state = 'wait'; } }
         else if (c.state === 'wait') { c.pat -= dt / Math.max(12, 24 - this.washed * .6 - (curJobLvl() - 1) * 1.5); if (c.pat <= 0) { c.state = 'out'; c.mood = 'mad'; this.lost++; gmPop(c.x, c.y - 120, '😤 Too slow!', '#d9381e'); } }
@@ -22522,8 +22616,9 @@ function washGame(){
     drawCar(c2, car){
       const x = car.x, y = car.y;
       c2.save(); c2.translate(x, y);
-      c2.fillStyle = '#00000022'; c2.beginPath(); c2.ellipse(0, 6, 92, 12, 0, 0, 7); c2.fill();
-      if (washPet) { c2.font = '118px sans-serif'; c2.textAlign = 'center'; c2.fillStyle = '#000'; c2.fillText(car.dog || (car.dog = pickOf(['🐕', '🐩', '🐈', '🐇'])), 0, 2); }
+      if (!washPet) { c2.fillStyle = '#00000022'; c2.beginPath(); c2.ellipse(0, 6, 92, 12, 0, 0, 7); c2.fill(); }
+      if (washPet) { const moving = car.state === 'drive' || (car.state === 'out' && car.y >= 539), bowOn = car.jobs.slice(0, car.need).some(j => WASH_TOOLS[j].k === 'bow');
+        drawPetFig(c2, car, moving, bowOn, this.t); }
       else { c2.fillStyle = car.col; lgRound(c2, -90, -52, 180, 46, 16); c2.fill(); lgRound(c2, -50, -88, 100, 42, 16); c2.fill();
       c2.fillStyle = '#bfe6ff'; lgRound(c2, -40, -80, 38, 28, 6); c2.fill(); lgRound(c2, 4, -80, 38, 28, 6); c2.fill();
       c2.fillStyle = '#2b2b2b'; for (const wx of [-52, 52]) { c2.beginPath(); c2.arc(wx, -6, 18, 0, 7); c2.fill(); } c2.fillStyle = '#9aa7b4'; for (const wx of [-52, 52]) { c2.beginPath(); c2.arc(wx, -6, 7, 0, 7); c2.fill(); }
@@ -22551,6 +22646,12 @@ function washGame(){
       c2.restore();
     },
     draw(c2){
+      if (washPet) { drawPetShop(c2, this.t);
+        WASH_TOOLS.forEach((t, i) => { const y = 186 + i * 48, on = this.me.tool === t.k; c2.fillStyle = on ? '#f4b400' : '#ffffff'; lgRound(c2, 28, y, 140, 42, 12); c2.fill(); c2.fillStyle = '#1f3550'; c2.font = '26px sans-serif'; c2.textAlign = 'left'; c2.fillText(t.e, 38, y + 31); c2.font = 'bold 17px Fredoka, sans-serif'; c2.fillText(t.n, 76, y + 28); });
+        for (const car of [...cars].sort((a, b) => a.y - b.y)) this.drawCar(c2, car);
+        const me = this.me; lgPerson(c2, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.1}); drawDashQ(c2, me);
+        if (me.tool) { c2.font = '30px sans-serif'; c2.textAlign = 'center'; c2.fillText(WASH_TOOLS.find(t => t.k === me.tool).e, me.x + 26, me.y - 70); }
+        return; }
       const sky = c2.createLinearGradient(0, 0, 0, 300); sky.addColorStop(0, '#8fd0ff'); sky.addColorStop(1, '#d8f0ff'); c2.fillStyle = sky; c2.fillRect(0, 0, 960, 600);
       // your house
       // the car wash building
@@ -22609,22 +22710,26 @@ function pizzaStart(){
   const PZ_BAKE = 4, PZ_BURN = 8, CUT = {x: 905, y: 330};   // baked at 4 seconds, burnt at 8; then slice it on the cutting board
   const SPOTS = [{x: 250}, {x: 480}, {x: 710}];
   const look = () => ({skin: pickOf(LG_SKIN), shirt: pickOf(['#e5487f', '#2f8fd8', '#f4b400', '#8a4fd0', '#ef6c2f', '#16a3a3']), pants: pickOf(['#3a4a6a', '#2b2b2b', '#6b4a2b']), hair: pickOf(['#2b1d14', '#6b3d1e', '#d9a35a', '#1a1a1a', '#9a9a9a']), kid: Math.random() < .35, long: Math.random() < .4});
-  const g = {title: '🍕 Pizza Shop', help: 'Tap 🫓 for a crust, then Sauce, Cheese and ONLY the toppings on the ticket. Bake it in the 🔥 oven (take it out before it burns!), slice it on the 🔪 cutting board, then tap the customer who ordered it.',
-    left: 100, made: 0, tips: 0, wrong: 0, lost: 0, next: 1, spots: SPOTS.map(s => ({...s, cu: null})), oven: null,
+  const g = {title: '🍕 Pizza Shop', help: 'Tap 🫓 for a crust, then Sauce, Cheese and ONLY the toppings on the ticket. Bake it in the 🔥 oven (take it out before it burns!), slice it on the 🔪 cutting board, then tap the customer who ordered it. They leave money on the counter: tap it to grab it!',
+    left: 100, made: 0, tips: 0, wrong: 0, lost: 0, next: 1, spots: SPOTS.map(s => ({...s, cu: null, money: null})), oven: null, cash: 0,
     me: dashMe({x: 480, y: 330, phase: 0, walking: false, pz: null, look: myLook()}),
-    spawn(){ const free = this.spots.filter(s => !s.cu); if (!free.length) return; const s = pickOf(free);
+    spawn(){ const free = this.spots.filter(s => !s.cu && !s.money); if (!free.length) return; const s = pickOf(free);   // (a spot with money still on the counter waits until you grab it)
       const n = rnd(Math.min(3, (curJobLvl() >= 3 ? 2 : 1) + Math.floor(this.made / 4)), Math.min(4, 2 + Math.floor(this.made / 2) + (curJobLvl() >= 2 ? 1 : 0))), tops = PZ_TOP.slice().sort(() => Math.random() - .5).slice(0, n).map(q => q.id);
       s.cu = {look: look(), tops, pat: 1, x: 1020, y: 548, phase: 0, walking: true, seated: false}; },
     step(dt){
-      this.left -= dt; if (this.left <= 0) { this.over = true; return; }
-      if (this.t >= this.next) { this.spawn(); this.next = this.t + Math.max(4, 8 - this.made * .4); }
+      this.left -= dt;
+      if (this.left <= 0) {   // time's up: a few seconds to grab money still on the counter
+        const left = this.spots.filter(q => q.money).length;
+        if (left && this.endWait == null) { this.endWait = this.t; gmPop(480, 400, '💵 Grab your money!', '#1f7a55'); }
+        if (!left || this.t - this.endWait > 6) { this.over = true; return; }
+      } else if (this.t >= this.next) { this.spawn(); this.next = this.t + Math.max(4, 8 - this.made * .4); }
       if (this.oven) { this.oven.t += dt; if (this.oven.t >= PZ_BAKE && !this.oven.pz.baked) { this.oven.pz.baked = true; playSound('jar'); } if (this.oven.t >= PZ_BURN && !this.oven.pz.burnt) { this.oven.pz.burnt = true; gmPop(720, 250, '💨 It burned! Tap the oven to remove it', '#d9381e'); } }
       for (const s of this.spots) { const cu = s.cu; if (!cu) continue;
         if (cu.leaving) { cu.x += 300 * dt; cu.phase += dt * 12; cu.walking = true; if (cu.x > 1040) s.cu = null; continue; }
         if (!cu.seated) { if (walkTo(cu, s.x, 548, dt, 240)) { cu.seated = true; cu.walking = false; } continue; }
         cu.pat -= dt / Math.max(16, 30 - this.made - (curJobLvl() - 1) * 2); if (cu.pat <= 0) { this.lost++; cu.leaving = true; cu.mood = 'sad'; gmPop(s.x, 400, '😤 Too slow!', '#d9381e'); } }
       const me = this.me; if (me.target && walkTo(me, me.target.x, me.target.y, dt, 360)) { const t = me.target; me.target = null; t.done(); }
-      gmStats(`⏱ <b>${Math.ceil(this.left)}</b> s · 🍕 <b>${this.made}</b> served · 🪙 <b>${fmt(r2(this.made * 1.5 + this.tips * .25), true)}</b>`);
+      gmStats(`⏱ <b>${Math.max(0, Math.ceil(this.left))}</b> s · 🍕 <b>${this.made}</b> served · 🪙 <b>${fmt(this.cash, true)}</b> collected`);
     },
     draw(c){
       // 🧱 a real pizza kitchen: tiled wall, steel prep table with ingredient pans, brick oven, tile floor
@@ -22670,6 +22775,10 @@ function pizzaStart(){
       c.font = 'bold 12px Fredoka, sans-serif'; c.fillStyle = '#fff'; c.fillText('Trash', 40, 342);
       // counter + customers
       c.fillStyle = '#7a4a24'; c.fillRect(0, 470, 960, 26); c.fillStyle = '#b07a45'; c.fillRect(0, 466, 960, 8); c.fillStyle = '#00000018'; for (let x = 0; x < 960; x += 80) c.fillRect(x, 474, 2, 22);
+      for (const s of this.spots) if (s.money) { const p = 1 + Math.sin(this.t * 6) * .08;   // 💵 money left on the counter: tap it to grab it
+        c.save(); c.translate(s.x + 40, 466); c.scale(p, p); c.fillStyle = '#cfe8c4'; c.strokeStyle = '#4d7d43'; c.lineWidth = 2; lgRound(c, -28, -13, 44, 24, 4); c.fill(); c.stroke();
+        c.fillStyle = '#2e5a26'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center'; c.fillText('$', -6, 6); if (s.money.tip) { c.fillStyle = '#d9b44a'; c.beginPath(); c.arc(20, 3, 11, 0, 7); c.fill(); c.strokeStyle = '#a5832a'; c.stroke(); } c.restore();
+        c.fillStyle = '#ffffffee'; lgRound(c, s.x + 2, 426, 76, 20, 10); c.fill(); c.fillStyle = '#1f7a55'; c.font = 'bold 13px Fredoka, sans-serif'; c.fillText(`Tap · ${fmt(s.money.amt, true)}`, s.x + 40, 441); }
       for (const s of this.spots) { const cu = s.cu; if (!cu) continue;
         lgPerson(c, cu.x, cu.y, cu.look, {walking: cu.walking, phase: cu.phase, s: 1, mood: cu.mood || (cu.pat < .3 ? 'sad' : 'ok')});
         if (cu.seated && !cu.leaving) {
@@ -22693,6 +22802,8 @@ function pizzaStart(){
           pz.cut = true; playSound('tap'); gmPop(CUT.x - 40, 260, '🔪 Sliced!', '#1f7a55'); } }; return; }
       if (st) { me.target = {x: Math.max(60, Math.min(900, st.x)), y: 260, done: () => this.useStation(st)}; return; }
       if (x < 80 && y > 260 && y < 350) { me.target = {x: 70, y: 300, done: () => { if (me.pz) { me.pz = null; playSound('tap'); } }}; return; }
+      const mo = this.spots.find(q => q.money && Math.abs(x - (q.x + 40)) < 50 && y > 420 && y < 500);
+      if (mo) { me.target = {x: mo.x + 40, y: 440, done: () => { if (!mo.money) return; this.cash = r2(this.cash + mo.money.amt); playSound('register'); gmPop(mo.x + 40, 400, `+${fmt(mo.money.amt, true)}`, '#1f7a55'); mo.money = null; }}; return; }
       const s = this.spots.find(q => q.cu && q.cu.seated && !q.cu.leaving && Math.abs(x - q.x) < 80 && y > 370);
       if (s) { me.target = {x: s.x, y: 440, done: () => this.serve(s)}; return; }
       if (y > 230 && y < 460) me.target = {x, y, done: () => {}};
@@ -22722,9 +22833,10 @@ function pizzaStart(){
       if (!me.pz.cut) { gmPop(s.x, 360, 'Please slice it first! 🔪', '#ef6c2f'); return; }
       if (me.pz.tops.slice().sort().join() !== cu.tops.slice().sort().join()) { this.wrong++; gmPop(s.x, 360, '😕 That\'s not what I ordered!', '#d9381e'); return; }
       const tip = cu.pat > .5; this.made++; if (tip) this.tips++; me.pz = null; cu.leaving = true; cu.mood = 'happy';
-      gmPop(s.x, 360, tip ? '😋 +$1.50 and a 25¢ tip!' : '😋 +$1.50', '#1f7a55'); playSound('register');
+      s.money = {amt: tip ? 1.75 : 1.5, tip};   // they leave the money on the counter for you to grab
+      gmPop(s.x, 360, tip ? '😋 Yum! They left $1.50 and a tip. Grab it!' : '😋 Yum! Grab the $1.50!', '#1f7a55'); playSound('tap');
     },
-    result(){ const pay = r2(this.made * 1.5 + this.tips * .25); return [pay, `You made ${this.made} pizza${this.made === 1 ? '' : 's'}${this.tips ? ` and got ${this.tips} tip${this.tips === 1 ? '' : 's'}` : ''}${this.lost ? `. ${this.lost} customer${this.lost === 1 ? '' : 's'} left hungry` : ''}.`]; }};
+    result(){ for (const q of this.spots) if (q.money) { this.cash = r2(this.cash + q.money.amt); q.money = null; } const pay = this.cash; return [pay, `You made ${this.made} pizza${this.made === 1 ? '' : 's'}${this.tips ? ` and got ${this.tips} tip${this.tips === 1 ? '' : 's'}` : ''}${this.lost ? `. ${this.lost} customer${this.lost === 1 ? '' : 's'} left hungry` : ''}.`]; }};
   gmOpen(g);
 }
 
