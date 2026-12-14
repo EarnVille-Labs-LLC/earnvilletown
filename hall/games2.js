@@ -1,4 +1,4 @@
-/* Dolci Hall: more table games (Connect Four, Crazy Eights, Go Fish, War, Money Match, Trivia, Bingo, Bocce).
+/* Dolci Hall: more table games (Four in a Row, Crazy Eights, Go Fish, War, Money Match, Bingo; Trivia and Bocce are kept only so old tables still open).
    Same rules as hall/games.js: each game is plain data (st) passed around the table; whoever moves writes the next st.
    The table's driver (the first real person) moves the computer players and runs the timers through bot() and between(). */
 (() => {
@@ -74,7 +74,7 @@ function c4Play(s, c){
   if (w) { s.win = w.w; s.line = w.line; s.phase = 'over'; s.winners = w.w === 'd' ? [] : [w.w === 'r' ? 0 : 1]; } else s.turn = s.turn === 'r' ? 'y' : 'r';
 }
 G.four = {
-  name: 'Connect Four', icon: '🔵', min: 2, max: 2, twoP: true, prefer: 'sq', blurb: 'Drop discs. Get 4 in a row to win.',
+  name: 'Four in a Row', icon: '🔵', min: 2, max: 2, twoP: true, prefer: 'sq', blurb: 'Drop discs. Get 4 in a row to win.',
   init(){ return {b: '.'.repeat(C4W * C4H), turn: 'r', last: -1, win: '', line: []}; },
   turnSeat(st){ return st.phase !== 'play' ? -1 : st.turn === 'r' ? 0 : 1; },
   status(st, me){
@@ -564,5 +564,5 @@ G.bocce = {
   leave: twoLeave
 };
 
-window.GAME_KINDS.push('four', 'eights', 'fish', 'war', 'match', 'trivia', 'bingo', 'bocce');
+window.GAME_KINDS.push('four', 'eights', 'fish', 'war', 'match', 'bingo');   // Money Trivia and Bocce were taken out
 })();
