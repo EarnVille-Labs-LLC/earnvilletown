@@ -31,11 +31,10 @@ window.EVGames = [
     <rect x="16" y="14" width="32" height="46" rx="4" fill="#fff" stroke="#c9d3dd"/><text x="32" y="42" font-size="18" text-anchor="middle" fill="#17283a" font-weight="900">K♣</text>
     <rect x="72" y="14" width="32" height="46" rx="4" fill="#fff" stroke="#c9d3dd"/><text x="88" y="42" font-size="18" text-anchor="middle" fill="#c8202f" font-weight="900">9♦</text>
     <text x="60" y="44" font-size="14" text-anchor="middle" fill="#5a4ea8" font-weight="900">VS</text></svg>`},
-  {k: 'match', n: 'Money Match', sub: '2–4 players', c: '#1f9a5a', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#dff3e4"/>
-    <rect x="10" y="12" width="28" height="38" rx="4" fill="#2aa866" stroke="#fff" stroke-width="2"/><text x="24" y="36" font-size="14" text-anchor="middle">💰</text>
-    <rect x="46" y="12" width="28" height="38" rx="4" fill="#fff" stroke="#c9d3dd"/><circle cx="60" cy="28" r="9" fill="#b3b9bf"/><text x="60" y="46" font-size="6" text-anchor="middle" fill="#2b3a55" font-weight="800">Quarter</text>
-    <rect x="82" y="12" width="28" height="38" rx="4" fill="#fff" stroke="#c9d3dd"/><text x="96" y="36" font-size="12" text-anchor="middle" fill="#1f7a45" font-weight="900">25¢</text>
-    <text x="60" y="66" font-size="10" text-anchor="middle" fill="#1f7a45" font-weight="900">MATCH!</text></svg>`},
+  {k: 'match', n: 'Superhero Match', sub: '2–4 players', c: '#7b4bd0', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#efe6ff"/>
+    <g transform="translate(14 8) rotate(-8)"><rect width="38" height="52" rx="6" fill="#fff" stroke="#c9b8ef" stroke-width="2"/><path d="M12 20 L7 46 Q19 50 31 46 L26 20Z" fill="#ffd34d"/><rect x="13" y="19" width="12" height="17" rx="4" fill="#e5487f"/><circle cx="19" cy="13" r="6" fill="#f2c9a0"/><rect x="13" y="11" width="12" height="3.5" rx="1.7" fill="#8a1f4a"/><circle cx="19" cy="25" r="3.4" fill="#fff"/></g>
+    <g transform="translate(66 6) rotate(7)"><rect width="38" height="52" rx="6" fill="#fff" stroke="#c9b8ef" stroke-width="2"/><path d="M12 20 L7 46 Q19 50 31 46 L26 20Z" fill="#ffd34d"/><rect x="13" y="19" width="12" height="17" rx="4" fill="#e5487f"/><circle cx="19" cy="13" r="6" fill="#f2c9a0"/><rect x="13" y="11" width="12" height="3.5" rx="1.7" fill="#8a1f4a"/><circle cx="19" cy="25" r="3.4" fill="#fff"/></g>
+    <text x="60" y="44" font-size="16" text-anchor="middle">✨</text></svg>`},
   {k: 'trivia', n: 'Money Trivia', sub: '2–6 players', c: '#ef6c2f', art: `<svg viewBox="0 0 120 76"><rect width="120" height="76" fill="#ffe6d2"/>
     <circle cx="34" cy="38" r="22" fill="#ef6c2f"/><text x="34" y="48" font-size="30" text-anchor="middle" fill="#fff" font-weight="900">?</text>
     <g font-size="9" font-weight="800" fill="#2b3a55"><rect x="64" y="12" width="46" height="13" rx="6" fill="#fff"/><text x="70" y="22">A 10¢</text><rect x="64" y="30" width="46" height="13" rx="6" fill="#c9f2d8"/><text x="70" y="40">B 25¢ ✓</text><rect x="64" y="48" width="46" height="13" rx="6" fill="#fff"/><text x="70" y="58">C $1</text></g></svg>`},

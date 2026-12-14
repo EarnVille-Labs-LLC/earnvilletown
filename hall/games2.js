@@ -1,4 +1,4 @@
-/* Dolci Hall: more table games (Four in a Row, Crazy Eights, Go Fish, War, Money Match, Bingo; Trivia and Bocce are kept only so old tables still open).
+/* Dolci Hall: more table games (Four in a Row, Crazy Eights, Go Fish, War, Superhero Match, Bingo; Trivia and Bocce are kept only so old tables still open).
    Same rules as hall/games.js: each game is plain data (st) passed around the table; whoever moves writes the next st.
    The table's driver (the first real person) moves the computer players and runs the timers through bot() and between(). */
 (() => {
@@ -299,20 +299,29 @@ G.war = {
   leave: twoLeave
 };
 
-/* ======================= MONEY MATCH (memory) ======================= */
+/* ======================= SUPERHERO MATCH (memory) =======================
+   Made-up EarnVille superheroes (nobody from comics or movies). Find each hero's twin card. */
 const MM = [
-  {k: 'penny', n: 'Penny', v: '1¢', coin: '#c9773c', size: 30}, {k: 'nickel', n: 'Nickel', v: '5¢', coin: '#b9bec4', size: 34},
-  {k: 'dime', n: 'Dime', v: '10¢', coin: '#c7ccd1', size: 27}, {k: 'quarter', n: 'Quarter', v: '25¢', coin: '#b3b9bf', size: 38},
-  {k: 'half', n: 'Half dollar', v: '50¢', coin: '#aab1b8', size: 42}, {k: 'one', n: 'One dollar bill', v: '$1', bill: '1'},
-  {k: 'five', n: 'Five dollar bill', v: '$5', bill: '5'}, {k: 'ten', n: 'Ten dollar bill', v: '$10', bill: '10'}];
+  {k: 'piggy', n: 'Piggy Power', suit: '#e5487f', cape: '#ffd34d', mask: '#8a1f4a', e: '🐷', skin: '#f2c9a0', hair: '#6b3f22'},
+  {k: 'turtle', n: 'Thunder Turtle', suit: '#1f9a5a', cape: '#2f6fd0', mask: '#0f5a33', e: '⚡', skin: '#c68c5a', hair: '#1f1f1f'},
+  {k: 'zippy', n: 'Zippy Zebra', suit: '#2b2f36', cape: '#e5372a', mask: '#4a4f57', e: '💨', skin: '#e0b48a', hair: '#c9a050'},
+  {k: 'bubble', n: 'Bubble Blaze', suit: '#7b4bd0', cape: '#4fd1e0', mask: '#3d1f80', e: '🫧', skin: '#f7d7b8', hair: '#e8762c'},
+  {k: 'rocket', n: 'Rocket Rosa', suit: '#e5372a', cape: '#2b3a55', mask: '#ffd34d', e: '🚀', skin: '#8d5a36', hair: '#1f1f1f'},
+  {k: 'maple', n: 'Maple Mighty', suit: '#ef6c2f', cape: '#7a3d12', mask: '#5a2a08', e: '🍁', skin: '#f2c9a0', hair: '#a0522d'},
+  {k: 'sunny', n: 'Sunny Sparks', suit: '#f4b400', cape: '#e5372a', mask: '#b37a00', e: '☀️', skin: '#e0b48a', hair: '#3a2a1a'},
+  {k: 'frosty', n: 'Frosty Fox', suit: '#5fb4e8', cape: '#ffffff', mask: '#1f5f8a', e: '❄️', skin: '#f7d7b8', hair: '#e8d8b0'}];
 const mmInfo = k => MM.find(m => m.k === k);
-function mmFace(id){
-  const [k, side] = id.split(':'), m = mmInfo(k);
-  if (side === 'a') return `<span class="mmamt">${m.v}</span>`;
-  const art = m.bill ? `<svg viewBox="0 0 60 34" aria-hidden="true"><rect x="1" y="1" width="58" height="32" rx="3" fill="#cfe8c9" stroke="#3f7d3a" stroke-width="2"/><circle cx="30" cy="17" r="9" fill="#a9d3a0" stroke="#3f7d3a"/><text x="30" y="21" font-size="11" text-anchor="middle" fill="#2c5a28" font-weight="900">${m.bill}</text><text x="8" y="11" font-size="7" fill="#2c5a28" font-weight="900">${m.bill}</text><text x="52" y="29" font-size="7" text-anchor="end" fill="#2c5a28" font-weight="900">${m.bill}</text></svg>`
-    : `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="${m.size / 2}" fill="${m.coin}" stroke="#0003" stroke-width="2"/><circle cx="24" cy="24" r="${m.size / 2 - 4}" fill="none" stroke="#fff6" stroke-width="1.5"/></svg>`;
-  return `${art}<small>${m.n}</small>`;
+function heroSVG(m){   // a little hero standing proud: cape, suit, mask and a badge on the chest
+  return `<svg viewBox="0 0 60 70" aria-hidden="true"><path d="M17 26 L9 62 Q30 68 51 62 L43 26 Z" fill="${m.cape}" stroke="#0002"/>
+    <rect x="21" y="25" width="18" height="24" rx="6" fill="${m.suit}"/><rect x="22" y="47" width="6" height="16" rx="3" fill="${m.suit}"/><rect x="32" y="47" width="6" height="16" rx="3" fill="${m.suit}"/>
+    <rect x="21" y="60" width="8" height="5" rx="2" fill="${m.mask}"/><rect x="31" y="60" width="8" height="5" rx="2" fill="${m.mask}"/>
+    <path d="M21 30 Q13 36 18 44" stroke="${m.suit}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M39 30 Q47 36 42 44" stroke="${m.suit}" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <rect x="21" y="44" width="18" height="3.5" fill="${m.mask}"/><circle cx="30" cy="33" r="6" fill="#fff" stroke="${m.mask}" stroke-width="1.5"/><text x="30" y="36" font-size="7" text-anchor="middle">${m.e}</text>
+    <circle cx="30" cy="15" r="9" fill="${m.skin}"/><path d="M21 13 Q30 3 39 13 Q35 8 30 8 Q25 8 21 13Z" fill="${m.hair}"/>
+    <rect x="21.5" y="12.5" width="17" height="5" rx="2.5" fill="${m.mask}"/><circle cx="26.5" cy="15" r="1.6" fill="#fff"/><circle cx="33.5" cy="15" r="1.6" fill="#fff"/>
+    <path d="M26.5 20 Q30 22.5 33.5 20" stroke="#5a2a1a" stroke-width="1.2" fill="none" stroke-linecap="round"/></svg>`;
 }
+function mmFace(id){ const m = mmInfo(id.split(':')[0]); return m ? `${heroSVG(m)}<small>${m.n}</small>` : ''; }
 function mmFlip(s, seat, i){
   if (s.turnSeat !== seat || s.show || s.got[i] != null || s.up.includes(i)) return;
   s.up.push(i); s.seen[i] = s.cards[i].split(':')[0];
@@ -320,14 +329,14 @@ function mmFlip(s, seat, i){
   const [a, b] = s.up, ka = s.cards[a].split(':')[0], kb = s.cards[b].split(':')[0];
   if (ka === kb) {
     s.got[a] = s.got[b] = seat; s.score[seat] = (s.score[seat] || 0) + 1; s.up = []; const m = mmInfo(ka);
-    s.note = `✅ ${seatName(s, seat)} matched the ${m.n} = ${m.v}! Go again.`;
+    s.note = `✅ ${seatName(s, seat)} found ${m.n}! Go again.`;
     if (Object.keys(s.got).length === s.cards.length) { s.phase = 'over'; s.winners = bestSeats(s, s.score); }
   } else { s.show = Date.now(); s.note = `❌ Not a match. ${seatName(s, seat)}'s turn is over.`; }
 }
 G.match = {
-  name: 'Money Match', icon: '🪙', min: 2, max: 4, bots: true, noLate: true, prefer: 'round', blurb: 'Flip 2 cards. Match each coin or bill with how much it\'s worth.',
+  name: 'Superhero Match', icon: '🦸', min: 2, max: 4, bots: true, noLate: true, prefer: 'round', blurb: 'Flip 2 cards. Find each superhero\'s twin!',
   init(){ return {cards: [], up: [], got: {}, seen: {}, score: {}, order: [], turnSeat: -1, show: 0, note: ''}; },
-  start(s){ s.order = seated(s); s.cards = shuffle(MM.flatMap(m => [m.k + ':p', m.k + ':a'])); s.turnSeat = s.order[0]; s.note = 'Flip 2 cards. Find a coin or bill and how much it\'s worth!'; },
+  start(s){ s.order = seated(s); s.cards = shuffle(MM.flatMap(m => [m.k + ':1', m.k + ':2'])); s.turnSeat = s.order[0]; s.note = 'Flip 2 cards. Find the two cards with the same superhero!'; },
   turnSeat(st){ return st.phase === 'play' && !st.show ? st.turnSeat : -1; },
   status(st, me){
     if (st.phase === 'wait') return '⏳ Waiting for players…';
@@ -340,7 +349,7 @@ G.match = {
     let h = others(st, me, i => `<small>⭐ ${st.score[i] || 0} matches</small>`);
     if (me >= 0) h += `<p class="g2books">⭐ Your matches: <b>${st.score[me] || 0}</b></p>`;
     h += `<div class="mmgrid">${st.cards.map((id, i) => { const open = st.up.includes(i) || st.got[i] != null;
-      return `<button type="button" data-mm="${i}" class="mmcard${open ? ' open' : ''}${st.got[i] != null ? ' got' : ''}${my && !open ? ' can' : ''}" aria-label="${open ? 'card' : 'face-down card'}">${open ? mmFace(id) : '<span class="mmback">💰</span>'}</button>`; }).join('')}</div>`;
+      return `<button type="button" data-mm="${i}" class="mmcard${open ? ' open' : ''}${st.got[i] != null ? ' got' : ''}${my && !open ? ' can' : ''}" aria-label="${open ? 'card' : 'face-down card'}">${open ? mmFace(id) : '<span class="mmback">🦸</span>'}</button>`; }).join('')}</div>`;
     if (st.note) h += `<p class="g2note">${esc(st.note)}</p>`;
     return h;
   },
