@@ -30,6 +30,27 @@
   }
   const mask = t => check(t).text;   // for showing a message someone else typed
 
+  /* 🏷️ names (towns and kids) are checked harder than chat: words hidden inside other words ("Fatassville"), spaces, dots,
+     repeated letters and look-alike numbers are all caught, plus slurs and hate words. */
+  const NAME_HIDDEN = ['fuck', 'fuk', 'fck', 'shit', 'sht', 'bitch', 'btch', 'biatch', 'cunt', 'nigg', 'nigga', 'niga', 'negro', 'faggot', 'fagg', 'whore', 'slut', 'rapist', 'raping', 'retard', 'pussy', 'penis', 'vagina', 'porn', 'boob', 'titty', 'tits',
+    'asshole', 'dumbass', 'fatass', 'jackass', 'badass', 'smartass', 'kissass', 'bastard', 'dickhead', 'dickface', 'cock', 'wanker', 'twat', 'nazi', 'hitler', 'kkk', 'swastika', 'heil', 'kike', 'spic', 'chink', 'gook', 'wetback', 'beaner',
+    'raghead', 'towelhead', 'sandnigg', 'coon', 'jigaboo', 'porchmonkey', 'tranny', 'dyke', 'homo', 'queer', 'lesbo', 'pedo', 'molest', 'sexy', 'horny', 'nude', 'naked', 'cum', 'jizz', 'dildo', 'anal', 'orgasm', 'killyourself', 'kys', 'suicide',
+    'killall', 'gasthe', 'buttface', 'butthead', 'butthole', 'chingchong', 'jewtown', 'jewville', 'jewland', 'whitepower', 'whitepride', 'blacklivesdont', 'damn', 'goddam', 'crap', 'piss', 'douche', 'skank', 'hoe', 'thot', 'milf', 'simp', 'incel', 'stfu', 'wtf', 'omfg', 'lmfao'];
+  const NAME_WORDS = ['ass', 'arse', 'dick', 'fag', 'gay', 'hell', 'sex', 'nig', 'jew', 'jap', 'paki', 'gyp', 'gypsy', 'tard', 'moron', 'idiot', 'stupid', 'dumb', 'loser', 'ugly', 'fat', 'fatty', 'hate', 'kill', 'die', 'dead', 'murder', 'trash', 'poop', 'butt', 'fart', 'pee', 'sucks', 'suck', 'weirdo', 'freak', 'slave', 'slaves', 'ghetto', 'thug'];
+  const OK_INSIDE = ['class', 'pass', 'mass', 'bass', 'grass', 'glass', 'brass', 'assess', 'assist', 'cassid', 'hello', 'shell', 'michelle', 'scunthorpe', 'cocktail', 'peacock', 'hancock', 'woodcock', 'shitake', 'hoedown', 'shoe', 'documen', 'cumber', 'cucumber', 'circum', 'jewel', 'jewish', 'scum', 'analys', 'canal', 'banal', 'anale', 'penistone', 'homer', 'homemade', 'homes', 'homey', 'homework', 'cockroach', 'cockpit', 'peacock', 'dickens', 'craps', 'pissarro', 'boobook', 'butte', 'button', 'butter', 'buttercup', 'kunta', 'nigeria', 'niger', 'snigger', 'spice', 'spick', 'spicy', 'coonhound', 'raccoon', 'cocoon', 'tycoon', 'damnation'];
+  const squash = s => norm(s).replace(/[^a-z]/g, '').replace(/(.)\1+/g, '$1');   // "F.u u u-c k" → "fuck"
+  function badName(name){
+    const raw = String(name || ''); if (!raw.trim()) return '';
+    const c = check(raw); if (!c.ok) return c.why.replace('messages', 'names');
+    if (c.hit) return 'That name has a word we don\'t use in EarnVille. Please pick a kind name.';
+    let sq = squash(raw), sq2 = norm(raw).replace(/[^a-z]/g, '');
+    for (const ok of OK_INSIDE) { sq = sq.split(squash(ok)).join('_'); sq2 = sq2.split(ok).join('_'); }
+    for (const w of NAME_HIDDEN) { const q = squash(w); if ((q.length >= 3 && sq.includes(q)) || sq2.includes(w)) return 'That name has a word we don\'t use in EarnVille. Please pick a kind name.'; }
+    const words = norm(raw).split(/[^a-z]+/).filter(Boolean);
+    for (const w of words) if (NAME_WORDS.includes(w) || NAME_WORDS.includes(w.replace(/(.)\1+/g, '$1')) || NAME_WORDS.some(b => ['s', 'y', 'ies', 'ville', 'vill', 'town', 'land', 'city', 'face', 'head', 'hole', 'burg', 'ton', 'opolis', 'ford', 'field', 'wood', 'berg'].some(x => w === b + x) && !['butte', 'deady', 'feet'].includes(w))) return 'That name has a word we don\'t use in EarnVille. Please pick a kind name.';
+    return '';
+  }
+
   /* who I've blocked: family uid → {email, name, at} */
   let blocked = {}, loaded = false, loading = null;
   const fb = () => (window.firebase && firebase.auth && firebase.auth().currentUser) ? {u: firebase.auth().currentUser, db: firebase.firestore()} : null;
@@ -120,6 +141,6 @@
           el2.querySelector('[data-a=x]').onclick = () => { close(); if (done) done('block'); }; }); };
     });
   }
-  window.EVSafe = {check, mask, load, isBlocked, blocked: () => blocked, block, unblock, report, menu};
+  window.EVSafe = {check, mask, badName, load, isBlocked, blocked: () => blocked, block, unblock, report, menu};
   setTimeout(() => { load(); }, 3000);
 })();

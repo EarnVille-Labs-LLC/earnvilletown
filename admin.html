@@ -181,7 +181,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script src="/hall/safety.js?v=4"></script>
+<script src="/hall/safety.js?v=5"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -315,6 +315,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
   const repKey = r => (r.at || 0) + ':' + (r.aboutUid || '') + ':' + (r.why || '');
   const lastSeenTxt = r => r.live ? '🟢 Playing now' : r.lastSeen ? 'Played ' + ago(r.lastSeen) : 'Not played yet';
   const badTowns = list => { const out = []; for (const r of list) for (const t of r.townList) if (badName(t.name || '')) out.push({r, t, asked: nameFix[r.uid] && nameFix[r.uid][t.id]}); return out; };
+  const badKids = list => { const out = []; for (const r of list) for (const k of r.kids || []) if (k.name && badName(k.name)) out.push({r, k}); return out; };
   function setTab(t){ tab = t; document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t); window.scrollTo(0, 0); }
   document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => { if (b.dataset.tab === 'fams') { open = null; draw(); } setTab(b.dataset.tab); });
 
@@ -324,10 +325,11 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const newReps = allReps.filter(r => !looked[repKey(r)] && Date.now() - (r.at || 0) < 14 * 864e5);
     for (const r of newReps.slice(0, 4)) att.push(`<div class="arow"><span class="ic">${r.why === 'Blocked' ? '🚫' : '🚩'}</span><div class="grow"><b>${r.why === 'Blocked' ? esc(r.by || 'Someone') + ' blocked ' + esc(r.aboutName || 'a player') : esc(r.aboutName || 'A player') + ' was reported'}</b><p>${esc(r.why || '')}${r.where ? ' · ' + esc(r.where) : ''} · ${esc(ago(new Date(r.at || 0)))}</p></div><button type="button" class="abtn" data-go="safe">See it</button></div>`);
     for (const b of badTowns(fams).filter(b => !b.asked)) att.push(`<div class="arow"><span class="ic">✏️</span><div class="grow"><b>Town name needs changing: "${esc(b.t.name)}"</b><p>${esc(b.r.email)}${kidOf(b.r, b.t) ? ' · ' + esc(kidOf(b.r, b.t).name) + '\'s town' : ''}</p></div><button type="button" class="abtn red" data-ren="${esc(b.r.uid)}:${esc(b.t.id)}" data-name="${esc(b.t.name)}">Make them rename it</button></div>`);
+    for (const b of badKids(fams)) att.push(`<div class="arow"><span class="ic">🧒</span><div class="grow"><b>Kid's name needs changing: "${esc(b.k.name)}"</b><p>${esc(b.r.email)} · the game makes the parent change it before they can keep playing</p></div><button type="button" class="abtn" data-chip="att">See family</button></div>`);
     const unv = fams.filter(r => !r.verified);
     if (unv.length) att.push(`<div class="arow"><span class="ic">✉️</span><div class="grow"><b>${unv.length} ${unv.length === 1 ? 'family hasn\'t' : 'families haven\'t'} checked their email yet</b><p>They can't save towns online until they do</p></div><button type="button" class="abtn" data-chip="unv">See who</button></div>`);
     $('attCard').hidden = !att.length; $('attN').textContent = att.length + (att.length === 1 ? ' thing' : ' things'); $('attList').innerHTML = att.join('');
-    const sn = newReps.length + badTowns(fams).filter(b => !b.asked).length; $('safeN').hidden = !sn; $('safeN').textContent = sn;
+    const sn = newReps.length + badTowns(fams).filter(b => !b.asked).length + badKids(fams).length; $('safeN').hidden = !sn; $('safeN').textContent = sn;
   }
   document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) setTab(g.dataset.go); const c = e.target.closest('[data-chip]'); if (c) { chip = c.dataset.chip; open = null; setTab('fams'); draw(); } });
 
@@ -340,6 +342,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const bad = badTowns(fams), waiting = []; for (const r of fams) for (const [id, v] of Object.entries(nameFix[r.uid] || {})) { const t = r.townList.find(x => x.id === id); if (t) waiting.push({r, t, v}); }
     const rows2 = bad.filter(b => !b.asked).map(b => `<div class="rep"><span class="ic">⚠️</span><div><b>"${esc(b.t.name)}"</b><p>${esc(b.r.email)}${kidOf(b.r, b.t) ? ' · ' + esc(kidOf(b.r, b.t).name) + '\'s town' : ''}</p></div><div><button type="button" class="abtn red" data-ren="${esc(b.r.uid)}:${esc(b.t.id)}" data-name="${esc(b.t.name)}">✏️ Make them rename it</button></div></div>`)
       .concat(waiting.map(w => `<div class="rep"><span class="ic">⏳</span><div><b>"${esc(w.t.name)}"</b><p>${esc(w.r.email)} · asked to rename ${esc(ago(new Date(w.v.at || 0)))} · waiting for them to play</p></div><div><button type="button" class="abtn" data-renoff="${esc(w.r.uid)}:${esc(w.t.id)}">Cancel the request</button></div></div>`));
+    for (const b of badKids(fams)) rows2.push(`<div class="rep"><span class="ic">🧒</span><div><b>Kid's name: "${esc(b.k.name)}"</b><p>${esc(b.r.email)} · the game makes the parent change it next time they play</p></div><div></div></div>`);
     $('nameList').innerHTML = rows2.join('') || '<p class="note">Every town name looks fine. 🎉 Names with a word we don\'t allow show up here, and you can also ask any family to rename a town from their page.</p>';
     let teen = 0, young = 0, noAge = 0; for (const r of fams) for (const k of r.kids || []) { const a = kidAge(k); if (a == null) noAge++; else if (a >= 13 && !k.noType) teen++; else young++; }
     const tot = Math.max(1, teen + young + noAge), bar = (t, n, c) => `<div class="hb"><span>${t}</span><i style="width:${Math.max(2, n / tot * 100)}%;background:${c}"></i><em>${n} ${n === 1 ? 'kid' : 'kids'}</em></div>`;
@@ -348,7 +351,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
   document.addEventListener('click', e => { const b = e.target.closest('[data-look]'); if (!b) return; const k = b.dataset.look; if (looked[k]) delete looked[k]; else looked[k] = Date.now(); try { localStorage.setItem('evadm-looked', JSON.stringify(looked)); } catch (er) {} const f = rows.filter(r => (r.email || '').toLowerCase() !== OWNER); drawSafety(f); drawToday(f); });
 
   /* 👪 Families: cards, filters, and one family's page */
-  const CHIPS = [['all', 'All', r => true], ['live', '🟢 Playing now', r => r.live], ['week', 'Played this week', r => r.week > 0], ['att', '⚠️ Needs attention', r => r.townList.some(t => badName(t.name || '')) || !r.verified], ['new', 'New this week', r => r.created && Date.now() - r.created < 7 * 864e5], ['unv', 'Email not checked', r => !r.verified]];
+  const CHIPS = [['all', 'All', r => true], ['live', '🟢 Playing now', r => r.live], ['week', 'Played this week', r => r.week > 0], ['att', '⚠️ Needs attention', r => r.townList.some(t => badName(t.name || '')) || (r.kids || []).some(k => badName(k.name || '')) || !r.verified], ['new', 'New this week', r => r.created && Date.now() - r.created < 7 * 864e5], ['unv', 'Email not checked', r => !r.verified]];
   function draw(){
     if (open) { drawOne(rows.find(r => r.uid === open)); return; }
     $('famList').hidden = false; $('famOne').hidden = true;
@@ -359,14 +362,14 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const list = rows.filter(r => hit(r) && f(r)).sort((a, b) => (b.live - a.live) || ((b.lastSeen ? b.lastSeen.getTime() : 0) - (a.lastSeen ? a.lastSeen.getTime() : 0)));
     $('famCards').innerHTML = list.map(r => `<button type="button" class="fcard" data-uid="${esc(r.uid)}"><div class="h">${avHTML(r)}<div><b>${esc(r.email)}</b><p>${r.loc ? '📍 ' + esc(r.loc) + ' · ' : ''}joined ${esc(fmtDay(r.created))}${(r.email || '').toLowerCase() === OWNER ? ' · <span style="color:#b26b00">you, not counted</span>' : ''}${r.verified ? '' : ' · <span style="color:#b26b00">email not checked</span>'}</p></div><span class="stt${r.live ? ' on' : ''}">${esc(lastSeenTxt(r))}</span></div>
       <div class="kv"><div><span>Kids</span><b>${(r.kids || []).length || '–'}</b></div><div><span>Towns</span><b>${r.towns}</b></div><div><span>This week</span><b>${mins(r.week)}</b></div><div><span>Friends</span><b>${r.friendN < 0 ? '–' : r.friendN}</b></div></div>
-      <div class="tl">${r.townList.map(t => { const k = kidOf(r, t), bad = badName(t.name || ''), w = nameFix[r.uid] && nameFix[r.uid][t.id]; return `<span class="${bad ? 'bad' : w ? 'wait' : ''}">${bad ? '⚠️' : w ? '⏳' : '🏡'} ${esc(t.name || 'Town')}${k ? ' · ' + esc(k.name) : ''}</span>`; }).join('') || '<span style="background:#eef2f6;color:#66788a">No towns saved yet</span>'}</div></button>`).join('') || '<p class="note">No families match.</p>';
+      <div class="tl">${r.townList.map(t => { const k = kidOf(r, t), bad = badName(t.name || '') || (k && badName(k.name || '')), w = nameFix[r.uid] && nameFix[r.uid][t.id]; return `<span class="${bad ? 'bad' : w ? 'wait' : ''}">${bad ? '⚠️' : w ? '⏳' : '🏡'} ${esc(t.name || 'Town')}${k ? ' · ' + esc(k.name) : ''}</span>`; }).join('') || '<span style="background:#eef2f6;color:#66788a">No towns saved yet</span>'}</div></button>`).join('') || '<p class="note">No families match.</p>';
     $('count').textContent = list.length + ' of ' + rows.length + ' families';
     $('famCards').querySelectorAll('.fcard').forEach(b => b.onclick = () => { open = b.dataset.uid; draw(); loadTowns(rows.find(r => r.uid === open)); window.scrollTo(0, 0); });
   }
   function drawOne(r){
     if (!r) { open = null; draw(); return; }
     $('famList').hidden = true; $('famOne').hidden = false;
-    const kids = (r.kids || []).map(k => { const a = kidAge(k); return `<p>🧒 <b>${esc(k.name || 'Kid')}</b>${a != null ? ', age ' + a : ''} · ${a != null && a >= 13 && !k.noType ? 'can type in chat' : 'ready-made messages only'}</p>`; }).join('') || '<p>No kids added yet.</p>';
+    const kids = (r.kids || []).map(k => { const a = kidAge(k); return `<p>🧒 <b${badName(k.name || '') ? ' style="color:#c8202f"' : ''}>${badName(k.name || '') ? '⚠️ ' : ''}${esc(k.name || 'Kid')}</b>${a != null ? ', age ' + a : ''} · ${a != null && a >= 13 && !k.noType ? 'can type in chat' : 'ready-made messages only'}</p>`; }).join('') || '<p>No kids added yet.</p>';
     $('famOne').innerHTML = `<button type="button" class="back" id="backAll">◀ All families</button><div class="one"><div class="side"><div style="display:flex;gap:12px;align-items:center">${avHTML(r, 1)}<div><b style="font-size:16px;word-break:break-all">${esc(r.email)}</b><p style="margin:0;color:#7a8a9a">${r.loc ? '📍 ' + esc(r.loc) : ''}</p></div></div>
       <div class="lbl">Kids</div>${kids}
       <div class="lbl">Playing</div><p>${r.live ? '🟢 <b>Playing now</b>' + (r.liveTown ? ' in ' + esc(r.liveTown) : '') : esc(lastSeenTxt(r))}</p><p>⏱ ${mins(r.week)} this week · ${esc(hrs(r.secs))} hr all time</p><p>📅 Played on ${r.daysPlayed} ${r.daysPlayed === 1 ? 'day' : 'days'}</p>${r.device ? `<p>📱 ${esc(r.device)}</p>` : ''}
@@ -454,7 +457,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
   }
   /* ✏️ ask a family to rename a town: next time they open it, they have to pick a new name before they can play */
   const nameFix = {};
-  const badName = n => { try { if (!window.EVSafe) return false; const c = EVSafe.check(n); return !c.ok || c.hit; } catch (e) { return false; } };
+  const badName = n => { try { if (!window.EVSafe) return false; if (EVSafe.badName) return !!EVSafe.badName(n); const c = EVSafe.check(n); return !c.ok || c.hit; } catch (e) { return false; } };
   function renameHTML(t){
     const asked = nameFix[t.uid] && nameFix[t.uid][t.id];
     return `<div class="renbox">${badName(t.name) ? '<b class="renbad">⚠️ This name has a word we don\'t allow.</b>' : ''}${asked ? `<span>✏️ Asked to rename ${esc(ago(new Date(asked.at)))}. They'll have to pick a new name next time they play.</span><button type="button" class="renbtn" data-renoff="${esc(t.uid)}:${esc(t.id)}">Cancel the request</button>`
