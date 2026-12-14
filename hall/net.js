@@ -45,6 +45,10 @@ if (MOCK) {
   NET.getStyle = async host => { const v = get('style:' + host); return v || null; };
   NET.watchStyle = (host, cb) => { const on = e => { if (e.data === 'style:' + host) cb(get('style:' + host) || null); }; ch.addEventListener('message', on); cb(get('style:' + host) || null); return () => ch.removeEventListener('message', on); };
   NET.setStyle = async st => put('style:' + HOST, st);   // in practice mode everyone shares one hall, so anyone may pick
+  NET.friendKids = async f => [{name: f.email.split('@')[0].replace(/^./, c => c.toUpperCase())}];
+  NET.sendHallInvite = async (to, inv) => { const l = get('hallinv:' + to) || {}; l[uid] = {uid, ...inv, actAt: Date.now(), at: Date.now()}; put('hallinv:' + to, l); };
+  NET.watchHallInvites = cb => { const fire = () => cb(Object.entries(get('hallinv:' + uid) || {}).map(([id, d]) => ({id, ...d}))); const on = e => { if (e.data === 'hallinv:' + uid) fire(); }; ch.addEventListener('message', on); setTimeout(fire, 50); return () => ch.removeEventListener('message', on); };
+  NET.clearHallInvite = async id => { const l = get('hallinv:' + uid) || {}; delete l[id]; put('hallinv:' + uid, l); };
   return;
 }
 
@@ -119,5 +123,12 @@ NET.hallLeave = (host, pid) => hallCol(host).doc(pid).delete().catch(() => {});
 NET.getStyle = host => window.EVStyle.get(host);
 NET.watchStyle = (host, cb) => window.EVStyle.watch(host, cb);
 NET.setStyle = st => window.EVStyle.set(st);
+/* 📨 Hall invites: "come to my hall!" goes to the friend's family (they see it in the hall or in EarnVille Town) */
+const invCol = fam => db.collection('live/' + fam + '/towns/hallinv/players');
+NET.friendKids = async f => { try { const s = await db.collection('data/users/' + f.uid + '/sync/towns').get();
+  return s.docs.filter(d => !d.id.startsWith('_') && !d.data().deleted && !d.data().archived && d.data().parts).map(d => ({name: String(d.data().name || 'Player').slice(0, 40)})); } catch (e) { return []; } };
+NET.sendHallInvite = (to, inv) => invCol(to).doc(NET.user.uid).set({uid: NET.user.uid, name: String(inv.name || 'A friend').slice(0, 40), act: inv.act, actAt: Date.now(), at: Date.now()});
+NET.watchHallInvites = cb => invCol(NET.user.uid).onSnapshot(s => cb(s.docs.map(d => ({id: d.id, ...d.data()}))), e => console.warn('hall invites', e));
+NET.clearHallInvite = id => invCol(NET.user.uid).doc(id).delete().catch(() => {});
 NET.hallPeek = async host => { try { const s = await hallCol(host).get(); return s.docs.map(d => d.data()).filter(NET.fresh); } catch (e) { return []; } };
 })();

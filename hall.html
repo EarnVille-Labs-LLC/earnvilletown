@@ -51,6 +51,10 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .badge{position:absolute;top:-4px;right:-2px;background:#d9381e;color:#fff;border-radius:999px;font:800 11px var(--body);min-width:20px;height:20px;padding:0 5px;display:flex;align-items:center;justify-content:center}
 @media (max-width:560px){.playbar button{padding:9px 11px;font-size:13px}.playbar button .ic{display:block;margin:0 0 1px;font-size:20px}.playbar{border-radius:22px}.brand b{font-size:13px}.topbar{flex-wrap:wrap;row-gap:8px}.toast{top:calc(112px + env(safe-area-inset-top,0px))!important}.topbar .brand{order:9;flex:0 1 auto;max-width:100%}.topbar .spacer{display:none}.pill{padding:8px 10px;font-size:12px}#kidSwitch{display:none}}
 /* the update button, like EarnVille Town's */
+.invlist{display:flex;flex-direction:column;gap:10px;margin:8px 0 4px;text-align:left;max-height:52vh;overflow:auto}.invfam h4{margin:0 0 6px;font:700 15px var(--display);color:#2b3a55}
+.invkids{display:flex;flex-wrap:wrap;gap:8px}.invkid{display:flex;align-items:center;gap:8px;border:2px solid #e3e8ef;background:#fff;border-radius:16px;padding:9px 12px;font:700 15px var(--display);cursor:pointer;min-width:150px}
+.invkid span{font-size:22px}.invkid b{flex:1;text-align:left}.invkid i{font-style:normal;font-size:13px;background:var(--green);color:#fff;border-radius:999px;padding:4px 9px}
+.invkid.sent i{background:#e3f6ea;color:#1f7a45}.invkid[disabled]{opacity:.7;cursor:default}.invkid[disabled] i{background:#eef3f8;color:#2b3a55}
 .evupd{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:40;border:0;border-radius:999px;padding:12px 22px;background:#2f6fd0;color:#fff;font:700 16px Fredoka,Nunito,sans-serif;box-shadow:0 6px 18px #0003,0 3px 0 #1f4f9a;cursor:pointer;animation:evupdin .4s ease}@keyframes evupdin{from{transform:translate(-50%,30px);opacity:0}}
 /* back to my game, next to your table */
 .backbtn{position:absolute;transform:translateX(-50%);z-index:6;border:0;border-radius:999px;padding:9px 16px;font:700 15px var(--display);background:#2f6fd0;color:#fff;box-shadow:0 3px 0 #1f4f9a,0 6px 16px #0003;white-space:nowrap;display:flex;align-items:center;gap:8px}
@@ -385,6 +389,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
   <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
   <div class="playbar">
     <button type="button" class="big" id="playBtn"><span class="ic">🎲</span>Play a game</button>
+    <button type="button" id="invBtn"><span class="ic">📨</span>Invite friends</button>
     <button type="button" id="chatBtn"><span class="ic">💬</span>Chat<span class="badge" id="chatN" hidden>0</span></button>
     <button type="button" id="frBtn"><span class="ic">👫</span>Friends</button>
     <button type="button" id="meBtn"><span class="ic">🧑</span>Me</button>
