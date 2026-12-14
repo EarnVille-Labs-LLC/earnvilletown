@@ -47,11 +47,11 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .evlogo .g1{color:#17283a}.evlogo .g3{margin-left:.24em}.evlogo .g2{background:linear-gradient(100deg,#16a34a 0%,#0ea5a4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:2px}
 @media (max-width:900px){.evlogo .game{display:none}.evlogo{padding:5px}}
 @media (max-width:1100px){.topbar{flex-wrap:wrap;row-gap:8px}}
-.hmenu{display:grid;gap:8px;text-align:left;margin-top:6px}.hmenu button{display:flex;align-items:center;gap:12px;border:0;border-radius:16px;background:#f2f6fa;padding:12px 14px;font:700 16px var(--display);color:#17283a;cursor:pointer;text-align:left}.hmenu button span{font-size:24px}.hmenu button small{display:block;font:600 12px var(--body);color:#66788a}
+.hmenu{display:grid;gap:8px;text-align:left;margin-top:6px}.hmenu button{display:flex;align-items:center;gap:12px;border:0;border-radius:16px;background:#f2f6fa;padding:12px 14px;font:700 16px var(--display);color:#17283a;cursor:pointer;text-align:left}.hmenu button span{font-size:24px}.hmenu button:disabled{background:#e6f6ec;cursor:default;opacity:1}.hmenu button small{display:block;font:600 12px var(--body);color:#66788a}
 .brand{display:flex;align-items:center;gap:9px;background:#fff;border-radius:999px;padding:7px 14px 7px 9px;box-shadow:0 3px 0 #0002,0 6px 16px #0002;min-width:0}
 .brand .flagbar{width:28px;height:20px;border-radius:4px;background:linear-gradient(#fff 50%,#d4213d 50%);box-shadow:0 0 0 2px #17283a22;flex:none}
 .brand b{font:700 17px var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pill{border:0;background:#fff;border-radius:999px;padding:9px 14px;font:700 14px var(--display);box-shadow:0 3px 0 #0002,0 6px 16px #0002;white-space:nowrap}
+.pill[hidden]{display:none!important}.pill{border:0;background:#fff;border-radius:999px;padding:9px 14px;font:700 14px var(--display);box-shadow:0 3px 0 #0002,0 6px 16px #0002;white-space:nowrap}
 .spacer{flex:1}
 #people{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));right:12px;width:260px;max-height:60vh;overflow:auto;background:#fff;border-radius:20px;box-shadow:0 10px 30px #0003;z-index:6;padding:12px}
 #people h4{margin:0 0 6px}#peopleList{list-style:none;margin:0;padding:0}#peopleList li{display:flex;flex-direction:column;padding:6px 8px;border-radius:12px}#peopleList li.me{background:#eef4ff}#peopleList small{color:var(--muted)}
@@ -62,7 +62,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .playbar button .ic{margin-right:5px}
 .playbar .big{background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d)}
 .badge{position:absolute;top:-4px;right:-2px;background:#d9381e;color:#fff;border-radius:999px;font:800 11px var(--body);min-width:20px;height:20px;padding:0 5px;display:flex;align-items:center;justify-content:center}
-@media (max-width:560px){.playbar button{padding:9px 11px;font-size:13px}.playbar button .ic{display:block;margin:0 0 1px;font-size:20px}.playbar{border-radius:22px}.brand b{font-size:13px}.topbar{flex-wrap:wrap;row-gap:8px}.toast{top:calc(112px + env(safe-area-inset-top,0px))!important}.topbar .brand{flex:0 1 auto;max-width:calc(100% - 110px)}.topbar .spacer{display:none}.pill{padding:8px 10px;font-size:12px}#kidSwitch{display:none}}
+@media (max-width:560px){.playbar button{padding:9px 11px;font-size:13px}.playbar button .ic{display:block;margin:0 0 1px;font-size:20px}.playbar{border-radius:22px}.brand b{font-size:13px}.topbar{flex-wrap:wrap;row-gap:8px}.toast{top:calc(112px + env(safe-area-inset-top,0px))!important}.topbar .brand{flex:0 1 auto;max-width:calc(100% - 110px)}.topbar .spacer{display:none}.pill{padding:8px 10px;font-size:12px}#kidSwitch{display:none!important}}
 /* the update button, like EarnVille Town's */
 .invlist{display:flex;flex-direction:column;gap:10px;margin:8px 0 4px;text-align:left;max-height:52vh;overflow:auto}.invfam h4{margin:0 0 6px;font:700 15px var(--display);color:#2b3a55}
 .invkids{display:flex;flex-wrap:wrap;gap:8px}.invkid{display:flex;align-items:center;gap:8px;border:2px solid #e3e8ef;background:#fff;border-radius:16px;padding:9px 12px;font:700 15px var(--display);cursor:pointer;min-width:150px}
@@ -396,7 +396,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
     <div class="hc hc-town brand"><small>Town</small><b id="hallName">Dolci Hall</b></div>
     <button type="button" class="pill" id="townBtn" title="Go back to EarnVille Town">🚪 Go outside</button>
     <button type="button" class="pill" id="styleBtn" title="Change how your hall looks" hidden>🎨 Hall style</button>
-    <button type="button" class="pill" id="kidSwitch" title="Switch player">🔁 Switch player</button>
+    <button type="button" class="pill" id="hallSwitch" title="Go to a friend's hall">🔀 Switch halls</button><button type="button" class="pill" id="kidSwitch" hidden>🔁 Switch player</button>
     <button type="button" class="pill" id="bellBtn" title="Notifications">🔔</button>
     <button type="button" class="pill" id="peopleBtn">👥 <span id="count">1</span> here</button>
   </div>

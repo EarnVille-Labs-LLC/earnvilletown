@@ -1164,14 +1164,29 @@ function askOutside(){
   });
 }
 $('townBtn').onclick = goOutside;
+/* 🔀 Switch halls: hop into a friend's hall (or back to yours) */
+async function switchHalls(){
+  pop('<div class="bigic">🔀</div><h2>Switch halls</h2><p class="gnote">Loading…</p>');
+  try { if (!NET.mock) friends = await NET.friends(); } catch (e) {}
+  friends.forEach(f => { HOSTNAME[f.uid] = nice(f.email) + "'s"; });
+  const counts = {}; await Promise.all(friends.map(async f => { try { counts[f.uid] = (await NET.hallPeek(f.uid)).length; } catch (e) { counts[f.uid] = 0; } }));
+  const mineHere = NET.mock || host === NET.user.uid;
+  const row = (id, name, n, here) => `<button type="button" data-sw="${esc(id)}"${here ? ' disabled' : ''}><span>🏛️</span><b>${esc(name)}<small>${here ? 'You are here' : n ? `🟢 ${n} playing now` : 'Nobody there right now'}</small></b></button>`;
+  pop(`<div class="bigic">🔀</div><h2>Switch halls</h2><p>Tap a hall to go there.</p><div class="hmenu">${row('me', 'My hall', 0, mineHere)}${friends.map(f => row(f.uid, nice(f.email) + '\'s hall', counts[f.uid], host === f.uid)).join('')}</div>
+    ${friends.length ? '' : '<p class="gnote">You don\'t have any friends yet. Add them with 👫 Add or change friends in the ☰ menu.</p>'}<div class="btns"><button type="button" data-x="1">Done</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closePop;
+    b.querySelectorAll('[data-sw]').forEach(x => x.onclick = guardQuit(() => { closePop(); joinHall(x.dataset.sw === 'me' ? NET.user.uid : x.dataset.sw); toast('🏛️ Welcome to ' + $('hallName').textContent + '!', 'good'); }));
+  });
+}
+$('hallSwitch').onclick = () => switchHalls();
 /* ☰ the menu (top left, like in the town) */
 $('menuBtn').onclick = () => {
-  const items = [['out', '🚪', 'Go outside', 'Back to your town'], ...(myHall() ? [['style', '🎨', 'Hall style', 'Italian Club or Polish Hall']] : []), ['kid', '🔁', 'Switch player', 'Let someone else play'],
+  const items = [['out', '🚪', 'Go outside', 'Back to your town'], ...(myHall() ? [['style', '🎨', 'Hall style', 'Italian Club or Polish Hall']] : []), ['halls', '🔀', 'Switch halls', 'Go to a friend\'s hall'],
     ['inv', '📨', 'Invite friends', 'Ask a friend to come to your hall'], ['friends', '👫', 'Add or change friends', 'Friends you can play with'], ['bell', '🔔', 'Notifications', 'Hear when friends invite you']];
   pop(`<div class="bigic">☰</div><h2>Menu</h2><div class="hmenu">${items.map(([k, e, t, d]) => `<button type="button" data-m="${k}"><span>${e}</span><b>${t}<small>${d}</small></b></button>`).join('')}</div><div class="btns"><button type="button" data-x="1">Done</button></div>`, b => {
     b.querySelector('[data-x]').onclick = closePop;
     b.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { const k = x.dataset.m; closePop();
-      ({out: () => $('townBtn').click(), style: () => $('styleBtn').click(), kid: () => $('kidSwitch').click(), inv: () => $('invBtn').click(), friends: () => openFriends(), bell: () => $('bellBtn').click()})[k](); });
+      ({out: () => $('townBtn').click(), style: () => $('styleBtn').click(), halls: () => switchHalls(), inv: () => $('invBtn').click(), friends: () => openFriends(), bell: () => $('bellBtn').click()})[k](); });
   });
 };
 $('kidSwitch').onclick = guardQuit(() => { if (kids.length > 1) { NET.hallLeave(host, me.pid); location.href = location.pathname + '?pick' + (NET.mock ? '&mock=' + encodeURIComponent(qs.get('mock')) : ''); } else toast('Your family has one player. Make another town in EarnVille Town to add a player.'); });
