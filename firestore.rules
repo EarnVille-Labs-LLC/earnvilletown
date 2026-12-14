@@ -26,6 +26,12 @@ service cloud.firestore {
       allow read: if isFriendOf(uid);
     }
 
+    // ✏️ The owner asks a family to rename a town: {towns: {<town id>: {old, at}}}. The family reads it, and clears it once they rename.
+    match /namefix/{uid} {
+      allow read: if isMe(uid) || isOwner();
+      allow write: if isOwner() || isMe(uid);
+    }
+
     // Sign-ups and play time, for the admin page
     match /accounts/{uid} {
       allow read: if isMe(uid) || isOwner();
