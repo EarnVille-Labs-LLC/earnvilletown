@@ -2843,7 +2843,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/safety.js?v=4"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script><script src="/hall/gameart.js?v=4"></script>
+<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/safety.js?v=5"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script><script src="/hall/gameart.js?v=4"></script>
 <script>
 /* EarnVille accounts. Parents sign up with email and password (Firebase Authentication) and must confirm
    their email. Once signed in, the game boots and saves each town to the parent's account in Firestore,
@@ -12380,6 +12380,7 @@ function kidsStep1(err){
   B.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { pull(); kidsDraft.splice(+b.dataset.x, 1); kidsStep1(); });
   if ($('kidCancel')) $('kidCancel').onclick = () => { $('kidsDlg').hidden = true; };
   $('kidNext').onclick = () => { pull();
+    { const mean = kidsDraft.find(k => k.name && townNameBad(k.name)); if (mean) { kidsStep1(`🙅 "${esc(mean.name)}": ${townNameBad(mean.name)}`); return; } }   // kids' names must be kind too
     const bad = kidsDraft.find(k => !k.name || !k.born);
     if (bad) { kidsStep1(!bad.name ? '✏️ Type a name for each child.' : '🎚️ Slide to pick an age for each child.'); return; }
     const towns = Object.entries(store.list).filter(([, t]) => !t.archived);
@@ -12437,6 +12438,7 @@ async function kidsCheck(){
       if (m && m.length === 1) { t.kid = {...m[0]}; if (key === store.cur && S) S.kid = {...m[0]}; t.savedAt = Date.now(); fixed++; } }
     if (fixed) { try { save(); } catch (e) {} } }
   const ok = t => t.kid && kidById(t.kid.id);
+  { const mean = (kidsList || []).find(k => k.name && townNameBad(k.name)); if (mean) { kidsSetup(null); kidsStep1(`🙅 Please change "${esc(mean.name)}" to a kind name. ${townNameBad(mean.name)}`); return; } }   // a mean kid's name: the parent has to fix it
   if (!(kidsList && kidsList.length) || kidsList.some(k => !k.name || !k.born)) { kidsSetup(null); kidsStep1(kidsList && kidsList.length ? '🎚️ Every child needs a name and an age.' : ''); return; }
   const orphans = towns.filter(([, t]) => !ok(t)); if (!orphans.length) return;
   if (kidsList.length === 1) { kidsDraft = kidsList.map(k => ({...k})); kidsFinish({}); return; }   // only one child: those towns are theirs
@@ -12672,7 +12674,7 @@ function firstWhoDraw(pick){
   $('firstWhoBtns').querySelectorAll('[data-fw]').forEach(b => b.onclick = () => { firstWhoDraw(b.dataset.fw); $('firstErr').textContent = ''; try { playSound('tap'); } catch (e) {} });
 }
 /* 🛡️ town names must be kind: no bad or mean words, and nothing private (phone numbers, emails, links) */
-function townNameBad(n){ try { if (!window.EVSafe || !n) return ''; const r = EVSafe.check(n); return !r.ok ? 'Town names can\'t have private things in them, like a phone number or email.' : r.hit ? 'Please pick a kind name. That one has a word we don\'t use in EarnVille.' : ''; } catch (e) { return ''; } }
+function townNameBad(n){ try { if (!window.EVSafe || !n) return ''; return EVSafe.badName ? EVSafe.badName(n) : (EVSafe.check(n).hit ? 'Please pick a kind name.' : ''); } catch (e) { return ''; } }   // (towns and kids' names)
 $('firstForm').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('firstName').value.trim();
