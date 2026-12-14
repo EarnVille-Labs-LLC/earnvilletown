@@ -975,6 +975,17 @@ body.evvisit .hstab{display:none}
 .kidtown select{font:700 14px Nunito,system-ui,sans-serif;border:2px solid #d5dde6;border-radius:10px;padding:7px}
 .kidbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.kidbtns button{border:0;border-radius:12px;padding:11px 18px;font:800 16px Nunito,system-ui,sans-serif;cursor:pointer}.kidbtns .go{background:#1f9a5a;color:#fff}.kidbtns .sec{background:#eef3f8;color:#1f3550}
 .kiderr{color:#d9381e;font-weight:700;font-size:13px;margin:0;min-height:16px}
+#townList li.tktabs,#townList li.tgrid2{display:flex;border:0!important;background:none!important;padding:0!important;margin:0 0 10px!important;box-shadow:none!important}
+#townList li.tktabs{gap:8px;overflow-x:auto;padding:2px 2px 6px!important}#townList li.tktabs button{flex:1 0 96px;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fff;border:3px solid transparent;border-radius:18px;padding:8px 6px;cursor:pointer;font-family:inherit;box-shadow:0 2px 0 #0001}
+#townList li.tktabs button.on{border-color:var(--kc);background:color-mix(in srgb,var(--kc) 12%,#fff)}#townList li.tktabs .kav{width:44px;height:44px;border-radius:50%;background:var(--kc);color:#fff;display:flex;align-items:center;justify-content:center;font:900 22px Nunito,system-ui,sans-serif;box-shadow:inset 0 -3px 0 #0002}
+#townList li.tktabs b{font:900 16px Nunito,system-ui,sans-serif;color:#17283a}#townList li.tktabs small{font:700 11px Nunito,system-ui,sans-serif;color:#5a6670}
+#townList li.tgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}#townList .ttile{position:relative;display:flex;flex-direction:column;align-items:stretch;text-align:left;background:#fff;border:3px solid var(--kc);border-radius:18px;overflow:hidden;padding:0 0 8px;cursor:pointer;font-family:inherit;box-shadow:0 3px 0 #0001}
+#townList .ttile .tpic{position:relative;display:block;aspect-ratio:16/10;background:#bfe3f5}#townList .ttile img{width:100%;height:100%;object-fit:cover;display:block}
+#townList .ttile .tname{font:900 16px Nunito,system-ui,sans-serif;color:#17283a;padding:6px 9px 0;line-height:1.15}#townList .ttile small{font:700 11px Nunito,system-ui,sans-serif;color:#5a6670;padding:0 9px}
+#townList .ttile .tnow{position:absolute;right:6px;top:6px;background:#1f9a5a;color:#fff;font:900 11px Nunito,system-ui,sans-serif;font-style:normal;border-radius:999px;padding:3px 8px}
+#townList .ttile .twhose{position:absolute;left:6px;bottom:6px;background:var(--kc);color:#fff;font:900 11px Nunito,system-ui,sans-serif;font-style:normal;border-radius:999px;padding:3px 8px}
+#townList .ttile .tarch2{position:absolute;right:6px;bottom:8px;font-size:14px;opacity:.55;padding:2px}#townList .ttile .tarch2:hover{opacity:1}
+#townList .ttile.cur{box-shadow:0 0 0 3px color-mix(in srgb,var(--kc) 30%,transparent)}#townList .ttile.tnew{border-style:dashed;align-items:center;justify-content:center;gap:4px;color:var(--kc);min-height:170px;padding:8px}#townList .ttile.tnew span{font-size:30px}#townList .ttile.tnew b{font:900 15px Nunito,system-ui,sans-serif;text-align:center}
 #townList li.kidh{border-left:6px solid var(--kc)!important;margin-top:14px!important}#townList li.kidh .kav{flex:none;width:38px;height:38px;border-radius:50%;background:var(--kc);color:#fff;display:flex;align-items:center;justify-content:center;font:900 19px Nunito,system-ui,sans-serif}
 #townList li.kidh .kname{flex:1;font-size:19px;font-weight:900;color:#17283a}#townList li.kidh .kname small{font-size:12px}
 #townList li.kt{border-left:6px solid var(--kc)!important;margin-left:10px}#townList .twho{display:inline-block;background:var(--kc);color:#fff;border-radius:999px;padding:2px 9px;font:800 11px Nunito,system-ui,sans-serif;margin-bottom:3px}
@@ -13395,6 +13406,45 @@ async function kidsGate(then){   // first time after signing in: the parent adds
   if (kidsList && kidsList.length) { then(); return; }
   kidsSetup(then);
 }
+/* 📸 My Towns pictures: a snapshot of each town as you last saw it (kept on this device), or a little map drawn from the town */
+const TPIC_W = 320, TPIC_H = 200, townMiniCache = {};
+function townSnap(){
+  try {
+    if (!S || !S.uid || hsVisit || inside || document.hidden || !$('townDlg').hidden) return;
+    const c = $('cv'); if (!c || !c.width || !c.height) return;
+    const out = document.createElement('canvas'); out.width = TPIC_W; out.height = TPIC_H; const o = out.getContext('2d');
+    const g = o.createLinearGradient(0, 0, 0, TPIC_H); g.addColorStop(0, '#bfe3f5'); g.addColorStop(1, '#9fd3ef'); o.fillStyle = g; o.fillRect(0, 0, TPIC_W, TPIC_H);
+    let sw = c.width * .86, sh = sw * TPIC_H / TPIC_W; if (sh > c.height * .9) { sh = c.height * .9; sw = sh * TPIC_W / TPIC_H; }
+    o.drawImage(c, (c.width - sw) / 2, (c.height - sh) / 2, sw, sh, 0, 0, TPIC_W, TPIC_H);
+    localStorage.setItem('evpic:' + S.uid, out.toDataURL('image/jpeg', .72)); S.playedAt = Date.now();   // (when this town was last really played)
+  } catch (e) {}
+}
+setInterval(townSnap, 60000); document.addEventListener('visibilitychange', () => { if (document.hidden) { try { townSnap(); } catch (e) {} } });
+function townMini(t){   // a small map of a town from its saved data, for towns with no snapshot on this device
+  const m = t.map || {}, land = Object.keys(m.land || {}), key = (t.uid || t.name) + ':' + land.length + ':' + (t.homes || []).length + ':' + Object.keys(m.road || {}).length + ':' + (t.biz || []).length;
+  if (townMiniCache[key]) return townMiniCache[key];
+  const out = document.createElement('canvas'); out.width = TPIC_W; out.height = TPIC_H; const o = out.getContext('2d');
+  o.fillStyle = '#bfe3f5'; o.fillRect(0, 0, TPIC_W, TPIC_H);
+  const pts = land.map(k => k.split(',').map(Number)); if (!pts.length) { townMiniCache[key] = out.toDataURL('image/png'); return townMiniCache[key]; }
+  const iso = (x, y) => [(x - y), (x + y) / 2]; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const [x, y] of pts) { const [a, b] = iso(x, y); x0 = Math.min(x0, a - 1); x1 = Math.max(x1, a + 1); y0 = Math.min(y0, b - 1); y1 = Math.max(y1, b + 1); }
+  const k = Math.min((TPIC_W - 20) / (x1 - x0), (TPIC_H - 24) / (y1 - y0)), ox = (TPIC_W - (x1 - x0) * k) / 2 - x0 * k, oy = (TPIC_H - (y1 - y0) * k) / 2 - y0 * k + 6;
+  const P2 = (x, y) => { const [a, b] = iso(x, y); return [ox + a * k, oy + b * k]; };
+  const tile = (x, y, col) => { const [a, b] = P2(x, y), [c2, d] = P2(x + 1, y), [e, f] = P2(x + 1, y + 1), [g2, h] = P2(x, y + 1); o.fillStyle = col; o.beginPath(); o.moveTo(a, b); o.lineTo(c2, d); o.lineTo(e, f); o.lineTo(g2, h); o.closePath(); o.fill(); };
+  for (const [x, y] of pts) { const kk = x + ',' + y; tile(x, y, (m.lake && m.lake[kk]) ? '#5fb4e8' : (m.road && m.road[kk]) ? '#9aa3ab' : ((x + y) % 2 ? '#8cc86b' : '#84c062')); }
+  const box = (x, y, w, col, hgt) => { const [a, b] = P2(x + w / 2, y + w / 2), s2 = k * w * .7, h2 = k * hgt; o.fillStyle = col; o.fillRect(a - s2 / 2, b - h2, s2, h2); o.fillStyle = '#5a3d2b'; o.beginPath(); o.moveTo(a - s2 / 2 - 1, b - h2); o.lineTo(a, b - h2 - s2 * .45); o.lineTo(a + s2 / 2 + 1, b - h2); o.fill(); };
+  const items = [];
+  for (const kk of Object.keys(m.trees || {})) { const [x, y] = kk.split(',').map(Number); items.push([x + y, () => { const [a, b] = P2(x + .5, y + .5); o.fillStyle = '#2f8f3a'; o.beginPath(); o.arc(a, b - k * .4, k * .35, 0, 7); o.fill(); }]); }
+  const HC = ['#e5487f', '#2f8fd8', '#f4b400', '#8a4fd0', '#ef6c2f', '#ffffff', '#1f9a5a'];
+  (t.homes || []).forEach((h, i) => { if (h && h.x != null) items.push([h.x + h.y, () => box(h.x, h.y, 1, HC[i % HC.length], .9)]); });
+  (t.biz || []).forEach(b => { if (b && b.x != null) items.push([b.x + b.y + .5, () => box(b.x, b.y, 2, '#ef6c2f', 1.1)]); });
+  for (const [n, b] of Object.entries(m.bld || {})) if (Array.isArray(b)) items.push([b[0] + b[1] + 1, () => box(b[0], b[1], 2, n === 'hall' ? '#c8553d' : n === 'school' ? '#e5372a' : '#f2efe6', 1.4)]);
+  items.sort((a, b) => a[0] - b[0]).forEach(i => { try { i[1](); } catch (e) {} });
+  return (townMiniCache[key] = out.toDataURL('image/png'));
+}
+function townPic(t){ try { return localStorage.getItem('evpic:' + t.uid) || townMini(t); } catch (e) { return townMini(t); } }
+function townWhen(t){ if (!t.playedAt) return ''; const d = isoDate(new Date(t.playedAt)); const days = Math.round((parseISO(todayISO()) - parseISO(d)) / 864e5); return days <= 0 ? 'Played today' : days === 1 ? 'Played yesterday' : days < 7 ? `Played ${days} days ago` : days < 14 ? 'Played last week' : `Played ${new Date(parseISO(d)).toLocaleDateString(undefined, {month: 'short', day: 'numeric'})}`; }
+let townKidTab = null;
 /* ---------- Towns dialog ---------- */
 function openDlg(){
   if (KIDS) return;
@@ -13403,23 +13453,12 @@ function openDlg(){
   $('personSel').value = S.person || 'boy';
   const t = today();
   $('startDate').value = todayISO();
-  let entries = Object.entries(store.list).filter(([, s]) => !s.archived);
-  const groups = kidsList && kidsList.length ? [...kidsList.map(k => ({k, list: entries.filter(([, s]) => s.kid && s.kid.id === k.id)})), {k: null, list: entries.filter(([, s]) => !s.kid || !kidById(s.kid.id))}] : null;
-  if (groups) entries = groups.flatMap(g => g.list);
-  const KCOL = ['#2f6fd0', '#e5487f', '#1f9a5a', '#ef6c2f', '#7b4bd0', '#0f8fa0'], kcol = g => g.k ? KCOL[kidsList.indexOf(g.k) % KCOL.length] : '#c8553d';
-  const kidHead = g => g.k ? `<li class="kidh" style="--kc:${kcol(g)}"><span class="kav">${esc((g.k.name || '?').slice(0, 1).toUpperCase())}</span><span class="kname">${esc(g.k.name)}<small>Age ${kidAge(g.k)} · ${kidCanType(g.k) ? 'can type messages' : 'ready-made messages only'} · ${g.list.length} ${g.list.length === 1 ? 'town' : 'towns'}</small></span><button type="button" data-newfor="${g.k.id}">✨ New town</button></li>${g.list.length ? '' : `<li class="kidnone" style="--kc:${kcol(g)}">No towns yet. Tap ✨ New town to make ${esc(g.k.name)}'s first one.</li>`}`
-    : g.list.length ? `<li class="kidh" style="--kc:#c8553d"><span class="kav">❔</span><span class="kname">Needs a kid<small>Every town belongs to one child</small></span><button type="button" data-fixkids="1">👪 Pick</button></li>` : '';
-  const whose = g => g.plain ? '' : `<div class="twho" style="--kc:${kcol(g)}">${g.k ? `${esc(g.k.name)}'s town` : 'Needs a kid'}</div>`;
-  $('townList').innerHTML = (groups ? groups : [{k: null, list: entries, plain: 1}]).map(g => (g.plain ? '' : kidHead(g)) + g.list.map(([id, s]) =>
-    `<li class="${id === store.cur ? 'cur' : ''}${g.plain ? '' : ' kt'}" style="--kc:${kcol(g)}"><div>${whose(g)}<div class="tn">${esc(s.name)}</div><div class="ts">${weekRange(s, s.week)} · ${s.homes.length} ${s.homes.length === 1 ? 'home' : 'homes'}</div></div><div class="tact">${id === store.cur && !$('townDlg').classList.contains('pick') ? '<span class="pill">Playing</span>' : `<button class="solid" type="button" data-id="${id}">▶ Play</button>`}<button class="ghost tarch" type="button" data-del="${id}">📦 Archive</button></div></li>`).join('')).join('');
+  townSnap0();
+  renderTownList();
   { const arch = Object.entries(store.list).filter(([, s]) => s.archived);
     $('townArch').hidden = !arch.length; $('archCount').textContent = arch.length;
     $('archList').innerHTML = arch.map(([id, s]) => `<li><div><div class="tn">${esc(s.name)}</div><div class="ts">Archived ${new Date(s.archived).toLocaleDateString()} · ${(s.homes || []).length} homes</div></div><div class="tact"><button class="solid" type="button" data-un="${id}">↩️ Bring back</button></div></li>`).join('');
     $('archList').querySelectorAll('[data-un]').forEach(b => b.onclick = () => unarchiveTown(b.dataset.un)); }
-  $('townList').querySelectorAll('[data-id]').forEach(b => b.onclick = () => { switchTown(b.dataset.id); closeDlg(); });
-  $('townList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => askDelete(b.dataset.del));
-  $('townList').querySelectorAll('[data-fixkids]').forEach(b => b.onclick = () => $('kidsEdit').click());
-  $('townList').querySelectorAll('[data-newfor]').forEach(b => b.onclick = () => { newTownFor = b.dataset.newfor; $('newTownOpen').click(); });
   findLostTowns();
   const tr = (store.trash || []).filter(x => x.t && !keyOfUid(x.t.uid));
   $('townTrash').hidden = !tr.length;
@@ -13430,6 +13469,30 @@ function openDlg(){
   refreshCloudNote();
   $('townApp').hidden = !window.evShowA2hs || document.documentElement.classList.contains('evapp');
   $('townDlg').hidden = false;
+}
+function townSnap0(){ const d = $('townDlg'); const was = d.hidden; d.hidden = true; townSnap(); d.hidden = was; }   // the town you're in right now, before the list covers it
+/* 🗺️ My Towns: a button for each kid along the top, then that kid's towns as pictures */
+function renderTownList(){
+  const entries = Object.entries(store.list).filter(([, s]) => !s.archived), KCOL = ['#e5487f', '#2f8fd8', '#1f9a5a', '#ef6c2f', '#7b4bd0', '#0f8fa0'];
+  const kids = kidsList && kidsList.length ? kidsList : [], kc = k => k ? KCOL[kids.indexOf(k) % KCOL.length] : '#c8553d';
+  const orphans = entries.filter(([, s]) => !s.kid || !kidById(s.kid.id));
+  const tabs = [...kids.map(k => ({id: k.id, k, list: entries.filter(([, s]) => s.kid && s.kid.id === k.id)})), ...(orphans.length && kids.length ? [{id: '_none', k: null, list: orphans}] : [])];
+  if (!kids.length) tabs.push({id: '_all', k: null, list: entries});
+  if (!tabs.some(t => t.id === townKidTab)) { const curT = tabs.find(t => t.list.some(([id]) => id === store.cur)); townKidTab = (curT || tabs[0]).id; }
+  const sel = tabs.find(t => t.id === townKidTab), col = sel.k ? kc(sel.k) : '#c8553d';
+  const money = t => r2((t.spending || 0) + (t.savings || 0) + (t.invested || 0) + (t.cash || 0));
+  const tabsHTML = kids.length ? `<li class="tktabs">${tabs.map(t => `<button type="button" data-ktab="${esc(t.id)}" class="${t.id === townKidTab ? 'on' : ''}" style="--kc:${t.k ? kc(t.k) : '#c8553d'}"><span class="kav">${t.k ? esc((t.k.name || '?').slice(0, 1).toUpperCase()) : '❔'}</span><b>${t.k ? esc(t.k.name) : 'Needs a kid'}</b><small>${t.k ? `Age ${kidAge(t.k)} · ${t.list.length} ${t.list.length === 1 ? 'town' : 'towns'}` : 'Pick whose'}</small></button>`).join('')}</li>` : '';
+  const tiles = sel.list.map(([id, t]) => `<button type="button" class="ttile${id === store.cur ? ' cur' : ''}" data-tile="${esc(id)}" style="--kc:${col}">
+      <span class="tpic"><img alt="" src="${townPic(t)}">${id === store.cur ? '<em class="tnow">▶ Playing</em>' : ''}${sel.k ? `<em class="twhose">${esc(sel.k.name)}'s town</em>` : ''}</span>
+      <b class="tname">${esc(t.name || 'Town')}</b><small>🏠 ${(t.homes || []).length} · 💰 ${fmt(money(t), true)}</small><small>${townWhen(t) || weekRange(t, t.week)}</small>
+      <span class="tarch2" data-del="${esc(id)}" role="button" aria-label="Archive ${esc(t.name || 'town')}" title="Archive">📦</span></button>`).join('');
+  const newTile = sel.k ? `<button type="button" class="ttile tnew" data-newfor="${esc(sel.k.id)}" style="--kc:${col}"><span>✨</span><b>New town<br>for ${esc(sel.k.name)}</b></button>` : sel.id === '_none' ? `<button type="button" class="ttile tnew" data-fixkids="1" style="--kc:${col}"><span>👪</span><b>Pick whose<br>towns these are</b></button>` : '';
+  $('townList').innerHTML = tabsHTML + `<li class="tgrid2">${tiles}${newTile}</li>`;
+  $('townList').querySelectorAll('[data-ktab]').forEach(b => b.onclick = () => { townKidTab = b.dataset.ktab; playSound('tap'); renderTownList(); });
+  $('townList').querySelectorAll('[data-tile]').forEach(b => b.onclick = e => { if (e.target.closest('[data-del]')) return; const id = b.dataset.tile; if (id === store.cur) { closeDlg(); return; } switchTown(id); closeDlg(); });
+  $('townList').querySelectorAll('[data-del]').forEach(b => b.onclick = e => { e.stopPropagation(); askDelete(b.dataset.del); });
+  $('townList').querySelectorAll('[data-fixkids]').forEach(b => b.onclick = () => $('kidsEdit').click());
+  $('townList').querySelectorAll('[data-newfor]').forEach(b => b.onclick = () => { newTownFor = b.dataset.newfor; $('newTownOpen').click(); });
 }
 function closeDlg(){ if ($('townDlg').classList.contains('first')) return; $('townDlg').hidden = true; $('townDlg').classList.remove('pick'); }
 /* After signing in: just My Towns, on its own, until you pick a town */
@@ -13667,6 +13730,7 @@ $('delForm').addEventListener('submit', e => {
   openDlg();
 });
 function switchTown(id){
+  try { townSnap(); } catch (e) {}   // 📸 remember how the town you're leaving looks
   if (id !== store.cur) undoStack = [];
   store.cur = id; S = store.list[id];
   fixWeek(); catchUp();
