@@ -968,6 +968,10 @@ body.evvisit .hstab{display:none}
 .kidtown select{font:700 14px Nunito,system-ui,sans-serif;border:2px solid #d5dde6;border-radius:10px;padding:7px}
 .kidbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}.kidbtns button{border:0;border-radius:12px;padding:11px 18px;font:800 16px Nunito,system-ui,sans-serif;cursor:pointer}.kidbtns .go{background:#1f9a5a;color:#fff}.kidbtns .sec{background:#eef3f8;color:#1f3550}
 .kiderr{color:#d9381e;font-weight:700;font-size:13px;margin:0;min-height:16px}
+#townList li.kidh{border-left:6px solid var(--kc)!important;margin-top:14px!important}#townList li.kidh .kav{flex:none;width:38px;height:38px;border-radius:50%;background:var(--kc);color:#fff;display:flex;align-items:center;justify-content:center;font:900 19px Nunito,system-ui,sans-serif}
+#townList li.kidh .kname{flex:1;font-size:19px;font-weight:900;color:#17283a}#townList li.kidh .kname small{font-size:12px}
+#townList li.kt{border-left:6px solid var(--kc)!important;margin-left:10px}#townList .twho{display:inline-block;background:var(--kc);color:#fff;border-radius:999px;padding:2px 9px;font:800 11px Nunito,system-ui,sans-serif;margin-bottom:3px}
+#townList li.kidnone{margin-left:10px;border:2px dashed #d5dde6!important;border-left:6px solid var(--kc)!important;background:#fafcff;color:#5a6670;font-weight:700;font-size:13px;padding:10px 12px;border-radius:12px}
 #townList li.kidh{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#eef6ff;border:0;margin-top:8px;padding:8px 10px;border-radius:12px;font-weight:800;color:#1f3550}#townList li.kidh small{display:block;font-weight:700;color:#5a6670;font-size:12px}
 #townList li.kidh button{border:0;border-radius:10px;padding:7px 10px;background:#1f9a5a;color:#fff;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 #townDlg .tsec-arch{background:#f7f5ef;border-color:#e2dccb}#townDlg .tsec-arch summary{cursor:pointer;font-weight:800;font-size:16px;color:#5a4a20;list-style:none}#townDlg .tsec-arch summary::before{content:'▸ ';}#townDlg .tsec-arch[open] summary::before{content:'▾ '}#townDlg.first .tsec-arch{display:none}
@@ -976,6 +980,7 @@ body.evvisit .hstab{display:none}
 .archcancel{display:block;width:100%;border:0;border-radius:16px;padding:16px;margin-top:12px;background:#1f9a5a;color:#fff;font-weight:800;font-size:19px;font-family:inherit;box-shadow:inset 0 -4px 0 #137a44;cursor:pointer}
 .archgo{display:block;width:100%;margin-top:8px;padding:10px;font-size:14px}
 #townDlg .tsec-trash{border-color:#e3c9c9;background:#fff7f7}#townDlg.first .tsec-trash{display:none}
+.firstwho{margin:0 0 12px}.firstwho .fwl{display:block;font-weight:800;font-size:14px;color:#1f3550;margin-bottom:6px}.fwbtns{display:flex;flex-wrap:wrap;gap:8px}.fwbtns button{border:2px solid #d5dde6;background:#fff;color:#17283a;border-radius:999px;padding:9px 14px;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}.fwbtns button small{font-weight:700;font-size:11px;color:#5a6670}.fwbtns button[aria-pressed=true]{border-color:#1f9a5a;background:#e9f8ef;box-shadow:0 0 0 2px #1f9a5a33}.fwbtns button{position:relative}.fwbtns button[aria-pressed=true]::after{content:'✓';position:absolute;top:-7px;right:-5px;width:20px;height:20px;border-radius:50%;background:#1f9a5a;color:#fff;font-size:12px;line-height:20px;text-align:center}
 #townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
 .townwho{margin:14px 0 2px;text-align:center;font-size:14px;color:#5a6670}.townwho b{color:#1f3550}#townDlg[data-only="backup"] .townwho{display:none}
 #townDlg[data-only="towns"] .tsec-bk{display:none}#townDlg[data-only="backup"] .tsec-this,#townDlg[data-only="backup"] .tsec-open,#townDlg[data-only="backup"] .tsec-new{display:none}#townDlg[data-only="backup"] .tsec-bk>h3{display:none}
@@ -2575,6 +2580,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     <form class="tsec tsec-first" id="firstForm">
       <h3>👋 Welcome to EarnVille!</h3>
       <p class="hint" style="margin:0 0 10px">First, give your town a name. You can change it later.</p>
+      <div id="firstWho" class="firstwho" hidden><span class="fwl">Whose town is it?</span><div class="fwbtns" id="firstWhoBtns"></div></div>
       <div class="row"><input id="firstName" class="txt" maxlength="24" autocomplete="off" placeholder="Like Sunny Town" enterkeyhint="go"><button class="solid" type="submit" style="flex:none">Open my town ➜</button></div>
       <p class="sm" id="firstErr" style="color:#d9381e;margin:6px 0 0"></p>
     </form>
@@ -13261,9 +13267,12 @@ function openDlg(){
   let entries = Object.entries(store.list).filter(([, s]) => !s.archived);
   const groups = kidsList && kidsList.length ? [...kidsList.map(k => ({k, list: entries.filter(([, s]) => s.kid && s.kid.id === k.id)})), {k: null, list: entries.filter(([, s]) => !s.kid || !kidById(s.kid.id))}] : null;
   if (groups) entries = groups.flatMap(g => g.list);
-  const kidHead = g => g.k ? `<li class="kidh"><span>${esc(g.k.name)}'s towns<small>Age ${kidAge(g.k)} · ${kidTeen(g.k) ? 'typed chat with friends' : 'ready-made messages only'}</small></span><button type="button" data-newfor="${g.k.id}">✨ New town</button></li>` : g.list.length ? `<li class="kidh"><span>Grown-up / family towns</span></li>` : '';
+  const KCOL = ['#2f6fd0', '#e5487f', '#1f9a5a', '#ef6c2f', '#7b4bd0', '#0f8fa0'], kcol = g => g.k ? KCOL[kidsList.indexOf(g.k) % KCOL.length] : '#6b7580';
+  const kidHead = g => g.k ? `<li class="kidh" style="--kc:${kcol(g)}"><span class="kav">${esc((g.k.name || '?').slice(0, 1).toUpperCase())}</span><span class="kname">${esc(g.k.name)}<small>Age ${kidAge(g.k)} · ${kidTeen(g.k) ? 'typed chat with friends' : 'ready-made messages only'} · ${g.list.length} ${g.list.length === 1 ? 'town' : 'towns'}</small></span><button type="button" data-newfor="${g.k.id}">✨ New town</button></li>${g.list.length ? '' : `<li class="kidnone" style="--kc:${kcol(g)}">No towns yet. Tap ✨ New town to make ${esc(g.k.name)}'s first one.</li>`}`
+    : g.list.length ? `<li class="kidh" style="--kc:${kcol(g)}"><span class="kav">👪</span><span class="kname">Grown-up / family<small>${g.list.length} ${g.list.length === 1 ? 'town' : 'towns'}</small></span></li>` : '';
+  const whose = g => g.plain ? '' : `<div class="twho" style="--kc:${kcol(g)}">${g.k ? `${esc(g.k.name)}'s town` : 'Grown-up / family'}</div>`;
   $('townList').innerHTML = (groups ? groups : [{k: null, list: entries, plain: 1}]).map(g => (g.plain ? '' : kidHead(g)) + g.list.map(([id, s]) =>
-    `<li class="${id === store.cur ? 'cur' : ''}"><div><div class="tn">${esc(s.name)}</div><div class="ts">${weekRange(s, s.week)} · ${s.homes.length} ${s.homes.length === 1 ? 'home' : 'homes'}</div></div><div class="tact">${id === store.cur && !$('townDlg').classList.contains('pick') ? '<span class="pill">Playing</span>' : `<button class="solid" type="button" data-id="${id}">▶ Play</button>`}<button class="ghost tarch" type="button" data-del="${id}">📦 Archive</button></div></li>`).join('')).join('');
+    `<li class="${id === store.cur ? 'cur' : ''}${g.plain ? '' : ' kt'}" style="--kc:${kcol(g)}"><div>${whose(g)}<div class="tn">${esc(s.name)}</div><div class="ts">${weekRange(s, s.week)} · ${s.homes.length} ${s.homes.length === 1 ? 'home' : 'homes'}</div></div><div class="tact">${id === store.cur && !$('townDlg').classList.contains('pick') ? '<span class="pill">Playing</span>' : `<button class="solid" type="button" data-id="${id}">▶ Play</button>`}<button class="ghost tarch" type="button" data-del="${id}">📦 Archive</button></div></li>`).join('')).join('');
   { const arch = Object.entries(store.list).filter(([, s]) => s.archived);
     $('townArch').hidden = !arch.length; $('archCount').textContent = arch.length;
     $('archList').innerHTML = arch.map(([id, s]) => `<li><div><div class="tn">${esc(s.name)}</div><div class="ts">Archived ${new Date(s.archived).toLocaleDateString()} · ${(s.homes || []).length} homes</div></div><div class="tact"><button class="solid" type="button" data-un="${id}">↩️ Bring back</button></div></li>`).join('');
@@ -13456,13 +13465,26 @@ function townWho(){ let em = ''; try { em = firebase.auth().currentUser.email ||
 function openFirstTown(gated){
   if (!gated) { kidsGate(() => openFirstTown(true)); return; }
   openDlg(); $('townDlg').classList.add('first'); $('firstName').value = ''; $('firstErr').textContent = '';
+  firstWhoDraw(kidsList && kidsList.length === 1 ? kidsList[0].id : null);
   $('townDlg').hidden = false; setTimeout(() => $('firstName').focus(), 60);
+}
+/* 👪 whose first town is it: one button for each child, and one for grown-ups / the whole family */
+let firstFor = null;
+function firstWhoDraw(pick){
+  firstFor = pick; const has = kidsList && kidsList.length; $('firstWho').hidden = !has; if (!has) return;
+  const btn = (id, name, sub) => `<button type="button" data-fw="${esc(id)}" aria-pressed="${firstFor === id}">${esc(name)}${sub ? `<small>${sub}</small>` : ''}</button>`;
+  $('firstWhoBtns').innerHTML = kidsList.map(k => btn(k.id, k.name, 'Age ' + kidAge(k))).join('') + btn('adult', '👪 Grown-up / family', '');
+  const k = kidById(firstFor); $('firstName').placeholder = k ? `Like ${k.name}'s Town` : 'Like Sunny Town';
+  $('firstWhoBtns').querySelectorAll('[data-fw]').forEach(b => b.onclick = () => { firstWhoDraw(b.dataset.fw); $('firstErr').textContent = ''; try { playSound('tap'); } catch (e) {} });
 }
 $('firstForm').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('firstName').value.trim();
+  if (kidsList && kidsList.length && !firstFor) { $('firstErr').textContent = '👆 Tap whose town it is first.'; return; }
   if (!name) { $('firstErr').textContent = '✏️ Type a name for your town first.'; $('firstName').focus(); return; }
-  S.name = name.slice(0, 24); store.named = true; if (kidsList && kidsList.length && !S.kid) S.kid = {...kidsList[0]}; save(); ui();
+  S.name = name.slice(0, 24); store.named = true;
+  if (kidsList && kidsList.length) { const k = kidById(firstFor); S.kid = k ? {...k} : {id: 'adult', name: 'Grown-up', born: ''}; }
+  save(); ui();
   $('townDlg').classList.remove('first'); closeDlg();
   toast(`🏡 Welcome to ${S.name}!`, 'good'); playSound('stars');
   setTimeout(firstRun, 500);
