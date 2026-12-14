@@ -959,9 +959,12 @@ body.evvisit .hstab{display:none}
 .poall{text-align:center;font-weight:900;font-size:22px;color:#1f9a5a;margin:4px 0 8px}.poall span{display:block;font-size:13px;color:#5a6b7c;font-weight:700}
 .townout{margin-top:8px;border:1.5px solid #c3cfdb;background:#fff;color:#4a5a6a;border-radius:999px;padding:7px 16px;font:800 13px inherit;font-family:inherit;cursor:pointer}.townout:disabled{opacity:.6}
 .kidsheet{width:min(520px,100%)}.kidsheet .kpar{background:#eef6ff;border:2px solid #cfe3f2;border-radius:14px;padding:10px 12px;font-size:14px;color:#2a4560;margin:0}
-.kidrow{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;align-items:center;background:#fff;border:2px solid #e3e8ee;border-radius:14px;padding:8px}
+.kidrow{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;background:#fff;border:2px solid #e3e8ee;border-radius:14px;padding:8px}
 .kidrow input,.kidrow select{font:700 15px Nunito,system-ui,sans-serif;border:2px solid #d5dde6;border-radius:10px;padding:8px;min-width:0;background:#fff;color:#17283a}
 .lwsafe{border:0;background:#f3f6fa;border-radius:10px;width:34px;height:34px;font-size:16px;cursor:pointer;flex:none;margin-left:6px}
+.kidslide{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:2px 2px 0}.kidslide .kidsl{font:800 13px Nunito,system-ui,sans-serif;color:#5a6670}
+.kidslide input[type=range]{flex:1;min-width:0;height:30px;accent-color:#1f9a5a;cursor:pointer}.kidslide:not(.set) input[type=range]{opacity:.55}
+.kidslide .kidagev{flex:none;min-width:44px;height:44px;border-radius:50%;background:#eef2f6;color:#8a96a3;display:flex;align-items:center;justify-content:center;font:900 20px Nunito,system-ui,sans-serif}.kidslide.set .kidagev{background:#1f9a5a;color:#fff}
 .kidrow .kidtype{grid-column:1/-1;display:flex;align-items:center;gap:8px;font:700 13px Nunito,system-ui,sans-serif;color:#1f3550;background:#fff7e0;border-radius:10px;padding:6px 9px}.kidrow .kidtype input{width:18px;height:18px}
 .saytype{display:flex;gap:6px;margin:6px 0 2px}.saytype input{flex:1;min-width:0;font:700 16px Nunito,system-ui,sans-serif;border:2px solid #d5dde6;border-radius:999px;padding:9px 14px}.saytype button{border:0;border-radius:999px;background:#1f9a5a;color:#fff;font:800 15px Nunito,system-ui,sans-serif;padding:9px 16px;cursor:pointer}.saynote{margin:2px 0 6px!important;font-size:12px!important}
 .kidrow .kx{border:0;background:#fde8e8;color:#a32020;border-radius:10px;width:36px;height:36px;font-weight:900;cursor:pointer}
@@ -13227,29 +13230,32 @@ function kidsSetup(then, edit){
 }
 function kidsStep1(err){
   const yNow = new Date().getFullYear(), years = []; for (let y = yNow - 3; y >= yNow - 18; y--) years.push(y);
-  const row = (k, i) => { const [y, m] = String(k.born || '').split('-');
+  const row = (k, i) => { const a = k.born ? kidAge(k) : null;   // 🎚️ slide to pick the age (3 to 18); nothing counts until the slider is moved
     return `<div class="kidrow" data-k="${i}"><input data-f="name" maxlength="20" placeholder="Child's first name" value="${esc(k.name || '')}" autocomplete="off">
-      <select data-f="m" aria-label="Birth month"><option value="">Month</option>${MONTHS_L.map((n, j) => `<option value="${j + 1}"${+m === j + 1 ? ' selected' : ''}>${n.slice(0, 3)}</option>`).join('')}</select>
-      <select data-f="y" aria-label="Birth year"><option value="">Year</option>${years.map(v => `<option${+y === v ? ' selected' : ''}>${v}</option>`).join('')}</select>
       <button type="button" class="kx" data-x="${i}" aria-label="Remove"${kidsDraft.length < 2 ? ' hidden' : ''}>✕</button>
-      <span class="kidage">${k.born ? `Age ${kidAge(k)} · ${kidChatTxt(k)}` : 'Pick the birth month and year'}</span>${kidTeen(k) ? `<label class="kidtype"><input type="checkbox" data-f="type"${k.noType ? '' : ' checked'}> ✍️ Let ${esc(k.name || 'them')} type messages</label>` : ''}</div>`; };
+      <div class="kidslide${a != null ? ' set' : ''}"><span class="kidsl">Age</span><input type="range" data-f="age" min="3" max="18" step="1" value="${a != null ? Math.min(18, Math.max(3, a)) : 10}"${a != null ? ' data-set="1"' : ''} aria-label="Age of ${esc(k.name || 'this child')}"><b class="kidagev">${a != null ? a : '?'}</b></div>
+      <span class="kidage">${k.born ? `Age ${kidAge(k)} · ${kidChatTxt(k)}` : '🎚️ Slide to pick their age'}</span>${kidTeen(k) ? `<label class="kidtype"><input type="checkbox" data-f="type"${k.noType ? '' : ' checked'}> ✍️ Let ${esc(k.name || 'them')} type messages</label>` : ''}</div>`; };
   $('kidsTitle').textContent = "👪 Who's playing?";
-  $('kidsBody').innerHTML = `<p class="kpar">👋 <b>For parents:</b> add each child who will play. Each child gets their own towns.<br>We use the birth month and year to keep chat safe: <b>kids under 13 can only send ready-made messages</b>, and kids 13 and up can also type messages to friends (you can turn that off). Nothing else is shared.</p>
+  $('kidsBody').innerHTML = `<p class="kpar">👋 <b>For parents:</b> add each child who will play. Each child gets their own towns.<br>We use each child's age to keep chat safe: <b>kids under 13 can only send ready-made messages</b>, and kids 13 and up can also type messages to friends (you can turn that off). Nothing else is shared.</p>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${kidsDraft.map(row).join('')}</div>
     <button type="button" class="kidadd" id="kidAdd" style="margin-top:8px;width:100%">➕ Add another child</button>
     <p class="kiderr" id="kidErr">${err || ''}</p>
     <div class="kidbtns">${$('kidsClose').hidden ? '' : '<button type="button" class="sec" id="kidCancel">Cancel</button>'}<button type="button" class="go" id="kidNext">Next ▸</button></div>`;
   const B = $('kidsBody');
-  const pull = () => B.querySelectorAll('.kidrow').forEach(r => { const k = kidsDraft[+r.dataset.k], m = r.querySelector('[data-f=m]').value, y = r.querySelector('[data-f=y]').value;
-    k.name = r.querySelector('[data-f=name]').value.trim().slice(0, 20); k.born = m && y ? `${y}-${String(m).padStart(2, '0')}` : ''; const ty = r.querySelector('[data-f=type]'); if (ty) k.noType = !ty.checked; });
-  B.querySelectorAll('select').forEach(x => x.onchange = () => { pull(); kidsStep1(); });
+  const pull = () => B.querySelectorAll('.kidrow').forEach(r => { const k = kidsDraft[+r.dataset.k], sl = r.querySelector('[data-f=age]');
+    k.name = r.querySelector('[data-f=name]').value.trim().slice(0, 20);
+    if (sl && sl.dataset.set) { const a = +sl.value; if (!(k.born && kidAge(k) === a)) { const d = new Date(); k.born = `${d.getFullYear() - a}-${String(d.getMonth() + 1).padStart(2, '0')}`; } }
+    const ty = r.querySelector('[data-f=type]'); if (ty) k.noType = !ty.checked; });   // (the age keeps their real birthday month if it didn't change)
+  B.querySelectorAll('[data-f=age]').forEach(x => { x.oninput = () => { x.dataset.set = '1'; const r = x.closest('.kidrow'); r.querySelector('.kidslide').classList.add('set'); r.querySelector('.kidagev').textContent = x.value;
+      const t = +x.value >= 13 ? '<b class="y">can type messages to friends</b>' : '<b>ready-made messages only</b>'; r.querySelector('.kidage').innerHTML = `Age ${x.value} · ${t}`; };
+    x.onchange = () => { pull(); kidsStep1(); }; });
   B.querySelectorAll('[data-f=type]').forEach(x => x.onchange = () => { pull(); kidsStep1(); });
   $('kidAdd').onclick = () => { pull(); kidsDraft.push({id: 'k' + Date.now().toString(36) + kidsDraft.length, name: '', born: ''}); kidsStep1(); setTimeout(() => { const ins = B.querySelectorAll('[data-f=name]'); ins[ins.length - 1].focus(); }, 30); };
   B.querySelectorAll('[data-x]').forEach(b => b.onclick = () => { pull(); kidsDraft.splice(+b.dataset.x, 1); kidsStep1(); });
   if ($('kidCancel')) $('kidCancel').onclick = () => { $('kidsDlg').hidden = true; };
   $('kidNext').onclick = () => { pull();
     const bad = kidsDraft.find(k => !k.name || !k.born);
-    if (bad) { kidsStep1(!bad.name ? '✏️ Type a name for each child.' : '📅 Pick a birth month and year for each child.'); return; }
+    if (bad) { kidsStep1(!bad.name ? '✏️ Type a name for each child.' : '🎚️ Slide to pick an age for each child.'); return; }
     const towns = Object.entries(store.list).filter(([, t]) => !t.archived);
     if (towns.length && (kidsDraft.length > 1 || towns.some(([, t]) => !t.kid || !kidsDraft.some(k => k.id === t.kid.id)))) { kidsStep2(towns); return; }
     kidsFinish({}); };
@@ -13286,7 +13292,7 @@ async function kidsCheck(){
   kidsChecked = true; await kidsLoad(); if (!$('kidsDlg').hidden) return;
   const towns = Object.entries(store.list || {}).filter(([, t]) => !t.archived); if (!towns.length) return;   // a brand-new account names its first town (and picks its kid) there
   const ok = t => t.kid && kidById(t.kid.id);
-  if (!(kidsList && kidsList.length) || kidsList.some(k => !k.name || !k.born)) { kidsSetup(null); kidsStep1(kidsList && kidsList.length ? '📅 Every child needs a name and a birth month and year.' : ''); return; }
+  if (!(kidsList && kidsList.length) || kidsList.some(k => !k.name || !k.born)) { kidsSetup(null); kidsStep1(kidsList && kidsList.length ? '🎚️ Every child needs a name and an age.' : ''); return; }
   const orphans = towns.filter(([, t]) => !ok(t)); if (!orphans.length) return;
   if (kidsList.length === 1) { kidsDraft = kidsList.map(k => ({...k})); kidsFinish({}); return; }   // only one child: those towns are theirs
   kidsSetup(null); kidsStep2(towns);
