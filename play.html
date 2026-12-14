@@ -4420,21 +4420,23 @@ function xmasBannerObjs(objs){
   const b = S.map.bld.myhouse, [w, h] = bldSize('myhouse'), g = doorGeom('myhouse');
   // the side without the door
   const side = g.side === 'y' ? 'x' : 'y', Z = XMAS_BZ;
-  const a = side === 'x' ? [b[0] + w * .84 + .03, b[1] + h * .2] : [b[0] + w * .2, b[1] + h * .84 + .03], c = side === 'x' ? [b[0] + w * .84 + .03, b[1] + h * .72] : [b[0] + w * .72, b[1] + h * .84 + .03];
+  const a = side === 'x' ? [b[0] + w * .84 + .03, b[1] + h * .12] : [b[0] + w * .12, b[1] + h * .84 + .03], c = side === 'x' ? [b[0] + w * .84 + .03, b[1] + h * .8] : [b[0] + w * .8, b[1] + h * .84 + .03];
   objs.push([b[0] + w + b[1] + h + .05, () => {
     let p = P(a[0], a[1], Z), q = P(c[0], c[1], Z); if (q[0] < p[0]) [p, q] = [q, p];   // always left to right, so the words read the right way
-    const lx = q[0] - p[0], k = (q[1] - p[1]) / (lx || 1), hh = p[1] - P(a[0], a[1], Z - 6)[1], a0 = ctx.globalAlpha;   // 9 high, like the house at any zoom
+    const lx = q[0] - p[0], k = (q[1] - p[1]) / (lx || 1), hh = p[1] - P(a[0], a[1], Z - 13)[1], a0 = ctx.globalAlpha;   // 9 high, like the house at any zoom
     ctx.globalAlpha = a0 * HOL.w; ctx.save(); ctx.translate(p[0], p[1]); ctx.transform(1, k, 0, 1, 0, 0);   // flat on the wall: up stays straight up
     ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(1, 1.2, lx, hh);
     ctx.fillStyle = C('#c0392b'); ctx.fillRect(0, 0, lx, hh);
     ctx.fillStyle = C('#1f7a3a'); ctx.fillRect(0, 0, lx, hh * .14); ctx.fillRect(0, hh * .86, lx, hh * .14);
     ctx.fillStyle = C('#ffd34d'); for (const x of [hh * .3, lx - hh * .3]) { ctx.beginPath(); ctx.arc(x, hh / 2, hh * .14, 0, 7); ctx.fill(); }
-    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `bold ${(hh * .52).toFixed(1)}px Fredoka, Trebuchet MS, sans-serif`;
-    ctx.fillText(days <= 0 ? '🎄 Merry Christmas!' : `🎄 Christmas · ${days} ${days === 1 ? 'Day' : 'Days'}`, lx / 2, hh * .53, lx - hh * .9);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const f = px => `bold ${px.toFixed(1)}px Fredoka, Trebuchet MS, sans-serif`;   // two lines: Christmas on top, the days below
+    ctx.font = f(hh * .46); ctx.fillText(days <= 0 ? 'Merry' : 'Christmas', lx / 2, hh * .36, lx - hh * .9);
+    ctx.font = f(hh * .38); ctx.fillStyle = C('#ffd34d'); ctx.fillText(days <= 0 ? 'Christmas!' : `${days} ${days === 1 ? 'Day' : 'Days'}`, lx / 2, hh * .72, lx - hh * .9);
     ctx.restore(); ctx.globalAlpha = a0;
   }]);
 }
-const XMAS_BZ = 30;
+const XMAS_BZ = 34;
 /* a little wooden sign in front of your house counting down the days to Christmas */
 function xmasSignObjs(objs, now){
   const days = xmasDays(); if (days == null || !S.map || !S.map.bld || !S.map.bld.myhouse || HOL.w < .05) return;
