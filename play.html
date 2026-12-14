@@ -13426,6 +13426,11 @@ function drawAirportGround(x, y, now, d, thumb){
 }
 function drawAirportBuildings(x, y, now, d, thumb){
   d = d || apDesign(); const R = d.runways, yy = y + R, col = AP_COLORS[d.col] || AP_COLORS[0], t = thumb ? 0 : now;
+  // a plane parked at the jet bridge: drawn first, so the terminal and the control tower stand in front of it (hidden while you're playing)
+  const playing = !thumb && apGame && apGame.F;
+  if (!playing) { const g = P(x + .5, yy - .72, 2); ctx.save(); ctx.translate(g[0], g[1]); ctx.rotate(2.68);   // nose in at the jet bridge, well away from the tower
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#5b6470'; ctx.lineWidth = .6;
+    ctx.beginPath(); ctx.ellipse(0, 0, 13, 2.6, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = C(col); ctx.fillRect(-3, -9, 4, 18); ctx.fillRect(-12, -4, 2.5, 8); ctx.restore(); }
   // the terminal: 2 squares long, glass front, your color on top, the airport's name
   box(x + .1, yy + .12, x + 2.2, yy + .82, 0, 13, '#eef2f6'); box(x + .08, yy + .1, x + 2.22, yy + .84, 13, 15.5, col);
   line(P(x + .1, yy + .825, 7), P(x + 2.2, yy + .825, 7), C('#7fc4ff'), 3.4); line(P(x + 2.205, yy + .12, 7), P(x + 2.205, yy + .82, 7), C('#7fc4ff'), 3.4);
@@ -13436,10 +13441,7 @@ function drawAirportBuildings(x, y, now, d, thumb){
   if (d.tower === 1) { box(ox - .07, oy - .07, ox + .07, oy + .07, 0, H, '#dfe5ea'); box(ox - .17, oy - .17, ox + .17, oy + .17, H, H + 8, '#7fc4ff'); box(ox - .19, oy - .19, ox + .19, oy + .19, H + 8, H + 10, col); }
   else { box(ox - .1, oy - .1, ox + .1, oy + .1, 0, H, d.tower === 2 ? '#c9d1d8' : '#e9e2d0'); box(ox - .15, oy - .15, ox + .15, oy + .15, H, H + 8, '#9fd3ff'); box(ox - .17, oy - .17, ox + .17, oy + .17, H + 8, H + 10, '#5b6470'); }
   { const b = P(ox, oy, H + 10), top = [b[0], b[1] - 8]; line(b, top, C('#5b6470'), 1); circ(top[0], top[1], 1.8, C(Math.floor(t / 500) % 2 ? '#ff4040' : '#ffd0d0')); }
-  // a parked plane, and a helicopter on the pad (both hidden during a controller shift, so the only planes are the ones you're guiding)
-  const playing = !thumb && apGame && apGame.F;
-  if (!playing) { const g = P(x + 1.2, yy - .55, 2); ctx.save(); ctx.translate(g[0], g[1]); ctx.rotate(.46); ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#5b6470'; ctx.lineWidth = .6;
-    ctx.beginPath(); ctx.ellipse(0, 0, 13, 2.6, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = C(col); ctx.fillRect(-3, -9, 4, 18); ctx.fillRect(-12, -4, 2.5, 8); ctx.restore(); }
+  // a helicopter on the pad (hidden during a controller shift, so the only aircraft are the ones you're guiding)
   if (d.heli && !playing) { const g = P(x + 3.5, yy + .5, 5); ctx.fillStyle = C('#ef6c2f'); ctx.beginPath(); ctx.ellipse(g[0], g[1], 5, 3.4, 0, 0, 7); ctx.fill(); ctx.fillRect(g[0] + 3, g[1] - 1, 7, 2);
     const sp = thumb ? .4 : t / 90; ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(g[0] - Math.cos(sp) * 9, g[1] - 4 - Math.sin(sp) * 3); ctx.lineTo(g[0] + Math.cos(sp) * 9, g[1] - 4 + Math.sin(sp) * 3); ctx.stroke(); }
   // a little plane coming in to land over and over
