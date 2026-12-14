@@ -35,7 +35,11 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 #stage{position:absolute;inset:0}#cv{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
 .topbar{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:12px;right:12px;display:flex;align-items:center;gap:8px;pointer-events:none;z-index:5}
 .topbar>*{pointer-events:auto}
-#hallName .tn{color:#1f7a55;font-weight:900}
+/* the same purple Town box as outside in the town */
+.topbar .hc{border:0;font-family:var(--display);background:#fff;border-radius:14px;box-shadow:0 3px 0 #0002,0 6px 16px #0002;display:flex;flex-direction:column;overflow:hidden;text-align:center;min-width:104px;padding:0;gap:0;align-items:stretch}
+.topbar .hc>small,.topbar .hc>b{width:100%;box-sizing:border-box}
+.topbar .hc small{display:block;color:#fff;background:#7b4bb8;padding:4px 10px;font:800 10px var(--body);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.topbar .hc b{display:block;padding:3px 12px 6px;font:700 17px var(--display);color:#1f3550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
 .hudmenu{width:46px;height:46px;border:0;border-radius:50%;background:#fff;box-shadow:0 3px 0 #0002,0 6px 16px #0002;font-size:22px;cursor:pointer;flex:none;color:#17283a}
 .evlogo{flex:none;display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:5px 13px 5px 7px;box-shadow:0 3px 0 #0002,0 6px 16px #0002}
 .evlogo .logo{width:34px;height:34px;flex:none;border-radius:10px;background:linear-gradient(135deg,#22c55e 0%,#0ea5a4 100%);display:grid;place-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.1)}
@@ -58,7 +62,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .playbar button .ic{margin-right:5px}
 .playbar .big{background:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d)}
 .badge{position:absolute;top:-4px;right:-2px;background:#d9381e;color:#fff;border-radius:999px;font:800 11px var(--body);min-width:20px;height:20px;padding:0 5px;display:flex;align-items:center;justify-content:center}
-@media (max-width:560px){.playbar button{padding:9px 11px;font-size:13px}.playbar button .ic{display:block;margin:0 0 1px;font-size:20px}.playbar{border-radius:22px}.brand b{font-size:13px}.topbar{flex-wrap:wrap;row-gap:8px}.toast{top:calc(112px + env(safe-area-inset-top,0px))!important}.topbar .brand{flex:1 1 calc(100% - 130px);max-width:calc(100% - 110px)}.topbar .spacer{display:none}.pill{padding:8px 10px;font-size:12px}#kidSwitch{display:none}}
+@media (max-width:560px){.playbar button{padding:9px 11px;font-size:13px}.playbar button .ic{display:block;margin:0 0 1px;font-size:20px}.playbar{border-radius:22px}.brand b{font-size:13px}.topbar{flex-wrap:wrap;row-gap:8px}.toast{top:calc(112px + env(safe-area-inset-top,0px))!important}.topbar .brand{flex:0 1 auto;max-width:calc(100% - 110px)}.topbar .spacer{display:none}.pill{padding:8px 10px;font-size:12px}#kidSwitch{display:none}}
 /* the update button, like EarnVille Town's */
 .invlist{display:flex;flex-direction:column;gap:10px;margin:8px 0 4px;text-align:left;max-height:52vh;overflow:auto}.invfam h4{margin:0 0 6px;font:700 15px var(--display);color:#2b3a55}
 .invkids{display:flex;flex-wrap:wrap;gap:8px}.invkid{display:flex;align-items:center;gap:8px;border:2px solid #e3e8ef;background:#fff;border-radius:16px;padding:9px 12px;font:700 15px var(--display);cursor:pointer;min-width:150px}
@@ -389,7 +393,7 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
   <div class="topbar">
     <button type="button" class="hudmenu" id="menuBtn" aria-label="Menu">☰</button>
     <div class="evlogo" aria-label="EarnVille Town"><span class="logo"><svg viewBox="0 0 28 28" width="22" height="22"><path d="M14 4.5 L24.5 13.6 H21.6 V23.5 H16.6 V17.6 H11.4 V23.5 H6.4 V13.6 H3.5 Z" fill="#fff" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg></span><span class="game"><span class="g1">Earn</span><span class="g2">Ville</span><span class="g1 g3">Town</span></span></div>
-    <div class="brand"><span class="flagbar"></span><b id="hallName">Dolci Hall</b></div>
+    <div class="hc hc-town brand"><small>Town</small><b id="hallName">Dolci Hall</b></div>
     <button type="button" class="pill" id="townBtn" title="Go back to EarnVille Town">🚪 Go outside</button>
     <button type="button" class="pill" id="styleBtn" title="Change how your hall looks" hidden>🎨 Hall style</button>
     <button type="button" class="pill" id="kidSwitch" title="Switch player">🔁 Switch player</button>
