@@ -1048,7 +1048,7 @@ let lookT = 0;
 function saveLook(){ clearTimeout(lookT); lookT = setTimeout(() => { looks[me.pid] = me.look; NET.saveHallLook(me.pid, me.look); send(true); }, 600); }
 
 /* ---------- Friends ---------- */
-$('frBtn').onclick = openFriends;
+if ($('frBtn')) $('frBtn').onclick = openFriends;   // (Friends left the bottom bar: it opens from 📨 Invite friends now)
 $('frX').onclick = () => { $('frDlg').hidden = true; };
 async function openFriends(){
   $('frDlg').hidden = false; $('frBody').innerHTML = '<p class="gnote">Loading…</p>';
@@ -1097,8 +1097,8 @@ $('invBtn').onclick = async () => {
     return `<button type="button" class="invkid${sent ? ' sent' : ''}" data-inv="${fi}:${ki}"${here ? ' disabled' : ''}><span>👤</span><b>${esc(name)}</b><i>${here ? '✅ Here now' : sent ? '✓ Invited' : '📨 Invite'}</i></button>`; };
   pop(`<div class="bigic">📨</div><h2>Invite friends</h2><p>Tap a friend to invite them into your ${hallName()}. They get the invite right away.</p>
     <div class="invlist">${fams.map(({f, kids}, fi) => `<div class="invfam"><h4>${esc(nice(f.email))}'s family</h4><div class="invkids">${(kids.length ? kids : [{name: nice(f.email)}]).map((k, ki) => kidBtn(fi, ki, k.name)).join('')}</div></div>`).join('')}</div>
-    <div class="btns"><button type="button" data-x="1">Done</button></div>`, b => {
-    b.querySelector('[data-x]').onclick = closePop;
+    <div class="btns"><button type="button" data-x="1">Done</button><button type="button" data-f="1">👫 Add or change friends</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closePop; b.querySelector('[data-f]').onclick = () => { closePop(); openFriends(); };
     b.querySelectorAll('[data-inv]').forEach(x => x.onclick = async () => {
       const [fi, ki] = x.dataset.inv.split(':').map(Number), {f, kids} = fams[fi], to = (kids[ki] || {name: nice(f.email)}).name;
       x.disabled = true; x.querySelector('i').textContent = 'Sending…';
