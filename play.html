@@ -144,7 +144,7 @@ body.nosb .hudmenu,body.nosb .hud{scroll-margin-top:env(safe-area-inset-top,0px)
 }
 .hc-church{--hcc:#7a4fa3}.hc-tax{--hcc:#5a6b80}.hc-spend{--hcc:#e5487f}.hc-save{--hcc:#2f6fd0}.hc-inv{--hcc:#1f9a8a}.hc-worth{--hcc:#1f3550}.hc-undo{--hcc:#5a6b80}.hc-undo b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}.hc-undo.off{opacity:.55}
 #hud .hc-how>b,#hud .hc-undo>b{box-sizing:border-box!important;height:calc(1.2em + 9px)!important}   /* full width INCLUDING the padding, so the icon sits in the middle */
-.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-town{--hcc:#7b4bb8;text-align:center;cursor:pointer}.hc-town b{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}body.evvisit .hc-town{cursor:default}@media (max-width:699px){#hud .hc-town .hte{display:none}#hud .hc-town b{max-width:92px;font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-hol b{font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-how b,#hud .hc-undo b{padding-left:6px!important;padding-right:6px!important;font-size:15px!important}#hud .hudmenu{width:38px;height:38px}}.hc-new{--hcc:#f5b400;text-align:center}.hc-new b{font-size:14px!important;padding:0 2px}#hud .hc-new small{padding:3px 7px}.hc-new.fresh{animation:wnpulse 1.6s ease-in-out infinite}.hc-new b{color:#b26b00;white-space:nowrap}@keyframes wnpulse{0%,100%{transform:none}50%{transform:scale(1.06)}}
+.hc-hol{--hcc:#1f9a5a;cursor:default;text-align:center}.hc-town{--hcc:#7b4bb8;text-align:center;cursor:pointer}.hc-town b{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}body.evvisit .hc-town{cursor:default}@media (max-width:699px){#hud .hc-town .hte{display:none}#hud .hc-town b{max-width:92px;font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-hol b{font-size:14px!important;padding-left:7px!important;padding-right:7px!important}#hud .hc-how b,#hud .hc-undo b{padding-left:6px!important;padding-right:6px!important;font-size:15px!important}#hud .hudmenu{width:38px;height:38px}}.hc-new{--hcc:#f5b400;text-align:center}#hud .hc-new{min-width:74px!important}   /* the same size as the other buttons */.hc-new.fresh{animation:wnpulse 1.6s ease-in-out infinite}.hc-new b{color:#b26b00;white-space:nowrap}@keyframes wnpulse{0%,100%{transform:none}50%{transform:scale(1.06)}}
 .wnsheet{max-width:620px;max-height:88vh;overflow:auto}.wnlist{display:flex;flex-direction:column;gap:16px;padding:4px 2px 8px}.wncard{border:2px solid #e3eaf1;border-radius:18px;overflow:hidden;background:#fff}.wncard img{display:block;width:100%;height:auto;background:#e9f3fa}.wncard div{padding:12px 14px 14px}.wncard h3{margin:0 0 4px;font-size:18px}.wncard p{margin:0;color:#3e4c5c;font-size:15px;line-height:1.45}.wndate{font-size:12px;font-weight:800;color:#8a99a8;text-transform:uppercase;letter-spacing:.05em;margin:4px 0 -6px}.hc-hol b{white-space:nowrap}
 #hud .hudgrp{flex-wrap:nowrap}body:not(.evdemo) #hud{flex-wrap:wrap}body:not(.evdemo) #hud .hudgrp{display:contents}   /* everything on top goes left to right, and wraps to a second row on smaller screens */#hud .hc{min-width:0;flex:none}#hud .hc b{white-space:nowrap}
 @media (max-width:1300px){#hud .hc small{padding:4px 8px;font-size:9.5px;letter-spacing:.04em}#hud .hc b{padding:3px 9px 6px;font-size:17px}.hudlogo .game{font-size:22px}.hudlogo .logo{width:32px;height:32px}.hudlogo{padding:6px 12px 6px 8px}#hud{gap:6px}}.hc-hol[hidden]{display:none}.hc-how{--hcc:#e08a00;min-width:0}.hc-how b{text-align:center;font-size:18px!important;line-height:1.2;height:1.2em;display:flex!important;align-items:center;justify-content:center;box-sizing:content-box}
@@ -4319,22 +4319,27 @@ function xmasDays(){
   if (HOL.id !== 'christmas' || !HOL.info || !S) return null;
   const td = gameToday(S); td.setHours(12, 0, 0); return Math.max(0, Math.round((HOL.info.d - td) / 864e5));
 }
-/* 🎄 a "Merry Christmas!" banner hung across the front of your house, above the door */
+/* 🎄 a banner across the side of your house, over the windows: "Christmas · 12 days" */
 function xmasBannerObjs(objs){
-  if (xmasDays() == null || HOL.w < .05 || !S.map.bld.myhouse) return;
-  const g = doorGeom('myhouse'), [dx, dy] = g.to, L = .95, Z = 27;
-  const a = g.side === 'y' ? [dx - L, dy + .03] : [dx + .03, dy - L], b = g.side === 'y' ? [dx + L, dy + .03] : [dx + .03, dy + L];
-  objs.push([dx + dy + 1.25, () => {
-    const p = P(a[0], a[1], Z), q = P(b[0], b[1], Z), ang = Math.atan2(q[1] - p[1], q[0] - p[0]), len = Math.hypot(q[0] - p[0], q[1] - p[1]), a0 = ctx.globalAlpha;
-    ctx.globalAlpha = a0 * HOL.w; ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(ang);
-    ctx.strokeStyle = C('#2c3a2c'); ctx.lineWidth = .6; ctx.beginPath(); ctx.moveTo(-1, -1); ctx.lineTo(len + 1, -1); ctx.stroke();
-    ctx.fillStyle = C('#c0392b'); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(len, 0); ctx.lineTo(len, 8); ctx.quadraticCurveTo(len / 2, 10.5, 0, 8); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = C('#1f7a3a'); ctx.fillRect(0, 0, len, 1.4);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold 5.4px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Merry Christmas!', len / 2, 5);
-    ctx.fillStyle = C('#ffd34d'); for (const x of [1.5, len - 1.5]) { ctx.beginPath(); ctx.arc(x, 4, 1.4, 0, 7); ctx.fill(); }
+  const days = xmasDays(); if (days == null || HOL.w < .05 || !S.map.bld.myhouse) return;
+  const b = S.map.bld.myhouse, [w, h] = bldSize('myhouse'), g = doorGeom('myhouse');
+  // the side without the door
+  const side = g.side === 'y' ? 'x' : 'y', Z = XMAS_BZ;
+  const a = side === 'x' ? [b[0] + w * .84 + .03, b[1] + h * .2] : [b[0] + w * .2, b[1] + h * .84 + .03], c = side === 'x' ? [b[0] + w * .84 + .03, b[1] + h * .72] : [b[0] + w * .72, b[1] + h * .84 + .03];
+  objs.push([b[0] + w + b[1] + h + .05, () => {
+    let p = P(a[0], a[1], Z), q = P(c[0], c[1], Z); if (q[0] < p[0]) [p, q] = [q, p];   // always left to right, so the words read the right way
+    const lx = q[0] - p[0], k = (q[1] - p[1]) / (lx || 1), hh = p[1] - P(a[0], a[1], Z - 6)[1], a0 = ctx.globalAlpha;   // 9 high, like the house at any zoom
+    ctx.globalAlpha = a0 * HOL.w; ctx.save(); ctx.translate(p[0], p[1]); ctx.transform(1, k, 0, 1, 0, 0);   // flat on the wall: up stays straight up
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(1, 1.2, lx, hh);
+    ctx.fillStyle = C('#c0392b'); ctx.fillRect(0, 0, lx, hh);
+    ctx.fillStyle = C('#1f7a3a'); ctx.fillRect(0, 0, lx, hh * .14); ctx.fillRect(0, hh * .86, lx, hh * .14);
+    ctx.fillStyle = C('#ffd34d'); for (const x of [hh * .3, lx - hh * .3]) { ctx.beginPath(); ctx.arc(x, hh / 2, hh * .14, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `bold ${(hh * .52).toFixed(1)}px Fredoka, Trebuchet MS, sans-serif`;
+    ctx.fillText(days <= 0 ? '🎄 Merry Christmas!' : `🎄 Christmas · ${days} ${days === 1 ? 'Day' : 'Days'}`, lx / 2, hh * .53, lx - hh * .9);
     ctx.restore(); ctx.globalAlpha = a0;
   }]);
 }
+const XMAS_BZ = 30;
 /* a little wooden sign in front of your house counting down the days to Christmas */
 function xmasSignObjs(objs, now){
   const days = xmasDays(); if (days == null || !S.map || !S.map.bld || !S.map.bld.myhouse || HOL.w < .05) return;
@@ -14825,15 +14830,15 @@ function hiderPic(h, W = 110, H = 150){
 /* ✨ What's New: each update adds a release at the top. The button shows up only when there's a release you haven't seen yet. Newest first. */
 const WN_RELEASES = [
   {id: '2026-12-13b', date: 'December 13', items: [
-  {img: 'xmastree.jpg', t: '🎄 A Christmas tree in your room', d: 'Your room has a twinkling Christmas tree with presents, and a little sign in front of your house counts down the days to Christmas.'},
+  {img: 'boardgames.jpg', t: '♠️ Board Games', d: 'The Board Games button walks you right into the Dolci Hall to play cards and board games with friends.'},
+  {img: 'hallinvite.jpg', t: '📨 Invite friends to your hall and your table', d: 'In the Dolci Hall, tap 📨 Invite friends and tap a friend. Invite them from your table and they sit right down in your game, even if they were in their own town.'},
+  {img: 'heroes.jpg', t: '🦸 New Superhero Match heroes', d: 'Every hero in Superhero Match has their own shape now: a pig, a turtle, a zebra, a fox and more. Easier to tell apart!'},
+  {img: 'xmastree.jpg', t: '🎄 A Christmas tree in your room', d: 'Your room has a twinkling Christmas tree with presents, and a banner on the side of your house counts down the days to Christmas.'},
   {img: 'kartdrive.jpg', t: '🏎️ Drive your go-kart around town', d: 'Ride your go-kart and tap 🏎️ Drive & race. Hold ▲ for gas, ▼ to back up, and ◀ ▶ to steer (or use the arrow keys). Buildings and houses block you.'},
   {img: 'kartrace.jpg', t: '🏁 Race Robo on a new track every time', d: '2 laps on a track through your own streets. The edges keep you on the track and you glide around the turns. Beat Robo and save tracks you like.'},
   {img: 'kartdraw.jpg', t: '✏️ Draw your own race track', d: 'Tap Make my own track and tap the streets, spot after spot. When you tap Done, your line turns into a real race track. Crossing over makes a bridge! Rename or delete your tracks any time.'},
   {img: 'kartfriend.jpg', t: '👫 Race a friend', d: 'In Play Together, pick 🏎️ Kart race and choose a friend. You both start together and see each other racing. No kart? Your friend can lend you one for the race.'},
   {img: 'closet.jpg', t: '👕 A closet in your room', d: 'Change how you look with the new closet in My House: boy or girl, hair, face, clothes, hats and how you ride.'},
-  {img: 'boardgames.jpg', t: '♠️ Board Games', d: 'The Board Games button walks you right into the Dolci Hall to play cards and board games with friends.'},
-  {img: 'hallinvite.jpg', t: '📨 Invite friends to your hall and your table', d: 'In the Dolci Hall, tap 📨 Invite friends and tap a friend. Invite them from your table and they sit right down in your game, even if they were in their own town.'},
-  {img: 'heroes.jpg', t: '🦸 New Superhero Match heroes', d: 'Every hero in Superhero Match has their own shape now: a pig, a turtle, a zebra, a fox and more. Easier to tell apart!'},
   {img: 'return.jpg', t: '↩️ Bought something by mistake?', d: 'While you\'re still in the Shopping Center, tap Return it and you get all your money back. Once you walk out, it\'s yours.'}]},
   {id: '2026-12-11', date: 'This week', items: [
   {img: 'rps.jpg', t: '✊ Rock Paper Scissors', d: 'Play a friend in Play Together. First to 3 wins, and the winner of each round lights up green.'},
@@ -18572,7 +18577,7 @@ function evMapObjs(objs, dt, now){
   if (S.treehouse && !(thb && thb.mode === 'spot')) { const [x, y] = S.treehouse; objs.push([x + y + 1, () => drawTreehouse(x, y, now, thStage())]); }
   if (thb && thb.mode === 'spot' && thb.spot) { const [x, y] = thb.spot; objs.push([x + y + .5, () => drawThGhost(x, y, now)]); }
   agentObjs(objs, now);
-  xmasSignObjs(objs, now); xmasBannerObjs(objs);
+  xmasBannerObjs(objs);   // (the yard sign is gone: the banner on the side of the house counts down)
   if (kdEdit) kdEditObjs(objs, now);
   if (walkers.length && !kd) return;   // while paying out, the usual walker is your person
   const me = evMe;
