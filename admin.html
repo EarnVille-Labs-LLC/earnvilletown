@@ -181,7 +181,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script src="/hall/safety.js?v=2"></script>
+<script src="/hall/safety.js?v=3"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -213,7 +213,9 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 
   // ⏱ a read that takes too long (or isn't allowed) never holds up the page
   const tmo = (p, ms = 12000) => Promise.race([Promise.resolve(p).catch(() => null), new Promise(ok => setTimeout(() => ok(null), ms))]);
-  async function load(quick){
+  // if anything goes wrong while loading, say so on the page instead of sitting on "Loading…" forever
+  function load(quick){ return loadAll(quick).catch(err => { console.error(err); $('asof').textContent = '⚠️ Couldn\'t finish loading: ' + (err.message || err) + ' (tap Refresh to try again)'; }); }
+  async function loadAll(quick){
     if (!quick) $('asof').textContent = 'Loading…';
     let snap;
     try { snap = await db.collection('accounts').get(); }
@@ -234,7 +236,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       const a = doc.data(), uid = doc.id, prev = old[uid];
       let byDay = prev ? prev.byDay : {}, townList = prev ? prev.townList : [], frList = prev ? prev.frList : null, kids = prev ? prev.kids : [];
       if (doFull || !prev) {
-        const [dayDocs, towns, frs, kd] = await Promise.all([tmo(doc.ref.collection('days').get()), tmo(db.collection('data/users/' + uid + '/sync/towns').get()), tmo(db.collection('friends/' + uid + '/with').get()), tmo(db.doc('data/users/' + uid + '/prefs/kids').get(), 6000)]);
+        const [dayDocs, towns, frs, kd] = await Promise.all([tmo(doc.ref.collection('days').get()), tmo(db.collection('data/users/' + uid + '/sync/towns').get()), tmo(db.collection('friends/' + uid + '/with').get()), tmo(db.doc('data/users/' + uid + '/prefs/kids/list/all').get(), 6000)]);
         done++; if (!quick && !(done % 3)) $('asof').textContent = `Loading families… ${done} of ${snap.docs.length}`;
         kids = kd && kd.exists && Array.isArray(kd.data().list) ? kd.data().list : [];
         if (frs) frList = frs.docs.map(f => String(f.data().email || 'friend'));   // read straight from the friend lists (needs the owner rule); otherwise what the game sent

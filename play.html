@@ -2935,7 +2935,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/safety.js?v=2"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script><script src="/hall/gameart.js?v=4"></script>
+<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/safety.js?v=3"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script><script src="/hall/gameart.js?v=4"></script>
 <script>
 /* EarnVille accounts. Parents sign up with email and password (Firebase Authentication) and must confirm
    their email. Once signed in, the game boots and saves each town to the parent's account in Firestore,
@@ -13310,7 +13310,7 @@ async function initBackup(){
 /* ---------- 👪 Kids: the parent adds each child (name, birth month and year). Each child has their own towns.
    The age decides chat later: under 13 uses ready-made messages only. Saved in the account (prefs/kids) and on each town (s.kid). */
 let kidsList = null, kidsLoaded = false, kidsCloud = false;
-const kidsRef = () => { try { return cloudDb && cloudUid ? cloudDb.doc('data/users/' + cloudUid + '/prefs/kids') : null; } catch (e) { return null; } };
+const kidsRef = () => { try { return cloudDb && cloudUid ? cloudDb.doc('data/users/' + cloudUid + '/prefs/kids/list/all') : null; } catch (e) { return null; } };
 async function kidsLoad(){
   if (kidsLoaded) return kidsList;
   // the kids live in your account, so every device (iPad, computer, phone) sees the same ones. Only trust "no kids yet" once the account really answered.
@@ -13319,7 +13319,7 @@ async function kidsLoad(){
     try { const r = kidsRef(); if (r) { const g = await r.get({source: 'server'}).catch(() => r.get()); kidsCloud = true; if (g.exists && Array.isArray(g.data().list)) kidsList = g.data().list; } } catch (e) { console.warn('kids', e); }
     if (!kidsCloud) await new Promise(ok => setTimeout(ok, 1500));
   }
-  if (!kidsList) try { const l = JSON.parse(localStorage.getItem('ev-kids') || 'null'); if (Array.isArray(l)) kidsList = l; } catch (e) {}
+  if (!kidsList) try { const l = JSON.parse(localStorage.getItem('ev-kids') || 'null'); if (Array.isArray(l)) { kidsList = l; if (kidsCloud && l.length) { const r = kidsRef(); if (r) r.set({list: l, at: Date.now()}).catch(() => {}); } } } catch (e) {}   // kids saved only on this device (the old account address didn't work): copy them up to the account
   kidsLoaded = kidsCloud || !kidsRef(); return kidsList;   // couldn't reach the account: ask again next time instead of thinking there are no kids
 }
 function kidsSave(){
