@@ -2473,7 +2473,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <form class="sheet ntsheet" id="renameForm">
     <div class="sheet-head"><h2 id="rnTitle">✏️ Rename your town</h2><button id="rnClose" class="x evdonebtn" type="button" aria-label="Cancel">Cancel</button></div>
     <label class="ntl" for="renameInput">New name</label>
-    <input id="renameInput" class="txt" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Like Sunny Town">
+    <input id="renameInput" class="txt" maxlength="24" autocomplete="off" enterkeyhint="done" placeholder="Like Sunny Town"><p id="renameErr" style="color:#c63f32;font-weight:700;margin:6px 0 0;min-height:0"></p>
     <button class="solid ntgo" type="submit">💾 Save name</button>
   </form>
 </div>
@@ -12404,6 +12404,15 @@ $('kidsClose').onclick = () => { $('kidsDlg').hidden = true; };
 $('kidsEdit').onclick = async () => { await kidsLoad(); closeDlg(); kidsSetup(() => openDlg(), true); };
 /* 👪 every kid needs a birthday (age), and every town needs a kid: checked once the account's towns have loaded */
 let kidsChecked = false;
+setInterval(() => { try {   // 🛡️ a town that already has a mean name: ask to rename it (once things are quiet)
+  if (DEMO || !S || !S.name || (typeof hsVisit !== 'undefined' && hsVisit) || !store.named || !window.EVSafe) return;
+  if (townNameBad(S.name) && S.nameRep !== S.name) { S.nameRep = S.name; try { save(); } catch (e) {}   // 📧 tell the office (same email and admin list as a 🚩 report), once per name
+    try { const u = firebase.auth().currentUser; EVSafe.report({uid: u ? u.uid : '', email: u ? u.email : '', name: (S.kid && S.kid.name) || '', why: 'Town name needs changing', msgs: [S.name], where: 'Town name', by: 'EarnVille (automatic)'}).catch(() => {}); } catch (e) {} }
+  if (!townNameBad(S.name) || !$('renTownDlg').hidden || document.querySelector('.overlay:not([hidden])') || (typeof tourI !== 'undefined' && tourI >= 0)) return;
+  hsPop(`<div class="hsbig">✏️</div><h2>Let's give your town a new name</h2><p>"${esc(S.name)}" isn't a kind name for EarnVille. Friends can see town names, so please pick a nice one.</p><div class="hsbtns"><button type="button" class="hsgo">✏️ Rename my town</button></div>`, () => {
+    $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); $('renameInput').value = ''; $('renTownDlg').hidden = false; setTimeout(() => $('renameInput').focus(), 60); };
+  });
+} catch (e) {} }, 4000);
 async function kidsCheck(){
   if (kidsChecked || (typeof KIDS !== 'undefined' && KIDS) || DEMO || (typeof hsVisit !== 'undefined' && hsVisit)) return;
   if (!store || !store.named || !$('kidsDlg').hidden) return;   // a brand-new account picks its kid when naming the first town
@@ -12645,11 +12654,14 @@ function firstWhoDraw(pick){
   const k = kidById(firstFor); $('firstName').placeholder = k ? `Like ${k.name}'s Town` : 'Like Sunny Town';
   $('firstWhoBtns').querySelectorAll('[data-fw]').forEach(b => b.onclick = () => { firstWhoDraw(b.dataset.fw); $('firstErr').textContent = ''; try { playSound('tap'); } catch (e) {} });
 }
+/* 🛡️ town names must be kind: no bad or mean words, and nothing private (phone numbers, emails, links) */
+function townNameBad(n){ try { if (!window.EVSafe || !n) return ''; const r = EVSafe.check(n); return !r.ok ? 'Town names can\'t have private things in them, like a phone number or email.' : r.hit ? 'Please pick a kind name. That one has a word we don\'t use in EarnVille.' : ''; } catch (e) { return ''; } }
 $('firstForm').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('firstName').value.trim();
   if (kidsList && kidsList.length && !firstFor) { $('firstErr').textContent = '👆 Tap whose town it is first.'; return; }
   if (!name) { $('firstErr').textContent = '✏️ Type a name for your town first.'; $('firstName').focus(); return; }
+  { const why = townNameBad(name); if (why) { $('firstErr').textContent = '🙅 ' + why; $('firstName').focus(); return; } }
   S.name = name.slice(0, 24); store.named = true;
   if (kidsList && kidsList.length) { const k = kidById(firstFor) || kidsList[0]; S.kid = {...k}; }
   save(); ui();
@@ -12785,6 +12797,7 @@ $('ntClose').onclick = () => { $('newTownDlg').hidden = true; openDlg(); };
 $('newTownDlg').addEventListener('click', e => { if (e.target === $('newTownDlg')) $('newTownDlg').hidden = true; });
 $('newTownForm').addEventListener('submit', e => {
   e.preventDefault();
+  { const why = townNameBad($('newTownName').value.trim()); if (why) { toast('🙅 ' + why, 'warn'); $('newTownName').focus(); return; } }
   $('newTownDlg').hidden = true;
   const name = $('newTownName').value.trim() || 'New Town';
   const picked = todayISO();   // every new town starts today
@@ -12882,7 +12895,8 @@ $('renTownDlg').addEventListener('click', e => { if (e.target === $('renTownDlg'
 $('renameForm').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('renameInput').value.trim().slice(0, 24); if (!name) { $('renameInput').focus(); return; }
-  S.name = name; S.savedAt = Date.now(); save(); ui(); renClose(); toast(`✏️ Your town is now called ${name}!`, 'good');
+  { const why = townNameBad(name); if (why) { $('renameErr').textContent = '🙅 ' + why; $('renameInput').focus(); return; } $('renameErr').textContent = ''; }
+  S.name = name; if (S.nameFix) delete S.nameFix; S.savedAt = Date.now(); save(); ui(); renClose(); toast(`✏️ Your town is now called ${name}!`, 'good');
 });
 let armT = null;
 function disarm(){ clearTimeout(armT); $('resetBtn').classList.remove('armed'); $('resetBtn').textContent = 'Start this town over'; }
