@@ -47,6 +47,16 @@ h1,h2,h3,h4{font-family:var(--display);margin:0 0 6px}
 .evlogo .g1{color:#17283a}.evlogo .g3{margin-left:.24em}.evlogo .g2{background:linear-gradient(100deg,#16a34a 0%,#0ea5a4 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:2px}
 @media (max-width:900px){.evlogo .game{display:none}.evlogo{padding:5px}}
 @media (max-width:1100px){.topbar{flex-wrap:wrap;row-gap:8px}}
+/* ☰ the same menu as in the town */
+#pop.menupop .sheet{max-width:640px;width:calc(100% - 24px);text-align:left}
+.menuhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}.menuhead h2{margin:0;font:700 24px var(--display)}
+.menudone{border:0;border-radius:999px;background:#2f6fd0;color:#fff;font:700 16px var(--display);padding:11px 18px;box-shadow:0 3px 0 #1f4f9a;cursor:pointer}
+.menusub{margin:16px 0 0;font:700 15px var(--display);color:#5a6b7c}
+.menugrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.menugrid button{border:2px solid #e3e9f0;background:#fff;border-radius:16px;padding:14px;text-align:left;font:inherit;cursor:pointer;display:grid;grid-template-columns:44px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center}
+.menugrid button span{grid-row:1/3;font-size:32px;text-align:center}.menugrid button b{font:700 17px var(--display);color:#1f3550}.menugrid button small{font-size:12.5px;color:#6a7a8a;font-weight:600}
+.menugrid button:hover{border-color:#2f6fd0;background:#f4f8ff}.menugrid button.out b{color:#c63f32}
+@media (max-width:560px){.menugrid{grid-template-columns:1fr}}
 .hmenu{display:grid;gap:8px;text-align:left;margin-top:6px}.hmenu button{display:flex;align-items:center;gap:12px;border:0;border-radius:16px;background:#f2f6fa;padding:12px 14px;font:700 16px var(--display);color:#17283a;cursor:pointer;text-align:left}.hmenu button span{font-size:24px}.hmenu button:disabled{background:#e6f6ec;cursor:default;opacity:1}.hmenu button small{display:block;font:600 12px var(--body);color:#66788a}
 .brand{display:flex;align-items:center;gap:9px;background:#fff;border-radius:999px;padding:7px 14px 7px 9px;box-shadow:0 3px 0 #0002,0 6px 16px #0002;min-width:0}
 .brand .flagbar{width:28px;height:20px;border-radius:4px;background:linear-gradient(#fff 50%,#d4213d 50%);box-shadow:0 0 0 2px #17283a22;flex:none}

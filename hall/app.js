@@ -667,7 +667,7 @@ $('quick').addEventListener('click', e => { const b = e.target.closest('button')
 
 /* ---------- pop-ups ---------- */
 function pop(html, wire){ $('popBody').innerHTML = html; $('pop').hidden = false; if (wire) wire($('popBody')); }
-function closePop(){ $('pop').hidden = true; }
+function closePop(){ $('pop').hidden = true; $('pop').classList.remove('menupop'); }
 $('pop').addEventListener('click', e => { if (e.target === $('pop')) closePop(); });
 
 /* the big game cards with pictures: the same ones as EarnVille Town's Games screen. Used by Play a game and by tapping an empty table */
@@ -1153,7 +1153,7 @@ $('bellBtn').onclick = async () => {
   const p = await Notification.requestPermission(); toast(p === 'granted' ? '🔔 You\'ll get a notification when someone invites you or it\'s your turn.' : 'Notifications are off. You can turn them on in your browser settings.', p === 'granted' ? 'good' : 'warn');
 };
 $('styleBtn').onclick = () => pickStyle(false);
-const goOutside = guardQuit(() => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html?from=hall' + (me.pid ? '&town=' + encodeURIComponent(me.pid) : '') + ['vf', 'vt', 'vn', 'vw', 'vm'].map(k => qs.get(k) ? '&' + k + '=' + encodeURIComponent(qs.get(k)) : '').join(''); });   // back out the hall's front door, in the same town
+const goOutside = guardQuit(open => { if (host && me.pid) NET.hallLeave(host, me.pid); location.href = '/play.html?from=hall' + (typeof open === 'string' ? '&open=' + encodeURIComponent(open) : '') + (me.pid ? '&town=' + encodeURIComponent(me.pid) : '') + ['vf', 'vt', 'vn', 'vw', 'vm'].map(k => qs.get(k) ? '&' + k + '=' + encodeURIComponent(qs.get(k)) : '').join(''); });   // back out the hall's front door, in the same town
 $('doorBtn').onclick = goOutside;
 function askOutside(){
   if (me.game) return;
@@ -1180,13 +1180,20 @@ async function switchHalls(){
 }
 $('hallSwitch').onclick = () => switchHalls();
 /* ☰ the menu (top left, like in the town) */
-$('menuBtn').onclick = () => {
-  const items = [['out', '🚪', 'Go outside', 'Back to your town'], ...(myHall() ? [['style', '🎨', 'Hall style', 'Italian Club or Polish Hall']] : []), ['halls', '🔀', 'Switch halls', 'Go to a friend\'s hall'],
-    ['inv', '📨', 'Invite friends', 'Ask a friend to come to your hall'], ['friends', '👫', 'Add or change friends', 'Friends you can play with'], ['bell', '🔔', 'Notifications', 'Hear when friends invite you']];
-  pop(`<div class="bigic">☰</div><h2>Menu</h2><div class="hmenu">${items.map(([k, e, t, d]) => `<button type="button" data-m="${k}"><span>${e}</span><b>${t}<small>${d}</small></b></button>`).join('')}</div><div class="btns"><button type="button" data-x="1">Done</button></div>`, b => {
+const TOWN_MENU = [['me', '🙂', 'Me', 'Your name, your look and your clothes'], ['towns', '🏡', 'My Towns', 'Switch towns, start a new one, rename'], ['parents', '👨‍👩‍👧', 'Parents', 'Budget percents, job limit, friends'],
+  ['live', '👫', 'Play Together Friends', 'Parents: invite a family by email, or answer an invite'], ['how', '📖', 'How to Play', 'Take the tour again'], ['stmt', '📄', 'Statement', 'Where your money went'],
+  ['backup', '💾', 'Back Up', 'Save or restore your towns'], ['out', '🚪', 'Sign out', 'Switch to another account']];
+$('menuBtn').onclick = () => {   // ☰ the same menu as outside in the town (those open back in the town), plus the hall's own buttons
+  const hallItems = [['halls', '🔀', 'Switch halls', 'Go to a friend\'s hall'], ...(myHall() ? [['style', '🎨', 'Hall style', 'Italian Club or Polish Hall']] : []), ['inv', '📨', 'Invite friends', 'Ask a friend to come to your hall'], ['bell', '🔔', 'Notifications', 'Hear when friends invite you'], ['door', '🚪', 'Go outside', 'Back to your town']];
+  const btn = ([k, e, t, d], h) => `<button type="button" data-${h ? 'hm' : 'tm'}="${k}"${!h && k === 'out' ? ' class="out"' : ''}><span>${e}</span><b>${t}</b><small>${d}</small></button>`;
+  pop(`<div class="menuhead"><h2>☰ Menu</h2><button type="button" class="menudone" data-x="1">Done ✓</button></div>
+    <div class="menugrid">${TOWN_MENU.map(x => btn(x)).join('')}</div>
+    <h4 class="menusub">🏛️ In the hall</h4><div class="menugrid">${hallItems.map(x => btn(x, 1)).join('')}</div>`, b => {
+    $('pop').classList.add('menupop');
     b.querySelector('[data-x]').onclick = closePop;
-    b.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { const k = x.dataset.m; closePop();
-      ({out: () => $('townBtn').click(), style: () => $('styleBtn').click(), halls: () => switchHalls(), inv: () => $('invBtn').click(), friends: () => openFriends(), bell: () => $('bellBtn').click()})[k](); });
+    b.querySelectorAll('[data-hm]').forEach(x => x.onclick = () => { const k = x.dataset.hm; closePop();
+      ({halls: () => switchHalls(), style: () => $('styleBtn').click(), inv: () => $('invBtn').click(), bell: () => $('bellBtn').click(), door: () => goOutside()})[k](); });
+    b.querySelectorAll('[data-tm]').forEach(x => x.onclick = () => { closePop(); goOutside(x.dataset.tm); });   // walk out to the town and open it there
   });
 };
 $('kidSwitch').onclick = guardQuit(() => { if (kids.length > 1) { NET.hallLeave(host, me.pid); location.href = location.pathname + '?pick' + (NET.mock ? '&mock=' + encodeURIComponent(qs.get('mock')) : ''); } else toast('Your family has one player. Make another town in EarnVille Town to add a player.'); });

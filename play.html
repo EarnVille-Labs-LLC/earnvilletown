@@ -6992,6 +6992,7 @@ function backFromHall(){
     doorAnim = {name: 'hall', from: dg.from, to: dg.to, side: dg.side, t0: performance.now(), dur: 750, out: true, open: () => {}};
     focusOn(dg.from[0], dg.from[1], Math.max(cam.zoom, 1.6));
   };
+  const openK = q.get('open'); if (openK) { const tryOpen = (n = 0) => { const b = $('menuDlg') && $('menuDlg').querySelector('[data-menu="' + openK.replace(/[^a-z]/g, '') + '"]'); if (b && typeof cw !== 'undefined' && cw) setTimeout(() => b.click(), 900); else if (n < 40) setTimeout(() => tryOpen(n + 1), 200); }; tryOpen(); }   // ☰ picked in the hall's menu: open it here
   const vt = q.get('vt'), vf = q.get('vf');
   if (vt && vf) {   // the hall was in a friend's town: go back into that town, at the hall's door
     const t = {fam: vf, uid: vt, name: q.get('vn') || 'their town', who: q.get('vw') || ''}, mine = keyOfUid(vt), me = meUser();
