@@ -8732,6 +8732,7 @@ const SOUNDS = {
     [[67, 0, .12], [67, .14, .08], [72, .26, .2], [76, .5, .2], [79, .74, .35], [76, 1.12, .12], [79, 1.26, .7]].forEach(([m, d, du]) => brass(m, t + .5 + d, du));
     [60, 64, 67].forEach(m => tone(hz(m), t + 1.76, {type:'triangle', vol:.05, hold:.5, rel:.6, wet:.4}));
   },
+  woof: t => { petVoice(t, 'woof'); }, bark: t => { petVoice(t, 'bark'); }, meow: t => { petVoice(t, 'meow'); }, squeak: t => { petVoice(t, 'squeak'); },   // 🐶🐱🐰 made with tones, no sound files
   jar: t => {   // coins clinking into a glass jar
     [0, .09, .16].forEach((d, i) => { tone(hz(98 + i * 2), t + d, {type:'triangle', vol:.1, rel:.25, wet:.4}); tone(hz(105 + i * 2), t + d + .01, {vol:.05, rel:.3, wet:.5}); noise(t + d, .02, {f:7000, vol:.05, wet:.2}); });
   },
@@ -8773,6 +8774,17 @@ const SOUNDS = {
     [84, 88, 91].forEach(m => tone(hz(m), t + 1.35, {type:'triangle', vol:.06, hold:.2, rel:.9, wet:.5}));
   }
 };
+function petVoice(t, k){
+  const ac = AC; if (!ac) return;
+  const tone = (type, f0, f1, at, dur, vol, lp) => { const o = ac.createOscillator(), g = ac.createGain(), fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = lp || 2400;
+    o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur);
+    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + .015); g.gain.exponentialRampToValueAtTime(.0001, at + dur);
+    o.connect(fl); fl.connect(g); g.connect(OUT); o.start(at); o.stop(at + dur + .02); return o; };
+  if (k === 'woof') { tone('sawtooth', 420, 170, t, .16, .35, 1100); tone('sawtooth', 400, 160, t + .22, .16, .3, 1100); }
+  else if (k === 'bark') { tone('sawtooth', 620, 300, t, .12, .32, 1500); tone('sawtooth', 680, 320, t + .16, .12, .3, 1500); }   // a happy, higher bark
+  else if (k === 'meow') { const o = tone('triangle', 520, 640, t, .55, .3, 2200); o.frequency.setValueAtTime(520, t); o.frequency.linearRampToValueAtTime(880, t + .2); o.frequency.linearRampToValueAtTime(560, t + .55); }
+  else if (k === 'squeak') { tone('sine', 1500, 2300, t, .08, .25); tone('sine', 1600, 2500, t + .12, .08, .22); }
+}
 function playSound(k){ if (quiet) return; const ac = audio(); if (!ac) return; try { SOUNDS[k](ac.currentTime + .03); } catch (e) {} }
 
 /* ---------- Undo: every action saves a copy of the town first ---------- */
@@ -16189,6 +16201,7 @@ function hiderPic(h, W = 110, H = 150){
 /* ✨ What's New: each update adds a release at the top. The button shows up only when there's a release you haven't seen yet. Newest first. */
 const WN_RELEASES = [
   {id: '2026-12-13c', date: 'December 13', items: [
+  {img: 'petspa.jpg', t: '💅 Pet Spa extras', d: 'Pets look different after every step: wet and drippy after the bath, big and puffy after drying, shiny after brushing, neat after a trim. New spa tools too: 💅 Nails and 🌸 Perfume! Pets shake off water, leave muddy paw prints, woof and meow, and do a happy dance when they are done.'},
   {img: 'petshop.jpg', t: '🐾 A super cute Pet Shop', d: 'The Pet Shop job is a pastel pet store with treats, toys, a fish tank and a bird. Puppies, poodles, kitties and bunnies walk in the door on their own little legs and hop up onto the grooming tables.'},
   {img: 'pizzamoney.jpg', t: '💵 Pizza customers leave money', d: 'At the Pizza Shop, happy customers leave their money on the counter. Tap it to grab it!'},
   {img: 'boardgames.jpg', t: '♠️ Board Games', d: 'The Board Games button walks you right into the Dolci Hall to play cards and board games with friends.'},
@@ -22472,7 +22485,7 @@ function drawDashQ(c, me){
     c.fillStyle = '#fff'; c.font = 'bold 15px Fredoka, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(i + 1), t.x, t.y - 3); c.textBaseline = 'alphabetic'; });
 }
 const WASH_CAR = [{k: 'hose', e: '🚿', n: 'Wash'}, {k: 'towel', e: '🧻', n: 'Dry'}, {k: 'wax', e: '✨', n: 'Wax'}, {k: 'vac', e: '🧹', n: 'Vacuum'}, {k: 'tire', e: '🛞', n: 'Tires'}];
-const WASH_PET = [{k: 'hose', e: '🛁', n: 'Bath'}, {k: 'towel', e: '🧻', n: 'Dry'}, {k: 'brush', e: '🪮', n: 'Brush'}, {k: 'trim', e: '✂️', n: 'Trim'}, {k: 'bow', e: '🎀', n: 'Bow'}, {k: 'treat', e: '🦴', n: 'Treat'}];   // a treat at the end makes every pet happy
+const WASH_PET = [{k: 'hose', e: '🛁', n: 'Bath'}, {k: 'towel', e: '🧻', n: 'Dry'}, {k: 'brush', e: '🪮', n: 'Brush'}, {k: 'trim', e: '✂️', n: 'Trim'}, {k: 'bow', e: '🎀', n: 'Bow'}, {k: 'treat', e: '🦴', n: 'Treat'}, {k: 'nails', e: '💅', n: 'Nails'}, {k: 'spray', e: '🌸', n: 'Perfume'}];   // 💅🌸 spa extras   // a treat at the end makes every pet happy
 let WASH_TOOLS = WASH_CAR, washPet = false;
 const WASH_PER = .7;   // each job a car asks for pays 70¢
 const WASH_BAYS = [{x: 330, y: 396}, {x: 560, y: 396}, {x: 790, y: 396}];
@@ -22528,16 +22541,16 @@ function drawPetShop(c2, t){
     c2.fillStyle = '#ffffffcc'; c2.font = 'bold 14px Fredoka, sans-serif'; c2.textAlign = 'center'; c2.fillText(`Table ${i + 1}`, b.x, b.y + 40);
     c2.fillStyle = '#ffffff'; for (let k = 0; k < 3; k++) { c2.beginPath(); c2.arc(b.x - 60 + k * 22, b.y - 14 - ((t * 20 + k * 9 + i * 7) % 18), 4, 0, 7); c2.fill(); } });   // a few soap bubbles
   // the tool cart behind you
-  R(18, 176, 160, 298, 16, '#ff8fb8'); R(26, 182, 144, 286, 12, '#fff0f6'); c2.fillStyle = '#c9a0b4'; c2.fillRect(34, 474, 10, 18); c2.fillRect(152, 474, 10, 18);
+  const cH = WASH_TOOLS.length > 6 ? 372 : 298; R(18, 176, 160, cH, 16, '#ff8fb8'); R(26, 182, 144, cH - 12, 12, '#fff0f6'); c2.fillStyle = '#c9a0b4'; c2.fillRect(34, 176 + cH, 10, 18); c2.fillRect(152, 176 + cH, 10, 18);
   c2.fillStyle = '#9aa4b0'; for (const x of [39, 157]) { c2.beginPath(); c2.arc(x, 494, 7, 0, 7); c2.fill(); }
 }
 /* a cute pet seen from the side: walks with real legs (and a little bounce), wags its tail, and wears a bow when it gets one */
 const petTone = (hex, a) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(a < 0 ? v * (1 + a) : v + (255 - v) * a))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };   // lighter (+) or darker (−) fur
 function drawPetFig(c2, p, moving, bow, t){
-  const k = p.kind, fur = p.fur || '#c98b4f', dark = petTone(fur, -.25), ph = p.ph || 0, bounce = moving ? Math.abs(Math.sin(ph)) * 5 : 0, S = k === 'bunny' || k === 'cat' ? .9 : 1.05;
+  const D = p.done || {}, wet = D.hose && !D.towel, k = p.kind, fur = wet ? petTone(p.fur || '#c98b4f', -.18) : (p.fur || '#c98b4f'), dark = petTone(fur, -.25), ph = p.ph || 0, bounce = moving ? Math.abs(Math.sin(ph)) * 5 : 0, S = k === 'bunny' || k === 'cat' ? .9 : 1.05;
   c2.save(); c2.scale(p.dir || 1, 1); c2.scale(S, S); c2.translate(0, -bounce);
   c2.fillStyle = '#00000022'; c2.beginPath(); c2.ellipse(0, 4 + bounce, 58, 9, 0, 0, 7); c2.fill();
-  const leg = (x, a) => { const sw = moving ? Math.sin(ph + a) * 9 : 0; c2.fillStyle = dark; lgRound(c2, x + sw - 6, -26, 12, 30, 6); c2.fill(); c2.fillStyle = fur; c2.beginPath(); c2.ellipse(x + sw, 2, 8, 5, 0, 0, 7); c2.fill(); };
+  const leg = (x, a) => { const sw = moving ? Math.sin(ph + a) * 9 : 0; c2.fillStyle = dark; lgRound(c2, x + sw - 6, -26, 12, 30, 6); c2.fill(); c2.fillStyle = p.muddy ? '#6b4423' : fur; c2.beginPath(); c2.ellipse(x + sw, 2, 8, 5, 0, 0, 7); c2.fill(); if (p.nail) { c2.fillStyle = p.nail; for (const dx of [-4, 0, 4]) { c2.beginPath(); c2.arc(x + sw + 4 + dx, 3, 2.2, 0, 7); c2.fill(); } } };   // muddy paws until the bath
   if (k === 'bunny') { leg(-24, 0); leg(20, Math.PI); c2.fillStyle = fur; c2.beginPath(); c2.ellipse(-6, -40, 40, 30, 0, 0, 7); c2.fill(); c2.fillStyle = '#ffffff'; c2.beginPath(); c2.arc(-46, -44, 10, 0, 7); c2.fill(); }
   else { leg(-30, 0); leg(-14, Math.PI); leg(18, Math.PI); leg(32, 0);
     c2.fillStyle = fur; c2.beginPath(); c2.ellipse(0, -40, k === 'cat' ? 44 : 48, 24, 0, 0, 7); c2.fill(); }
@@ -22549,10 +22562,17 @@ function drawPetFig(c2, p, moving, bow, t){
   else if (k !== 'bunny') { lgRound(c2, -6, -30, 12, 32, 6); c2.fill(); }
   c2.restore();
   if (k === 'poodle') { c2.fillStyle = fur; for (const [x, y, r] of [[-30, -52, 16], [-10, -58, 18], [12, -56, 17], [30, -48, 15]]) { c2.beginPath(); c2.arc(x, y, r, 0, 7); c2.fill(); } }
+  if (p.shaggy) { c2.fillStyle = fur; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, rx = k === 'bunny' ? 40 : 48; c2.beginPath(); c2.arc(-4 + Math.cos(a) * rx, -40 + Math.sin(a) * 24, 7 + (i % 3) * 2, 0, 7); c2.fill(); }   // shaggy and fluffy until the trim
+    c2.strokeStyle = petTone(fur, -.2); c2.lineWidth = 1.5; for (let i = 0; i < 9; i++) { const x = -40 + i * 10; c2.beginPath(); c2.moveTo(x, -18); c2.lineTo(x + 3, -6); c2.stroke(); } }
+  if (wet) { c2.strokeStyle = petTone(fur, -.15); c2.lineWidth = 2; for (let i = 0; i < 8; i++) { const x = -38 + i * 10; c2.beginPath(); c2.moveTo(x, -60); c2.lineTo(x + 2, -48); c2.stroke(); }   // 💧 wet: darker, stringy fur and drips
+    c2.fillStyle = '#6fc3f5'; for (let i = 0; i < 4; i++) { const u = (t * 1.4 + i / 4) % 1; c2.globalAlpha = 1 - u; c2.beginPath(); c2.arc(-30 + i * 20, -16 + u * 22, 3, 0, 7); c2.fill(); } c2.globalAlpha = 1; }
+  if (D.towel && !D.brush && !wet) { c2.fillStyle = petTone(fur, .12); for (let i = 0; i < 10; i++) { const a = Math.PI * (1.05 + i / 10 * .9); c2.beginPath(); c2.arc(-4 + Math.cos(a) * 46, -40 + Math.sin(a) * 26, 11, 0, 7); c2.fill(); } }   // 🧻 just dried: big and puffy
+  if (D.brush) { c2.strokeStyle = '#ffffffcc'; c2.lineWidth = 3; c2.lineCap = 'round'; for (const [x, w] of [[-26, 16], [-4, 22], [18, 14]]) { c2.beginPath(); c2.moveTo(x, -54); c2.quadraticCurveTo(x + w / 2, -58, x + w, -54); c2.stroke(); } }   // 🪮 brushed: smooth and shiny
   // head
   const hx = k === 'bunny' ? 26 : 44, hy = k === 'bunny' ? -58 : -62;
   c2.fillStyle = fur; c2.beginPath(); c2.arc(hx, hy, k === 'cat' ? 24 : 26, 0, 7); c2.fill();
   if (k === 'dog' || k === 'pup') { c2.fillStyle = dark; c2.beginPath(); c2.ellipse(hx - 16, hy + 4, 10, 20, .3, 0, 7); c2.fill(); c2.fillStyle = petTone(fur, .15); c2.beginPath(); c2.ellipse(hx + 18, hy + 8, 14, 11, 0, 0, 7); c2.fill(); }
+  if (p.shaggy) { c2.fillStyle = fur; for (let i = 0; i < 6; i++) { const a = Math.PI * (1 + i / 5); c2.beginPath(); c2.arc(hx + Math.cos(a) * 24, hy + Math.sin(a) * 22, 7, 0, 7); c2.fill(); } }
   if (k === 'poodle') { c2.beginPath(); c2.arc(hx - 4, hy - 24, 16, 0, 7); c2.fill(); c2.fillStyle = petTone(fur, -.08); c2.beginPath(); c2.ellipse(hx - 18, hy + 6, 12, 18, .2, 0, 7); c2.fill(); c2.fillStyle = fur; c2.beginPath(); c2.ellipse(hx + 18, hy + 8, 13, 10, 0, 0, 7); c2.fill(); }
   if (k === 'cat') { c2.fillStyle = fur; for (const dx of [-12, 12]) { c2.beginPath(); c2.moveTo(hx + dx - 10, hy - 14); c2.lineTo(hx + dx, hy - 36); c2.lineTo(hx + dx + 10, hy - 14); c2.fill(); }
     c2.strokeStyle = '#ffffffaa'; c2.lineWidth = 1.5; for (const dy of [-2, 4]) { c2.beginPath(); c2.moveTo(hx + 20, hy + 6 + dy); c2.lineTo(hx + 40, hy + 2 + dy * 2); c2.stroke(); } }
@@ -22562,6 +22582,9 @@ function drawPetFig(c2, p, moving, bow, t){
   c2.fillStyle = k === 'bunny' || k === 'cat' ? '#ff8fb8' : '#2b2b2b'; c2.beginPath(); c2.arc(hx + (k === 'cat' || k === 'bunny' ? 22 : 30), hy + 4, k === 'cat' || k === 'bunny' ? 3.4 : 5, 0, 7); c2.fill();
   c2.strokeStyle = '#2b2b2b'; c2.lineWidth = 2; c2.beginPath(); c2.arc(hx + 18, hy + 10, 5, .2, Math.PI - .4); c2.stroke();
   c2.fillStyle = '#ff9fbf88'; c2.beginPath(); c2.arc(hx + 2, hy + 8, 5, 0, 7); c2.fill();   // rosy cheek
+  if (D.brush) { const tw = (Math.sin(t * 5 + ph) + 1) / 2; c2.globalAlpha = .4 + tw * .6; c2.fillStyle = '#fff7b0'; for (const [x, y] of [[-30, -70], [10, -76], [hx + 22, hy - 26]]) { c2.save(); c2.translate(x, y); c2.rotate(.785); c2.fillRect(-3, -3, 6, 6); c2.restore(); } c2.globalAlpha = 1; }
+  if (D.spray) for (let i = 0; i < 3; i++) { const u = (t * .5 + i / 3) % 1; c2.globalAlpha = Math.sin(u * Math.PI); c2.font = '14px sans-serif'; c2.textAlign = 'center'; c2.fillText(['🌸', '✿', '🌼'][i], -30 + i * 30, -80 - u * 30); c2.globalAlpha = 1; }   // 🌸 smells like flowers
+  if (D.treat && !moving) { c2.fillStyle = '#ff6f91'; lgRound(c2, hx + 20, hy + 12, 8, 12, 4); c2.fill(); }   // 🦴 still licking its lips
   if (moving && (k === 'dog' || k === 'pup')) { c2.fillStyle = '#ff6f91'; lgRound(c2, hx + 20, hy + 12, 8, 12, 4); c2.fill(); }   // happy tongue
   if (bow) { c2.fillStyle = '#e5487f'; c2.save(); c2.translate(hx - 6, hy - 24); c2.beginPath(); c2.moveTo(0, 0); c2.lineTo(-14, -9); c2.lineTo(-14, 9); c2.closePath(); c2.moveTo(0, 0); c2.lineTo(14, -9); c2.lineTo(14, 9); c2.closePath(); c2.fill(); c2.beginPath(); c2.arc(0, 0, 4.5, 0, 7); c2.fill(); c2.restore(); }
   c2.restore();
@@ -22569,8 +22592,8 @@ function drawPetFig(c2, p, moving, bow, t){
 function washGame(){
   const cars = [];
   const COLS = ['#d9381e', '#2f6fd0', '#1f9a5a', '#f4b400', '#8a4fd0', '#ef6c2f', '#e5487f', '#16a3a3'];
-  const g = {title: washPet ? '🐩 Pet Wash' : '🚗 Car Wash', help: washPet ? 'Every pet wants something different! Look at its bubble, tap that tool (🛁 Bath, 🧻 Dry, 🪮 Brush, ✂️ Trim, 🎀 Bow, 🦴 Treat), then tap the pet. Finish before it gets tired of waiting.' : 'Every car wants something different! Look at its bubble, tap that tool (🚿 Wash, 🧻 Dry, ✨ Wax, 🧹 Vacuum, 🛞 Tires), then tap the car. Do them in order before it gets tired of waiting.',
-    left: 100, washed: 0, tips: 0, lost: 0, cash: 0, next: 1.5, cars, bays: [null, null, null],
+  const g = {title: washPet ? '🐩 Pet Wash' : '🚗 Car Wash', help: washPet ? 'Every pet wants something different! Look at its bubble, tap that tool (🛁 Bath, 🧻 Dry, 🪮 Brush, ✂️ Trim, 🎀 Bow, 🦴 Treat, 💅 Nails, 🌸 Perfume), then tap the pet. Finish before it gets tired of waiting.' : 'Every car wants something different! Look at its bubble, tap that tool (🚿 Wash, 🧻 Dry, ✨ Wax, 🧹 Vacuum, 🛞 Tires), then tap the car. Do them in order before it gets tired of waiting.',
+    left: 100, washed: 0, tips: 0, lost: 0, cash: 0, next: 1.5, cars, bays: [null, null, null], prints: [], drops: [], puddles: [],
     me: dashMe({x: 160, y: 430, phase: 0, walking: false, tool: null, busy: 0, look: myLook()}),
     spawnCar(){
       const col = pickOf(COLS), lane = Math.random() < .5;
@@ -22580,7 +22603,7 @@ function washGame(){
       const n = rnd(curJobLvl() >= 3 ? 3 : 2, Math.min(5, 2 + Math.floor(this.washed / 2) + (curJobLvl() >= 2 ? 1 : 0))), jobs = WASH_TOOLS.map((_, i) => i).sort(() => Math.random() - .5).slice(0, n).sort((a, b) => a - b);
       if (washPet) { const kinds = ['dog', 'poodle', 'cat', 'bunny', 'pup'], kind = pickOf(kinds);
         cars.push({x: 1060, y: 540, kind, fur: {dog: pickOf(['#c98b4f', '#8a5a33', '#e8c38f']), poodle: pickOf(['#ffffff', '#f6d6e4', '#e9e2d0']), cat: pickOf(['#9aa4b0', '#ef9a4a', '#4a4f57']), bunny: pickOf(['#ffffff', '#d9c2a6']), pup: pickOf(['#f2e2c8', '#2b2b2b'])}[kind],
-          jobs, bay: pickOf(free), state: 'drive', need: 0, pat: 1, work: 0, sp: 150 + Math.random() * 40, mood: 'ok', ph: Math.random() * 6, dir: -1, hop: 0,
+          jobs, bay: pickOf(free), state: 'drive', need: 0, pat: 1, work: 0, sp: 150 + Math.random() * 40, mood: 'ok', ph: Math.random() * 6, dir: -1, hop: 0, muddy: jobs.includes(0), shaggy: jobs.includes(3),
           dirt: Array.from({length: 6}, () => [Math.random() * 90 - 45, Math.random() * 24 - 14, 6 + Math.random() * 6])});
         this.bays[cars[cars.length - 1].bay] = cars[cars.length - 1]; return; }
       cars.push({x: -140, y: 530, col, jobs, bay: wants ? pickOf(free) : -1, state: 'drive', need: 0, pat: 1, work: 0, sp: 260 + Math.random() * 80, mood: 'ok', dirt: Array.from({length: 6}, () => [Math.random() * 150 - 75, Math.random() * 30 - 20, 8 + Math.random() * 8])});
@@ -22591,12 +22614,17 @@ function washGame(){
       this.left -= dt; if (this.left <= 0) { this.over = true; return; }
       if (this.t >= this.next) { this.spawnCar(); this.next = this.t + Math.max(2.4, 4.8 - this.washed * .2); }
       for (const c of cars) {
+        if (washPet && c.state === 'out' && c.mood === 'happy' && !c.danced) { c.danced = true; c.state = 'dance'; c.dance = 1.4; playSound(c.kind === 'cat' ? 'meow' : c.kind === 'bunny' ? 'squeak' : 'bark'); }   // 💃 all done: a happy little dance first
+        if (washPet && c.state === 'dance') { c.dance -= dt; if (Math.random() < dt * 6) this.puddles.push({x: c.x + (Math.random() - .5) * 60, y: c.y - 80 - Math.random() * 30, heart: 1, life: 1}); if (c.dance <= 0) { c.state = 'out'; c.hop = 0; } continue; }
+        if (washPet && c.shake > 0) { c.shake -= dt; if (Math.random() < dt * 40) { const a = Math.random() * Math.PI * 2; this.drops.push({x: c.x + Math.cos(a) * 30, y: c.y - 40 + Math.sin(a) * 14, vx: Math.cos(a) * (140 + Math.random() * 120), vy: -120 - Math.random() * 160, life: 1.6}); } }
         if (washPet && (c.state === 'drive' || c.state === 'pull' || c.state === 'out')) {   // 🐾 pets really walk: legs move, a little bounce, and they hop up and down
           const B = c.bay >= 0 ? WASH_BAYS[c.bay] : null;
-          if (c.state === 'drive') { c.dir = -1; c.x -= c.sp * dt; c.ph += dt * 14; if (B && c.x <= B.x + 70) { c.x = B.x + 70; c.state = 'pull'; c.hop = 0; } }
+          if (c.state === 'drive') { c.dir = -1; c.x -= c.sp * dt; c.ph += dt * 14;
+            if (c.muddy && (c.lastPrint == null || c.lastPrint - c.x > 30)) { c.lastPrint = c.x; c.pk = !c.pk; this.prints.push({x: c.x + (c.pk ? 18 : -14), y: c.y + (c.pk ? 4 : -4), life: 9}); }   // 🐾 muddy paw prints on the floor
+            if (B && c.x <= B.x + 70) { c.x = B.x + 70; c.state = 'pull'; c.hop = 0; playSound(c.kind === 'cat' ? 'meow' : c.kind === 'bunny' ? 'squeak' : 'woof'); } }
           else if (c.state === 'pull') { c.hop = Math.min(1, c.hop + dt / .55); const t = c.hop; c.x = B.x + 70 - 70 * t; c.y = 540 + (B.y - 540) * t - Math.sin(t * Math.PI) * 70; if (t >= 1) { c.y = B.y; c.x = B.x; c.state = 'wait'; c.dir = 1; } }
           else { c.dir = 1; if (c.y < 539) { c.hop = Math.min(1, (c.hop >= 1 ? 0 : c.hop) + dt / .5); const t = c.hop; c.x = (B ? B.x : c.x) + 80 * t; c.y = (B ? B.y : 540) + (540 - (B ? B.y : 540)) * t - Math.sin(t * Math.PI) * 50; if (t >= 1) { c.y = 540; c.hop = 2; } }
-            else { c.x += (c.mood === 'happy' ? 200 : 170) * dt; c.ph += dt * 15; } }
+            else { c.x += (c.mood === 'happy' ? 200 : 120) * dt; c.ph += dt * (c.mood === 'mad' ? 9 : 15); if (c.mood === 'mad' && Math.random() < dt * 5) this.drops.push({x: c.x - 20, y: c.y, vx: -30, vy: -30, life: .6, dust: 1}); } }   // grumpy pets stomp out slowly, kicking up dust
           if (c.state === 'out' && c.bay >= 0 && this.bays[c.bay] === c && c.y >= 500) this.bays[c.bay] = null;
           continue;
         }
@@ -22604,11 +22632,18 @@ function washGame(){
         else if (c.state === 'pull') { c.y -= 260 * dt; if (c.y <= WASH_BAYS[c.bay].y) { c.y = WASH_BAYS[c.bay].y; c.state = 'wait'; } }
         else if (c.state === 'wait') { c.pat -= dt / Math.max(12, 24 - this.washed * .6 - (curJobLvl() - 1) * 1.5); if (c.pat <= 0) { c.state = 'out'; c.mood = 'mad'; this.lost++; gmPop(c.x, c.y - 120, '😤 Too slow!', '#d9381e'); } }
         else if (c.state === 'work') { c.work -= dt; if (c.work <= 0) { c.need++; c.state = 'wait'; this.me.busy = 0; playSound('jar');
+            if (washPet) { const k = WASH_TOOLS[c.jobs[c.need - 1]].k; c.done = c.done || {}; c.done[k] = 1; if (k === 'nails') c.nail = pickOf(['#ff4f9a', '#8a4fd0', '#29b6f6', '#ff8a3d']); if (k === 'spray') gmPop(c.x, c.y - 170, '🌸 Smells so good!', '#e5487f');
+              if (k === 'hose') { c.shake = .9; c.muddy = false; if ((c.kind === 'dog' || c.kind === 'pup') && Math.random() < .4) gmPop(c.x, c.y - 170, 'Achoo! 🫧', '#2f8fd8'); }   // 💦 a wet pet shakes itself off (and sometimes sneezes bubbles)
+              if (k === 'trim') { c.shaggy = false; gmPop(c.x, c.y - 170, '✂️ So neat!', '#8a4fd0'); }
+              if (k === 'treat') playSound(c.kind === 'cat' ? 'meow' : c.kind === 'bunny' ? 'squeak' : 'bark'); }
             if (c.need >= c.jobs.length) { const tip = c.pat > .5, v = r2(c.jobs.length * WASH_PER); this.washed++; this.cash = r2(this.cash + v + (tip ? .5 : 0)); if (tip) this.tips++; c.state = 'out'; c.mood = 'happy'; gmPop(c.x, c.y - 120, tip ? `✨ +${fmt(v, true)} and a 50¢ tip!` : `✨ +${fmt(v, true)}`, '#1f7a55'); playSound('register'); } } }
         else if (c.state === 'out') { if (c.y < 530) c.y += 260 * dt; else c.x += 340 * dt; }
         if (c.state === 'out' && c.bay >= 0 && this.bays[c.bay] === c && c.y >= 500) this.bays[c.bay] = null;
       }
       for (let i = cars.length - 1; i >= 0; i--) if (cars[i].x > 1120) cars.splice(i, 1);
+      for (const d of this.drops) { d.life -= dt; if (d.dust) { d.x += d.vx * dt; d.y += d.vy * dt; continue; } d.vy += 600 * dt; d.x += d.vx * dt; d.y += d.vy * dt; if (d.y > 470 && !d.landed) { d.landed = true; d.life = 0; this.puddles.push({x: d.x, y: 470 + Math.random() * 40, life: 4}); } }
+      this.drops = this.drops.filter(d => d.life > 0); for (const p of this.puddles) { p.life -= dt; if (p.heart) p.y -= 40 * dt; } this.puddles = this.puddles.filter(p => p.life > 0);
+      for (const p of this.prints) p.life -= dt; this.prints = this.prints.filter(p => p.life > 0);
       const me = this.me;
       if (me.target && walkTo(me, me.target.x, me.target.y, dt, 360)) { const t = me.target; me.target = null; t.done(); }
       gmStats(`⏱ <b>${Math.ceil(this.left)}</b> s · ${washPet ? '🐾' : '🚗'} <b>${this.washed}</b> washed · 🪙 <b>${fmt(this.cash, true)}</b>`);
@@ -22618,7 +22653,10 @@ function washGame(){
       c2.save(); c2.translate(x, y);
       if (!washPet) { c2.fillStyle = '#00000022'; c2.beginPath(); c2.ellipse(0, 6, 92, 12, 0, 0, 7); c2.fill(); }
       if (washPet) { const moving = car.state === 'drive' || (car.state === 'out' && car.y >= 539), bowOn = car.jobs.slice(0, car.need).some(j => WASH_TOOLS[j].k === 'bow');
-        drawPetFig(c2, car, moving, bowOn, this.t); }
+        if (car.state === 'dance') { const u = 1.4 - car.dance; c2.translate(0, -Math.abs(Math.sin(u * 9)) * 26); c2.scale(Math.cos(u * 7) >= 0 ? 1 : -1, 1); }   // 💃 hop and spin
+        else if (car.shake > 0) c2.rotate(Math.sin(this.t * 55) * .16);   // 💦 shake shake shake
+        drawPetFig(c2, car, moving || car.state === 'dance', bowOn, this.t);
+        if (car.state === 'out' && car.mood === 'mad') { c2.font = '28px sans-serif'; c2.textAlign = 'center'; c2.fillText('💢', 30, -110); } }
       else { c2.fillStyle = car.col; lgRound(c2, -90, -52, 180, 46, 16); c2.fill(); lgRound(c2, -50, -88, 100, 42, 16); c2.fill();
       c2.fillStyle = '#bfe6ff'; lgRound(c2, -40, -80, 38, 28, 6); c2.fill(); lgRound(c2, 4, -80, 38, 28, 6); c2.fill();
       c2.fillStyle = '#2b2b2b'; for (const wx of [-52, 52]) { c2.beginPath(); c2.arc(wx, -6, 18, 0, 7); c2.fill(); } c2.fillStyle = '#9aa7b4'; for (const wx of [-52, 52]) { c2.beginPath(); c2.arc(wx, -6, 7, 0, 7); c2.fill(); }
@@ -22631,6 +22669,8 @@ function washGame(){
         else if (tk === 'towel') { c2.fillStyle = '#ffffff'; lgRound(c2, Math.sin(this.t * 10) * 50 - 18, -48, 36, 22, 5); c2.fill(); }
         else if (tk === 'vac') { c2.font = '26px sans-serif'; c2.textAlign = 'center'; c2.fillText('🧹', Math.sin(this.t * 8) * 30, -60); c2.fillStyle = '#c9b48f'; for (let k = 0; k < 5; k++) { c2.beginPath(); c2.arc(Math.sin(this.t * 5 + k) * 34, -66 + Math.cos(this.t * 6 + k) * 8, 2.5, 0, 7); c2.fill(); } }
         else if (tk === 'tire') { for (const wx of [-52, 52]) { c2.save(); c2.translate(wx, -6); c2.rotate(this.t * 8); c2.strokeStyle = '#ffffff'; c2.lineWidth = 3; c2.beginPath(); c2.arc(0, 0, 14, 0, 1.4); c2.stroke(); c2.restore(); c2.font = '16px sans-serif'; c2.fillText('✨', wx + 14, -26); } }
+        else if (tk === 'nails') { c2.font = '24px sans-serif'; c2.textAlign = 'center'; c2.fillText('💅', 20 * (car.dir || 1) + Math.sin(this.t * 14) * 10, -2); }
+        else if (tk === 'spray') { c2.font = '24px sans-serif'; c2.textAlign = 'center'; c2.fillText('🧴', -70, -70); for (let k = 0; k < 6; k++) { const u = (this.t * 1.2 + k / 6) % 1; c2.globalAlpha = 1 - u; c2.fillStyle = '#ffb3d1'; c2.beginPath(); c2.arc(-55 + u * 90, -66 + Math.sin(k * 2 + u * 6) * 14, 4 + u * 7, 0, 7); c2.fill(); } c2.globalAlpha = 1; }
         else if (tk === 'treat') { c2.font = '26px sans-serif'; c2.textAlign = 'center'; c2.fillText('🦴', 44 * (car.dir || 1) + Math.sin(this.t * 12) * 3, -50); for (let k = 0; k < 3; k++) { const u = (this.t * .9 + k / 3) % 1; c2.globalAlpha = 1 - u; c2.font = '18px sans-serif'; c2.fillText('💖', -20 + k * 22, -70 - u * 50); } c2.globalAlpha = 1; }
         else { c2.fillStyle = '#fff6c8'; for (let k = 0; k < 6; k++) { const a = this.t * 4 + k; c2.font = '22px sans-serif'; c2.fillText('✨', Math.cos(a) * 70, -40 + Math.sin(a) * 20); } } }
       if (car.state === 'out' && car.mood === 'happy') { c2.font = '22px sans-serif'; c2.fillText('✨', -60, -80); c2.fillText('✨', 70, -60); }
@@ -22648,8 +22688,14 @@ function washGame(){
     },
     draw(c2){
       if (washPet) { drawPetShop(c2, this.t);
-        WASH_TOOLS.forEach((t, i) => { const y = 186 + i * 48, on = this.me.tool === t.k; c2.fillStyle = on ? '#f4b400' : '#ffffff'; lgRound(c2, 28, y, 140, 42, 12); c2.fill(); c2.fillStyle = '#1f3550'; c2.font = '26px sans-serif'; c2.textAlign = 'left'; c2.fillText(t.e, 38, y + 31); c2.font = 'bold 17px Fredoka, sans-serif'; c2.fillText(t.n, 76, y + 28); });
+        for (const p of this.prints) { c2.globalAlpha = Math.min(1, p.life / 3) * .7; c2.fillStyle = '#7a5233'; c2.beginPath(); c2.ellipse(p.x, p.y, 7, 4.5, 0, 0, 7); c2.fill(); for (const dx of [-6, -2, 2, 6]) { c2.beginPath(); c2.arc(p.x + dx, p.y - 6, 1.8, 0, 7); c2.fill(); } }
+        for (const p of this.puddles) if (!p.heart) { c2.globalAlpha = Math.min(1, p.life) * .55; c2.fillStyle = '#7fc8f0'; c2.beginPath(); c2.ellipse(p.x, p.y, 10, 3.5, 0, 0, 7); c2.fill(); }
+        c2.globalAlpha = 1;
+        WASH_TOOLS.forEach((t, i) => { const y = 186 + i * (WASH_TOOLS.length > 6 ? 44 : 48), on = this.me.tool === t.k; c2.fillStyle = on ? '#f4b400' : '#ffffff'; lgRound(c2, 28, y, 140, 42, 12); c2.fill(); c2.fillStyle = '#1f3550'; c2.font = '26px sans-serif'; c2.textAlign = 'left'; c2.fillText(t.e, 38, y + 31); c2.font = 'bold 17px Fredoka, sans-serif'; c2.fillText(t.n, 76, y + 28); });
         for (const car of [...cars].sort((a, b) => a.y - b.y)) this.drawCar(c2, car);
+        for (const d of this.drops) { c2.globalAlpha = Math.min(1, d.life * 2); if (d.dust) { c2.fillStyle = '#c9b48f'; c2.beginPath(); c2.arc(d.x, d.y, 8 * (1.6 - d.life), 0, 7); c2.fill(); } else { c2.fillStyle = '#5fb4e8'; c2.beginPath(); c2.moveTo(d.x, d.y - 6); c2.quadraticCurveTo(d.x + 4, d.y, d.x, d.y + 3); c2.quadraticCurveTo(d.x - 4, d.y, d.x, d.y - 6); c2.fill(); } }
+        for (const p of this.puddles) if (p.heart) { c2.globalAlpha = Math.max(0, p.life); c2.font = '20px sans-serif'; c2.textAlign = 'center'; c2.fillText('💖', p.x, p.y); }
+        c2.globalAlpha = 1;
         const me = this.me; lgPerson(c2, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.1}); drawDashQ(c2, me);
         if (me.tool) { c2.font = '30px sans-serif'; c2.textAlign = 'center'; c2.fillText(WASH_TOOLS.find(t => t.k === me.tool).e, me.x + 26, me.y - 70); }
         return; }
@@ -22665,7 +22711,7 @@ function washGame(){
       c2.fillStyle = '#5f6875'; c2.fillRect(0, 480, 960, 120); c2.strokeStyle = '#fff'; c2.setLineDash([26, 20]); c2.lineWidth = 4; c2.beginPath(); c2.moveTo(0, 560); c2.lineTo(960, 560); c2.stroke(); c2.setLineDash([]);
       // tool stand
       c2.fillStyle = '#a86d36'; lgRound(c2, 18, 176, 160, 252, 14); c2.fill(); c2.fillStyle = '#7a5233'; c2.fillRect(30, 428, 12, 30); c2.fillRect(154, 428, 12, 30);
-      WASH_TOOLS.forEach((t, i) => { const y = 186 + i * 48, on = this.me.tool === t.k; c2.fillStyle = on ? '#f4b400' : '#ffffff'; lgRound(c2, 28, y, 140, 42, 12); c2.fill(); c2.fillStyle = '#1f3550'; c2.font = '26px sans-serif'; c2.textAlign = 'left'; c2.fillText(t.e, 38, y + 31); c2.font = 'bold 17px Fredoka, sans-serif'; c2.fillText(t.n, 76, y + 30); c2.textAlign = 'center'; });
+      WASH_TOOLS.forEach((t, i) => { const y = 186 + i * (WASH_TOOLS.length > 6 ? 44 : 48), on = this.me.tool === t.k; c2.fillStyle = on ? '#f4b400' : '#ffffff'; lgRound(c2, 28, y, 140, 42, 12); c2.fill(); c2.fillStyle = '#1f3550'; c2.font = '26px sans-serif'; c2.textAlign = 'left'; c2.fillText(t.e, 38, y + 31); c2.font = 'bold 17px Fredoka, sans-serif'; c2.fillText(t.n, 76, y + 30); c2.textAlign = 'center'; });
       c2.strokeStyle = '#1f9a5a'; c2.lineWidth = 5; c2.beginPath(); c2.moveTo(100, 380); c2.quadraticCurveTo(200, 440, 300, 300); c2.stroke();
       for (const car of [...cars].sort((a, b) => a.y - b.y)) this.drawCar(c2, car);
       const me = this.me; lgPerson(c2, me.x, me.y, me.look, {walking: me.walking, phase: me.phase, s: 1.1}); drawDashQ(c2, me);
@@ -22673,7 +22719,7 @@ function washGame(){
     },
     tap(ev){
       const [x, y] = gmXY(ev), me = this.me;
-      const ti = WASH_TOOLS.findIndex((t, i) => x > 28 && x < 168 && y > 186 + i * 48 && y < 228 + i * 48);
+      const ti = WASH_TOOLS.findIndex((t, i) => x > 28 && x < 168 && y > 186 + i * (WASH_TOOLS.length > 6 ? 44 : 48) && y < 228 + i * (WASH_TOOLS.length > 6 ? 44 : 48));
       if (ti >= 0) { const t = WASH_TOOLS[ti]; me.target = {x: 200, y: 400, done: () => { me.tool = t.k; playSound('tap'); }}; return; }
       const car = cars.find(c => (c.state === 'wait' || c.state === 'work') && Math.abs(x - c.x) < 100 && y > c.y - 160 && y < c.y + 20);
       if (car) { me.target = {x: car.x - 110, y: car.y + 40, done: () => {
