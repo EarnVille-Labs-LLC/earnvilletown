@@ -3296,7 +3296,21 @@ function fixPark(){
     changed = true; cars = [];
   }
   if (fixParkSpot()) changed = true;
+  if (fixAirport()) changed = true;
   if (changed) { buildOcc(); recalcBounds(); save(); }
+}
+/* ✈️ Older towns may have a 1-runway airport (2 rows). Every airport has 2 runways now (3 rows): if the extra row
+   behind it isn't free, take the airport off the map so it can be put down again in a spot that fits. */
+function fixAirport(){
+  const a = S.airport; if (!a || a.v2) return false;   // (already done)
+  const pos = S.jobPlaces && S.jobPlaces.airport, oldRows = (a.runways || 1) + 1;
+  let fits = true;
+  if (pos && oldRows < 3) { buildOcc(); const M = S.map;
+    for (let dx = 0; dx < 4; dx++) { const k = K(pos[0] + dx, pos[1] + 2); if (!M.land[k] || M.road[k] || (M.lake && M.lake[k]) || (M.fence && M.fence[k]) || (occ[k] && occ[k].id !== 'airport')) fits = false; }
+    if (fits) for (let dx = 0; dx < 4; dx++) delete (M.trees || {})[K(pos[0] + dx, pos[1] + 2)]; }   // (no trees growing through the new runway)
+  S.airport = {name: a.name || 'EarnVille Airport', runways: 2, heli: 1, v2: 1};
+  if (pos && !fits) { delete S.jobPlaces.airport; setTimeout(() => { try { toast('✈️ Airports have 2 runways now and yours needs a bigger spot. Tap the Airport job to put it down again.', 'warn'); } catch (e) {} }, 2500); }
+  return true;
 }
 /* A wide park put down across the wrong roads: put those roads back and move the park to the nearest 2 blocks that fit */
 window.__evFixPark = () => { fixParkSpot(); buildOcc(); };
@@ -3810,7 +3824,7 @@ function buildOcc(){
   S.homes.forEach((h, i) => { occ[K(h.x, h.y)] = {type:'home', i}; });
   (S.flips || []).forEach((h, i) => { occ[K(h.x, h.y)] = {type:'flip', i}; });
   for (const [id, pos] of Object.entries(S.jobPlaces || {})) if (pos) {
-    if (id === 'airport') { const rows = ((S.airport && S.airport.runways) || 1) + 1; for (let dx = 0; dx < 4; dx++) for (let dy = 0; dy < rows; dy++) occ[K(pos[0] + dx, pos[1] + dy)] = {type:'job', id}; }   // ✈️ 4 squares long
+    if (id === 'airport') { const rows = apDesign().runways + 1; for (let dx = 0; dx < 4; dx++) for (let dy = 0; dy < rows; dy++) occ[K(pos[0] + dx, pos[1] + dy)] = {type:'job', id}; }   // ✈️ 4 squares long
     else occ[K(pos[0], pos[1])] = {type:'job', id};
   }
 }
@@ -9402,7 +9416,7 @@ function sameItem(o, it){
   return o.key === it.key;
 }
 function footprint(it, x, y){
-  if (it.type === 'job' && it.id === 'airport') { const rows = ((S.airport && S.airport.runways) || 1) + 1, out = []; for (let dy = 0; dy < rows; dy++) for (let dx = 0; dx < 4; dx++) out.push([x + dx, y + dy]); return out; }
+  if (it.type === 'job' && it.id === 'airport') { const rows = apDesign().runways + 1, out = []; for (let dy = 0; dy < rows; dy++) for (let dx = 0; dx < 4; dx++) out.push([x + dx, y + dy]); return out; }
   if (it.type !== 'bld') return [[x, y]];
   const [w, h] = bldSize(it.name), out = [];
   for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) out.push([x + dx, y + dy]);
@@ -10189,7 +10203,7 @@ function hudTown(){ const el = $('hTown'); if (!el || !S) return; const n = S.na
 $('hcTown').onclick = () => { if (hsVisit || window.__evDemo || KIDS) return; openDlg(); $('townDlg').hidden = false; };   // tap: My Towns
 function ui(){
   hudTown(); try { feedBadge(); } catch (e) {}
-  if (S.map.bld.tower || S.map.parkW == null || S.map.bld.park) fixPark();
+  if (S.map.bld.tower || S.map.parkW == null || S.map.bld.park || S.airport) fixPark();
   if (S.schoolNew) { delete S.schoolNew; if (!window.__evDemo) { setTimeout(() => toast('🏫 Your town has a new School! Find it with the yellow school bus out front.', 'good'), 1500); save(); } }
   const ctrls = document.querySelectorAll('.panel button, .panel input, .panel select');
   if (!KIDS) ctrls.forEach(c => { c.disabled = false; });
@@ -13143,7 +13157,7 @@ const JOB_PLACES = {diner: 'Diner', pizza: 'Pizza Shop', wash: 'Car Wash', lemon
 let jobPlacing = null;
 function jobDoor(id){
   if (String(id).startsWith('b:')) { const b = (S.biz || []).find(x => 'b:' + x.id === id); return b && b.x != null ? [b.x + .5, b.y + 1.12] : null; }
-  if (id === 'airport') { const pos = S.jobPlaces && S.jobPlaces.airport; return pos ? [pos[0] + 1.2, pos[1] + ((S.airport && S.airport.runways) || 1) + 1.12] : null; }   // the terminal's front door
+  if (id === 'airport') { const pos = S.jobPlaces && S.jobPlaces.airport; return pos ? [pos[0] + 1.2, pos[1] + apDesign().runways + 1.12] : null; }   // the terminal's front door
   if (JOB_PLACES[id]) { const pos = S.jobPlaces && S.jobPlaces[id]; return pos ? [pos[0] + .5, pos[1] + 1.12] : null; }
   const name = id === 'park' ? 'park' : id === 'coins' ? 'bank' : null, b = name && S.map.bld && S.map.bld[name];
   if (!b) return null; const dd = DOOR[name] || [1, 2]; return [b[0] + dd[0] + .5, b[1] + dd[1] + .5];
@@ -13169,7 +13183,7 @@ function startJob(id){
   setTimeout(go, Math.min(14000, Math.hypot(evMe.x - door[0], evMe.y - door[1]) / sp * 1000 + 2500));
 }
 function beginJobPlacing(id){
-  if (id === 'airport' && !S.airport) { airportDesign(() => beginJobPlacing(id)); return; }   // ✈️ design it first
+  if (id === 'airport' && !S.airport) S.airport = {name: 'EarnVille Airport', runways: 2, heli: 1, v2: 1};   // ✈️ no designing: every airport has 2 runways and a heliport
   $('evJobDlg').hidden = true; leaveTucked(); if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
   jobPlacing = id;
   let bar = $('evMowBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
@@ -13180,7 +13194,7 @@ function beginJobPlacing(id){
 function placeJobAt(sx, sy){
   if (jobPlacing === 'airport') {   // ✈️ needs a whole open block: it slides to the closest spot that fits
     const [tx, ty] = tileAt(sx, sy); buildOcc(); const fit = nearFit({type: 'job', id: 'airport'}, tx, ty);
-    if (!fit) { toast(`✈️ The airport needs an open space 4 squares long and ${((S.airport && S.airport.runways) || 1) + 1} deep (no roads). Add land or move things, then tap again.`, 'warn'); return; }
+    if (!fit) { toast(`✈️ The airport needs an open space 4 squares long and ${apDesign().runways + 1} deep (no roads). Add land or move things, then tap again.`, 'warn'); return; }
     store.arrowJob = 1; S.jobPlaces = S.jobPlaces || {}; S.jobPlaces.airport = fit; jobPlacing = null; freeCache.t = 0;
     for (const [a, b] of footprint({type: 'job', id: 'airport'}, fit[0], fit[1])) if (S.map.trees) delete S.map.trees[K(a, b)];
     buildOcc(); save(); playSound('stars');
@@ -13366,7 +13380,8 @@ OPEN_BIZ.push({p: 75, ids: ['airport']});
 const AP_COLORS = ['#2f6fd0', '#e5372a', '#1f9a5a', '#7b4bd0', '#ef6c2f'];
 const AP_TOWERS = ['Classic', 'Modern', 'Extra tall'];
 const AP_LEN = 4;   // the runway is 4 squares long
-const apDesign = (s = S) => Object.assign({name: 'EarnVille Airport', dir: 0, col: 0, tower: 0, runways: 1, heli: 1}, s.airport || {});
+// every airport is the same now: 2 runways (red and blue planes) and a heliport. Only the name carries over from older towns.
+const apDesign = (s = S) => ({name: (s.airport && s.airport.name) || 'EarnVille Airport', dir: 0, col: 0, tower: 0, runways: 2, heli: 1});
 const apSize = d => [AP_LEN, (d || apDesign()).runways + 1];
 /* the design screen, inside Go to Work */
 function airportDesign(then){
@@ -13401,9 +13416,8 @@ function airportDesign(then){
 function apMenu(){
   const d = apDesign(), best = (S.jobBest && S.jobBest.airport) || 0;
   hsPop(`<div class="hsbig">✈️</div><h2>${esc(d.name)}</h2><p>Be the air traffic controller: guide planes${d.heli ? ' and helicopters' : ''} in to land. 25¢ a landing!${best ? `<br>⭐ Your best: <b>${best}</b> landings` : ''}</p>
-    <div class="hsbtns"><button type="button" class="hslater">Close</button><button type="button" class="hslater apdesbtn">🎨 Redesign</button><button type="button" class="hsgo">▶ Start work</button></div>`,
+    <div class="hsbtns"><button type="button" class="hslater">Close</button><button type="button" class="hsgo">▶ Start work</button></div>`,
     () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose;
-      b.querySelector('.apdesbtn').onclick = () => { hsPopClose(); airportDesign(); };
       b.querySelector('.hsgo').onclick = () => { hsPopClose(); startJob('airport'); }; });
 }
 /* drawing the airport in town: the flat parts (runways, apron, heliport) go down first, then the terminal and tower */
@@ -13751,11 +13765,9 @@ function renderJobList(){
       <div class="obst"><small>📈 Investments</small><b>${fmt(inv, true)}</b><div class="obsub">Use it to open more</div></div></div>
     ${jobAllDone() ? `<p class="evnote warn">You earned all you can for now. You can still play for fun! More at ${resetTxt()}.</p>` : jobOT() ? `<p class="evnote warn">⏰ Overtime! Jobs pay half now, up to ${fmt(jobMax())}. It starts over at ${resetTxt()}.</p>` : ''}
     <div class="obintro"><span>💡</span>Every business you open is a job. Tap ▶ Work to play it and earn money.</div>${rows}
-    ${obOpen('airport') && S.airport ? '<button type="button" class="apredo" id="apRedo">🎨 Redesign my airport</button>' : ''}
     ${old.length ? `<div class="obrow ten"><div class="obsec"><h3>🏪 Businesses you invested in</h3><hr></div><div class="obgrid">${old.map(o => `<button class="obcard own" type="button" data-job="${o.id}">${obPic(civThumb(null, o.biz.name, o.biz.t, o.biz.size || 1), o.e)}<b>${esc(o.name)}</b><span class="pay">${esc(o.pay)}</span><span class="obbtn go">▶ Work</span></button>`).join('')}</div></div>` : ''}`;
   $('evJobBody').querySelectorAll('[data-job]').forEach(b => b.onclick = () => startJob(b.dataset.job));
   $('evJobBody').querySelectorAll('[data-ob]').forEach(b => b.onclick = () => obTap(b.dataset.ob));
-  { const ar = $('apRedo'); if (ar) ar.onclick = () => airportDesign(); }
 }
 function obTap(id){
   if (obOpen(id)) { startJob(id); return; }
