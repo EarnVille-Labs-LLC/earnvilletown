@@ -625,6 +625,26 @@ body:not(.evvisit) .evhsbar{top:64px}
 .saytabs button{border:2px solid #d6e2ee;border-radius:999px;padding:7px 12px;background:#fff;font:inherit;font-weight:800;cursor:pointer}
 .saytabs button.on{background:#7c4dce;border-color:#7c4dce;color:#fff}
 .saygrid{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+#tchat{position:fixed;right:14px;bottom:14px;z-index:73;width:min(360px,calc(100vw - 28px));height:min(460px,calc(100vh - 120px));display:flex;flex-direction:column;background:#fff;border:3px solid #7c4dce;border-radius:18px;box-shadow:0 12px 34px #0004;overflow:hidden;font-family:Nunito,system-ui,sans-serif}
+#tchat[hidden]{display:none}
+#tchat .tchead{display:flex;align-items:center;gap:6px;padding:8px 8px 6px;border-bottom:1px solid #eee;background:#f7f3ff}
+#tchat .tctabs{display:flex;gap:5px;overflow-x:auto;flex:1;scrollbar-width:none}#tchat .tctabs::-webkit-scrollbar{display:none}
+#tchat .tctabs button{flex:none;border:0;border-radius:999px;background:#ece6f8;color:#4b3a72;font:700 13px Fredoka,sans-serif;padding:6px 11px;cursor:pointer;white-space:nowrap;position:relative}
+#tchat .tctabs button.on{background:#7c4dce;color:#fff}#tchat .tctabs button.gone{opacity:.55}
+#tchat .tctabs i{font-style:normal;background:#e53935;color:#fff;border-radius:999px;font-size:10px;padding:1px 5px;margin-left:4px}
+#tchat .tcx{flex:none;border:0;background:#fff;border-radius:50%;width:30px;height:30px;font-size:14px;cursor:pointer}
+#tchat .tclog{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+#tchat .tcm{max-width:86%;background:#f1f3f7;border-radius:14px;padding:6px 10px;font-size:14px;line-height:1.3;align-self:flex-start;word-wrap:break-word}
+#tchat .tcm b{display:block;font:700 12px Fredoka,sans-serif;color:#7c4dce}#tchat .tcm.mine{align-self:flex-end;background:#e3eeff}#tchat .tcm.mine b{color:#2f6fd0}
+#tchat .tcm .tcsf{float:right;border:0;background:none;cursor:pointer;font-size:12px;margin-left:6px;padding:0}
+#tchat .tcempty{color:#8a93a0;text-align:center;font-size:13px;margin:auto 10px}
+#tchat .tcquick{display:flex;gap:5px;overflow-x:auto;padding:6px 8px 0;scrollbar-width:none}#tchat .tcquick::-webkit-scrollbar{display:none}
+#tchat .tcquick button{flex:none;border:0;border-radius:999px;background:#f3f6fa;font:700 13px Nunito,sans-serif;padding:6px 10px;cursor:pointer}
+#tchat .tcform{display:flex;gap:6px;padding:8px}#tchat .tcform input{flex:1;min-width:0;font:700 16px Nunito,system-ui,sans-serif;border:2px solid #d5dde6;border-radius:999px;padding:8px 13px}
+#tchat .tcform button{border:0;border-radius:999px;background:#7c4dce;color:#fff;font:700 14px Fredoka,sans-serif;padding:0 15px;cursor:pointer}
+#tchat .tcnote{margin:0;padding:0 10px 8px;font-size:11px;color:#8a93a0;text-align:center}
+.lbg .tcbadge{font-style:normal;background:#e53935;color:#fff;border-radius:999px;font-size:10px;padding:1px 5px;margin-left:4px}
+.lwrow .lwchat{border:0;background:#efe8fb;border-radius:999px;font-size:14px;padding:5px 9px;cursor:pointer;margin-left:4px}
 .saybar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:72;background:#fff;border:3px solid #7c4dce;border-radius:20px;padding:12px 16px;box-shadow:0 10px 30px #0004;text-align:center;width:min(560px,calc(100vw - 24px));box-sizing:border-box}
 .saybar.in{animation:sayin .3s ease-out}@keyframes sayin{from{opacity:0;transform:translate(-50%,20px)}}
 .saybar p{margin:0 28px 10px;font-weight:800;font-size:16px;color:#1f3550}.saybar p b{color:#7c4dce}.saybar p small{display:block;color:#5b6b7c;font-size:12px}
@@ -16134,6 +16154,7 @@ let sayCameAt = 0;   // when I last asked someone to come to my town
 const sayIsQ = m => /\?$/.test(m) && m !== '🙏 Please?';
 let sayTab = 'hi';
 function openSay(){
+  if (myCanType()) { tcOpen(); return; }   // 13 and up: the chat box (Everyone, or just one person)
   const tab = SAY_TABS.find(t => t.k === sayTab) || SAY_TABS[0];
   const alone = !liveOthersList().length;
   const canType = myCanType();
@@ -16154,12 +16175,75 @@ function openSay(){
       p.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { sayTab = b.dataset.st; fill(); });
       fill(); });
 }
-function saySend(msg){
+function saySend(msg, quiet){
   if (msg === SAY_COME) sayCameAt = Date.now();
+  tcAdd('all', '', 'You', msg, true);
   liveMine.msg = msg; liveMine.msgAt = Date.now(); liveSend(true);
   try { const home = hsVisit ? hsVisit.home : S; if (home && home.uid && cloudDb) onlineDoc(home.uid).set({say: msg, sayAt: liveMine.msgAt, at: Date.now()}, {merge: true}).catch(() => {}); } catch (e) {}   // friends in other towns hear it too
-  toast(`💬 You said: ${msg}`, 'good');
+  if (!quiet) toast(`💬 You said: ${msg}`, 'good');
 }
+/* 💬 Town chat (13 and up): a chat box like the Dolci Hall's. Talk to everyone in the town, or tap a person's tab to talk just to them.
+   A message just for one person carries msgTo (their player id): everyone else's game ignores it, and it isn't shown as a bubble. */
+const tc = {open: false, ch: 'all', msgs: [], unread: {}, names: {}};
+const TC_QUICK = ['👋 Hi!', '🏃 Come here!', '🎮 Want to play a game?', '✅ Yes!', '❌ No thanks', '⏳ In a minute', '😂 Ha ha!', '🤝 Good game!', '👋 Bye!'];
+const tcUnread = () => Object.values(tc.unread).reduce((a, b) => a + b, 0);
+function tcAdd(ch, chName, from, t, mine, uid){
+  if (chName) tc.names[ch] = chName;
+  tc.msgs.push({ch, from, t: String(t), mine: !!mine, uid, at: Date.now()}); if (tc.msgs.length > 300) tc.msgs.shift();
+  if (!mine && !(tc.open && tc.ch === ch)) { tc.unread[ch] = (tc.unread[ch] || 0) + 1; try { renderLiveBar(); } catch (e) {} }
+  if (tc.open) tcDraw();
+}
+function tcPeople(){   // a tab for everyone here now, plus anyone you've been talking with who left
+  const out = {};
+  for (const [id, p] of Object.entries(livePl)) if (p.d && liveFresh(p.d)) { out[id] = {id, name: p.d.name, uid: p.d.uid, here: true}; tc.names[id] = p.d.name; }
+  for (const m of tc.msgs) if (m.ch !== 'all' && !out[m.ch]) out[m.ch] = {id: m.ch, name: tc.names[m.ch] || 'Friend', uid: m.uid, here: false};
+  return Object.values(out);
+}
+function tcOpen(ch){
+  if (ch) tc.ch = ch;
+  let el = $('tchat');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'tchat';
+    el.innerHTML = `<div class="tchead"><div class="tctabs"></div><button type="button" class="tcx" aria-label="Close chat">✕</button></div><div class="tclog"></div>
+      <div class="tcquick">${TC_QUICK.map(m => `<button type="button">${m}</button>`).join('')}</div>
+      <form class="tcform"><input maxlength="120" autocomplete="off" enterkeyhint="send" aria-label="Type a message"><button type="submit">Send</button></form>
+      <p class="tcnote">Be kind! Players under 13 see that you typed, not what you typed.</p>`;
+    document.body.appendChild(el);
+    el.querySelector('.tcx').onclick = tcClose;
+    el.querySelector('.tctabs').addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b) return; tc.ch = b.dataset.ch; tc.unread[tc.ch] = 0; tcDraw(); try { renderLiveBar(); } catch (er) {} });
+    el.querySelector('.tcquick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) tcSend(b.textContent); });
+    el.querySelector('.tclog').addEventListener('click', e => { const b = e.target.closest('[data-sf]'); if (!b) return; const m = tc.msgs[+b.dataset.sf]; if (m && m.uid) safeMenu(m.uid, m.from, 'Town chat'); });
+    el.querySelector('.tcform').onsubmit = e => { e.preventDefault(); const inp = el.querySelector('.tcform input'); const t = String(inp.value || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!t) return;
+      const c = window.EVSafe ? EVSafe.check(t) : {ok: true, text: t};   // the word filter: no bad words, no phone numbers, emails, links or addresses
+      if (!c.ok) { toast('🛡️ ' + c.why, 'warn'); return; }
+      inp.value = ''; tcSend(TYPED + c.text); if (c.hit) toast('🛡️ Some words were hidden. Please be kind!', 'warn'); };
+  }
+  tc.open = true; el.hidden = false; tc.unread[tc.ch] = 0; tcDraw(); try { renderLiveBar(); } catch (e) {}
+  if (matchMedia('(pointer: fine)').matches) setTimeout(() => { try { el.querySelector('.tcform input').focus(); } catch (e) {} }, 30);
+}
+function tcClose(){ tc.open = false; const el = $('tchat'); if (el) el.hidden = true; }
+function tcDraw(tabsOnly){
+  const el = $('tchat'); if (!el || el.hidden) return;
+  const ppl = tcPeople(); if (tc.ch !== 'all' && !ppl.some(p => p.id === tc.ch)) tc.ch = 'all';
+  const badge = ch => tc.unread[ch] ? `<i>${tc.unread[ch]}</i>` : '';
+  el.querySelector('.tctabs').innerHTML = `<button type="button" data-ch="all" class="${tc.ch === 'all' ? 'on' : ''}">🏘️ Everyone${badge('all')}</button>` +
+    ppl.map(p => `<button type="button" data-ch="${esc(p.id)}" class="${tc.ch === p.id ? 'on' : ''}${p.here ? '' : ' gone'}">👤 ${esc(p.name)}${badge(p.id)}</button>`).join('');
+  if (tabsOnly) return;
+  const who = tc.ch === 'all' ? null : ppl.find(p => p.id === tc.ch);
+  const list = tc.msgs.map((m, i) => [m, i]).filter(([m]) => m.ch === tc.ch).slice(-100), log = el.querySelector('.tclog');
+  log.innerHTML = list.length ? list.map(([m, i]) => `<div class="tcm${m.mine ? ' mine' : ''}"><b>${esc(m.mine ? 'You' : m.from)}${!m.mine && m.uid && meUser() && m.uid !== meUser().uid ? `<button type="button" class="tcsf" data-sf="${i}" title="Report or block" aria-label="Report or block ${esc(m.from)}">🛡️</button>` : ''}</b>${esc(m.mine ? String(m.t).replace(/^✍️ /, '') : sayShow(m.t))}</div>`).join('')
+    : `<p class="tcempty">${who ? `Only <b>${esc(who.name)}</b> will see what you send here.` : 'Say something to everyone in this town! Tap a person\'s name up top to talk just to them.'}</p>`;
+  log.scrollTop = log.scrollHeight;
+  el.querySelector('.tcform input').placeholder = who ? `Message just ${who.name}…` : 'Message everyone in town…';
+}
+function tcSend(msg){
+  if (tc.ch === 'all') { saySend(msg, true); return; }
+  const p = livePl[tc.ch];
+  if (!p || !p.d || !liveFresh(p.d)) { toast(`👋 ${tc.names[tc.ch] || 'They'} left this town, so they can't get messages right now.`, 'warn'); return; }
+  liveMine.msg = msg; liveMine.msgAt = Date.now(); liveMine.msgTo = {id: tc.ch, at: liveMine.msgAt}; liveSend(true);
+  tcAdd(tc.ch, p.d.name, 'You', msg, true, p.d.uid);
+}
+const tcPrivate = () => !!(liveMine.msgTo && liveMine.msgTo.at === liveMine.msgAt);   // my last message was just for one person
 /* a message arrived: questions get one-tap answers; from another town there's also a Go button */
 function sayHeard(from, msg, opts = {}){
   if (msg === SAY_COMING && sayCameAt && Date.now() - sayCameAt < 600000) {   // they said yes to coming to my town: I go home too, so we meet there
@@ -16230,13 +16314,15 @@ function liveSubscribe(fam, town){
         const was = p.d; p.d = d; if (liveFresh(d) && (!was || !liveFresh(was))) arrived = true;
         if (!liveFresh(d)) return;
         if (!was || !liveFresh(was)) { if (d.role === 'watch') toast(`👀 ${d.name} is watching!`, 'good'); else if (!hsVisit || hsVisit.live) { toast(`👫 ${d.name} is here!`, 'good'); evNotify(`👫 ${d.name} is here!`, 'Come say hi in EarnVille.', 'evhere'); } try { playSound('stars'); } catch (e) {} }
-        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0)) { liveSeen[doc.id + 'm'] = d.msgAt; logMsg(d.uid, d.msg); if (was) { if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else sayHeard(d.name, sayShow(d.msg), {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
+        if (d.msgAt && d.msgAt !== (liveSeen[doc.id + 'm'] || 0) && (!d.msgTo || d.msgTo === me)) { liveSeen[doc.id + 'm'] = d.msgAt; logMsg(d.uid, d.msg); const priv = !!d.msgTo; if (d.msg && was) tcAdd(priv ? doc.id : 'all', d.name, d.name, d.msg, false, d.uid); if (was && !(tc.open && myCanType())) {   // (just for someone else: not shown here at all)
+          if (priv && myCanType()) { toast(`💬 ${d.name} (just to you): ${sayShow(d.msg)}`, 'good'); try { playSound('tap'); } catch (e) {} } else if (ck && !$('ckDlg').hidden) ckChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else if (typeof tt !== 'undefined' && tt && !$('ttDlg').hidden) ttChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else if (chess && !$('chsDlg').hidden) chessChat(`💬 ${d.name}: ${sayShow(d.msg)}`); else sayHeard(d.name, sayShow(d.msg), {id: doc.id, home: {fam: d.uid, uid: doc.id, name: d.name}}); } }
         ckSeen(doc.id, d); chessSeen(doc.id, d); ttSeen(doc.id, d); rpsSeen(doc.id, d); kraceSeen(doc.id, d);
         if (liveGame(d) === 'yoyo' && liveForMe(d) && d.gameAt && d.gameAt !== liveSeen[doc.id + 'g'] && Date.now() - d.gameAt < 60000) { liveSeen[doc.id + 'g'] = d.gameAt; if (!liveRace || liveRace.at !== d.gameAt) liveRaceInvite(doc.id, d); }
         if (d.hide && d.hideAt !== liveSeen[doc.id + 'h'] && !hidesHere().some(h => h.fromUid === d.uid)) { liveSeen[doc.id + 'h'] = d.hideAt; liveSeekStart = Date.now(); evStat('Hide & Seek · looked'); hsPop(`<div class="hsbig">🙈</div><h2>${esc(d.name)} is hiding!</h2><p>Look around the town for a tiny person peeking out, then tap them. The clock is running! If they leave the game, they stay hidden here for later.</p><div class="hsbtns"><button type="button" class="hslater">Not now</button><button type="button" class="hsgo">🔎 Go find them!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; $('hsPopBody').querySelector('.hslater').onclick = hsPopClose; }); }
         if (d.found && d.found.id === me && d.found.at !== liveSeen[doc.id + 'f']) { liveSeen[doc.id + 'f'] = d.found.at; if (liveMine.hide) { liveMine.hide = false; liveMine.hidePos = null; liveSend(true); renderLiveBar(); } if (liveMine.hideDoc) { const hp = liveMine.hideDoc; liveMine.hideDoc = null; fdb().doc(hp).delete().catch(() => {}); if (Array.isArray(store.hidesOut)) { store.hidesOut = store.hidesOut.filter(x => x.path !== hp); _evSave(); } } hsPop(`<div class="hsbig">👀</div><h2>${esc(d.name)} found you!</h2>${seekClock(d.found.secs || 1)}${(d.found.secs || 0) >= 120 ? '<p>Great hiding spot!</p>' : ''}<div class="hsbtns"><button type="button" class="hsgo">OK!</button></div>`, () => { $('hsPopBody').querySelector('.hsgo').onclick = hsPopClose; }); playSound('stars'); }
       });
       for (const id of Object.keys(livePl)) if (!seen.has(id)) delete livePl[id];
+      if (tc.open) { const k = tcPeople().map(p => p.id + (p.here ? 1 : 0)).join(); if (k !== tc.pk) { tc.pk = k; tcDraw(true); } }   // someone came or went: update the chat's name tabs
       if (ck && ck.partner && !ck.win && !(livePl[ck.partner] && liveFresh(livePl[ck.partner].d))) { toast('👋 Your friend left, so the checkers game ended.', 'warn'); ckEnd(); }
       if (chess && chess.partner && !chess.win && !(livePl[chess.partner] && liveFresh(livePl[chess.partner].d))) { toast('👋 Your friend left, so the chess game ended.', 'warn'); chessEnd(); }
       renderLiveBar();
@@ -16272,7 +16358,7 @@ function liveSend(force){
   }
   const sneak = !!liveMine.sneak;   // finding a hiding spot: send no position at all, so nobody can watch where you go
   const d = {uid: u.uid, name: liveMyName(), role, look: L, ride, x: sneak ? 0 : Math.round(me.x * 100) / 100, y: sneak ? 0 : Math.round(me.y * 100) / 100, moving: sneak ? false : !!me.moving,
-    msg: liveMine.msg || '', msgAt: liveMine.msgAt || 0, act: sneak ? '__sneak' : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.act : (myDoing() ? '~' + myDoing() : '')), actAt: sneak ? 0 : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.actAt || 0 : 0), hide: !!liveMine.hide, hideAt: liveMine.hideAt || 0,
+    msg: liveMine.msg || '', msgAt: liveMine.msgAt || 0, msgTo: tcPrivate() ? String(liveMine.msgTo.id) : '', act: sneak ? '__sneak' : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.act : (myDoing() ? '~' + myDoing() : '')), actAt: sneak ? 0 : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.actAt || 0 : 0), hide: !!liveMine.hide, hideAt: liveMine.hideAt || 0,
     game: liveMine.game || '', gameAt: liveMine.gameAt || 0, score: liveMine.score || 0, done: !!liveMine.done, pin: liveMine.pin || null, found: liveMine.found || null};
   // where you're walking to (and the turns on the way), plus how fast: friends start moving you the moment you tap, instead of waiting for the next update
   const r2c = v => Math.round(v * 100) / 100, tgt = !sneak && me.moving && me.tx != null ? [r2c(me.tx), r2c(me.ty)] : null;
@@ -16596,7 +16682,7 @@ function liveOthers(objs, now){
         else drawRide({x: p.rx, y: p.ry, k: p.k, moving}, now, {pts: [[p.rx - p.k, p.ry], [p.rx + 1000, p.ry]], d: p.k, phase: moving ? 'walk' : 'wait'}); } catch (e) {}
       lookOverride = lo; rideOverride = ro;
       const g = P(p.rx, p.ry, 24); ctx.font = 'bold 8px Fredoka, Trebuchet MS, sans-serif'; ctx.textAlign = 'center';
-      const say = d.msgAt && Date.now() - d.msgAt < 6000 ? sayShow(d.msg) : d.actAt && Date.now() - d.actAt < 8000 ? `🎉 Playing on ${d.act}!` : '';
+      const say = d.msgAt && Date.now() - d.msgAt < 6000 && (!d.msgTo || d.msgTo === String(liveMyId())) ? (d.msgTo ? '🔒 ' : '') + sayShow(d.msg) : d.actAt && Date.now() - d.actAt < 8000 ? `🎉 Playing on ${d.act}!` : '';
       ctx.lineWidth = 3; ctx.strokeStyle = '#fff'; ctx.strokeText(d.name, g[0], g[1]); ctx.fillStyle = '#7b4bb8'; ctx.fillText(d.name, g[0], g[1]);
       if (say) speechBubble(g[0], g[1] - 9, say, d.msgAt && Date.now() - d.msgAt < 6000 ? d.msgAt : d.actAt, '#7b4bb8');
     }]);
@@ -16618,7 +16704,7 @@ function speechBubble(x, y, text, at, col){
   ctx.restore();
 }
 function mySpeech(objs, me){   // what you just said, over your own head
-  if (!liveMine.msg || !liveMine.msgAt || Date.now() - liveMine.msgAt > 6000 || !me) return;
+  if (!liveMine.msg || !liveMine.msgAt || Date.now() - liveMine.msgAt > 6000 || !me || tcPrivate()) return;   // (a message just for one person isn't shown over your head)
   if (!(hsVisit && hsVisit.live) && !liveOthersList().length) return;
   objs.push([me.x + me.y + .05, () => { const g = P(me.x, me.y, 0); speechBubble(g[0], g[1] - 15, liveMine.msg, liveMine.msgAt, '#2f6fd0'); }]);
 }
@@ -16641,7 +16727,7 @@ function renderLiveBar(){
     const ppl = [...others.map(p => ({name: p.d.name, face: p.d.act === '__sneak' ? '🤫' : liveFace(p.d)})), me];
     const faces = ppl.slice(0, 5).map(x => `<span class="lbav" title="${esc(x.name)}">${x.face}<i></i></span>`).join('');
     const head = `<div class="lbhead"><div class="lbtn"><small>${v ? (v.live === 'watch' ? 'You\'re watching' : 'You\'re visiting') : 'In your town'}</small><b>🏡 ${esc(v ? v.info.townName : (S && S.name) || 'My Town')}</b></div>
-      <button type="button" class="lbppl" data-lb="who">${faces}<span>${ppl.length} here</span></button><span class="lbacts">${!v || v.live === 'play' ? '<button type="button" data-lb="wave" class="lbg w">👋 Wave</button><button type="button" data-lb="msg" class="lbg w">💬 Say</button><button type="button" data-lb="who" class="lbg lbgm">🎮 Games</button>' : ''}${v ? '<button type="button" data-lb="home" class="home">🏠 Go home</button>' : ''}</span></div>`;
+      <button type="button" class="lbppl" data-lb="who">${faces}<span>${ppl.length} here</span></button><span class="lbacts">${!v || v.live === 'play' ? '<button type="button" data-lb="wave" class="lbg w">👋 Wave</button><button type="button" data-lb="msg" class="lbg w">💬 ' + (myCanType() ? 'Chat' + (tcUnread() ? `<i class="tcbadge">${tcUnread()}</i>` : '') : 'Say') + '</button><button type="button" data-lb="who" class="lbg lbgm">🎮 Games</button>' : ''}${v ? '<button type="button" data-lb="home" class="home">🏠 Go home</button>' : ''}</span></div>`;
     let g = '';
     if (!v || v.live === 'play') {
       if (liveMine.sneak) g = `<button type="button" data-lb="hide" class="lbg hs go">✅ I'm Ready, Find Me!</button><button type="button" data-lb="hidecancel" class="lbg w">✖ Cancel</button><span id="livePct" class="livepct">👀 25% must show</span>`;
@@ -16659,12 +16745,13 @@ function liveWho(){
   const v = hsVisit && hsVisit.live ? hsVisit : null, owner = v ? v.info.townName : (S && S.name);
   const rows = Object.entries(livePl).filter(([, p]) => liveFresh(p.d)).map(([id, p]) => { const d = p.d, own = v && d.role === 'host';
     const doing = d.act === '__sneak' || d.hide ? '🙈 Hiding somewhere…' : d.role === 'watch' ? '👀 Watching' : d.act && d.act[0] === '~' ? `🟢 Here now</small><small class="lwdo">${esc(d.act.slice(1))}` : d.act ? `🟢 Here now</small><small class="lwdo">🎉 Playing on ${esc(d.act)}` : '🟢 Here now';
-    return `<div class="lwrow"><span class="lwav">${liveFace(d)}</span><span class="lwt"><b>${esc(d.name)}</b><small>${doing}</small></span>${own ? '<span class="lwown">🏡 Owner</span>' : ''}${d.uid && meUser() && d.uid !== meUser().uid ? `<button type="button" class="lwsafe" data-safe="${esc(id)}" title="Report or block" aria-label="Report or block ${esc(d.name)}">🛡️</button>` : ''}</div>`; }).join('');
+    return `<div class="lwrow"><span class="lwav">${liveFace(d)}</span><span class="lwt"><b>${esc(d.name)}</b><small>${doing}</small></span>${own ? '<span class="lwown">🏡 Owner</span>' : ''}${myCanType() ? `<button type="button" class="lwchat" data-tchat="${esc(id)}" title="Chat just with ${esc(d.name)}" aria-label="Chat just with ${esc(d.name)}">💬</button>` : ''}${d.uid && meUser() && d.uid !== meUser().uid ? `<button type="button" class="lwsafe" data-safe="${esc(id)}" title="Report or block" aria-label="Report or block ${esc(d.name)}">🛡️</button>` : ''}</div>`; }).join('');
   const me = `<div class="lwrow"><span class="lwav">${S && S.person === 'girl' ? '👧' : '🧒'}</span><span class="lwt"><b>You</b><small>🟢 ${v ? 'Visiting' : 'In your town'}</small></span>${v ? '' : '<span class="lwown">🏡 Owner</span>'}</div>`;
   hsPop(`<h2>👫 Who's in ${esc(owner || 'this town')}</h2><div class="lwlist">${rows}${me}</div>
     ${!v || v.live === 'play' ? `<h3 class="lwgh">🎮 Pick a game</h3><div class="lwgames">${LIVE_GAMES.map(g => `<button type="button" data-g="${g.k}" style="--gc:${g.c}"><span class="lwart">${g.art}</span><b>${g.n}</b><small>${g.sub}</small></button>`).join('')}</div><button type="button" class="hsclose2" data-g="hshow">❓ How to play Hide &amp; Seek</button>` : ''}
     <div class="hsbtns"><button type="button" class="hslater">Close</button></div>`,
     () => { const b = $('hsPopBody'); b.querySelector('.hslater').onclick = hsPopClose; b.querySelectorAll('[data-g]').forEach(x => x.onclick = () => { hsPopClose(); x.dataset.g === 'hide' ? hsGameTap() : x.dataset.g === 'hshow' ? liveHsHow() : liveBtn(x.dataset.g); });
+      b.querySelectorAll('[data-tchat]').forEach(x => x.onclick = () => { hsPopClose(); tcOpen(x.dataset.tchat); });
       b.querySelectorAll('[data-safe]').forEach(x => x.onclick = () => { const p = livePl[x.dataset.safe]; if (!p || !p.d || !window.EVSafe) return; hsPopClose(); safeMenu(p.d.uid, p.d.name, 'Town: ' + (owner || '')); }); });
 }
 /* 🛡️ report or block a family; after blocking, leave their town if you're in it */
