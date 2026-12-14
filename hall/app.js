@@ -48,8 +48,9 @@ async function boot(){
   if (!user) { show('sign'); return; }
   if (!NET.mock && !user.verified) { $('verifyEmail').textContent = user.email; show('verify'); return; }
   $('who').textContent = user.email;
+  const fr = NET.friends().catch(() => []);   // all at the same time, not one after another
   try { [kids, looks] = await Promise.all([NET.kids(), NET.hallLooks()]); } catch (e) { console.warn(e); kids = []; }
-  try { friends = await NET.friends(); } catch (e) { friends = []; }
+  friends = await fr;
   friends.forEach(f => { HOSTNAME[f.uid] = nice(f.email) + "'s"; }); HOSTNAME[user.uid] = 'Your';
   if (!kids.length) kids = [{id: user.uid.slice(0, 12) + '-guest', name: short(user.email).slice(0, 20) || 'Player', guest: true}];
   const saved = qs.get('kid') || localStorage.getItem('evhall-kid:' + user.uid), pick = kids.find(k => k.id === saved);
@@ -61,8 +62,9 @@ function show(id){ for (const s of ['load', 'sign', 'verify', 'kids']) $('scr-' 
 async function pickKid(){
   show('kids');
   $('kidList').innerHTML = kids.map(k => `<button type="button" class="kidbtn" data-kid="${esc(k.id)}"><canvas width="180" height="220"></canvas><b>${esc(k.name)}</b></button>`).join('');
-  for (const b of $('kidList').querySelectorAll('[data-kid]')) {
-    const k = kids.find(x => x.id === b.dataset.kid), L = await lookFor(k);
+  const btns = [...$('kidList').querySelectorAll('[data-kid]')], Ls = await Promise.all(btns.map(b => lookFor(kids.find(x => x.id === b.dataset.kid))));
+  for (const [i, b] of btns.entries()) {
+    const k = kids.find(x => x.id === b.dataset.kid), L = Ls[i];
     const cv = b.querySelector('canvas'), c = cv.getContext('2d'); c.clearRect(0, 0, 180, 220); drawPerson(c, 90, 205, L, {s: 1.35});
     b.onclick = () => enterAs(k);
   }
@@ -86,7 +88,7 @@ async function enterAs(k){
   let best = NET.hostFor(), most = 0;
   const want = qs.get('host'), wanted = want && !NET.mock && (want === NET.user.uid || friends.some(f => f.uid === want));   // the hall you walked into from a town
   if (wanted) { best = want; most = 1e9; }
-  if (!NET.mock && !wanted) for (const f of friends) { const list = await NET.hallPeek(f.uid); const n = list.length; if (n > most) { most = n; best = f.uid; } }
+  if (!NET.mock && !wanted) { const ns = await Promise.all(friends.map(f => NET.hallPeek(f.uid).then(l => l.length).catch(() => 0))); friends.forEach((f, i) => { if (ns[i] > most) { most = ns[i]; best = f.uid; } }); }   // look in every friend's hall at once
   const back = resumeAfterUpdate(k.id, best);
   joinHall(back ? back.host : best);
   if (back) restoreAfterUpdate(back); else welcomeSong();
@@ -384,10 +386,7 @@ function welcomeSong(){
     if (shown && !$('pop').hidden && $('popBody').querySelector('[data-in]')) closePop(); start(); };
   const once = () => { if (done) return; unlockAudio(); check(); if (actx) actx.resume().then(check).catch(() => {}); };
   evs.forEach(e => addEventListener(e, once, true));
-  setTimeout(() => { if (done || me.game || !$('pop').hidden) return; shown = true;
-    pop(`<div class="bigic">🎶</div><h2>Welcome to the ${hallName()}!</h2><p>The band is ready to play${H.style === 'polish' ? ' a polka' : ' a tarantella'} for you.</p><div class="btns"><button type="button" class="go" data-in="1">Come in</button></div>`,
-      b => { b.querySelector('[data-in]').onclick = () => { once(); if (!$('pop').hidden && b.querySelector('[data-in]')) closePop(); }; });
-  }, 700);
+  // (no Welcome pop-up: the band just starts with your first tap)
 }
 function startDance(){
   if (me.game) { toast('Get up from the table first, then come dance!'); return; }

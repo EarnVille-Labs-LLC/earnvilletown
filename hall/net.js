@@ -78,14 +78,15 @@ NET.kids = async () => {
     .map(d => ({id: d.id, name: String(d.data().name || 'Player').slice(0, 40), parts: d.data().parts, updatedAt: d.data().updatedAt}));
 };
 /* The person a kid made in EarnVille Town, so they start out looking the same */
-NET.kidLook = async kid => {
+const kidLookMemo = {};
+NET.kidLook = kid => kidLookMemo[kid.id + ':' + kid.updatedAt] = kidLookMemo[kid.id + ':' + kid.updatedAt] || (async () => {   // read once per visit, all pieces at the same time
   try {
-    let text = '';
-    for (let i = 0; i < kid.parts; i++) { const p = await db.doc(`data/users/${NET.user.uid}/sync/towns/${kid.id}/parts/${kid.updatedAt}_${i}`).get(); if (!p.exists) return null; text += p.data().d; }
-    const t = JSON.parse(text);
+    const parts = await Promise.all(Array.from({length: kid.parts}, (_, i) => db.doc(`data/users/${NET.user.uid}/sync/towns/${kid.id}/parts/${kid.updatedAt}_${i}`).get()));
+    if (parts.some(p => !p.exists)) return null;
+    const t = JSON.parse(parts.map(p => p.data().d).join(''));
     return {person: t.person || 'boy', look: t.look || null, hlook: t.hlook || null, kid: t.kid || null};
   } catch (e) { console.warn('kid look', e); return null; }
-};
+})();
 const looksRef = () => db.doc('data/users/' + NET.user.uid + '/hall/looks/all');
 NET.hallLooks = async () => { try { const s = await looksRef().get(); return s.exists ? s.data() : {}; } catch (e) { console.warn(e); return {}; } };
 NET.saveHallLook = async (kid, look) => { try { await looksRef().set({[kid]: look}, {merge: true}); } catch (e) { console.warn('save look', e); } };
