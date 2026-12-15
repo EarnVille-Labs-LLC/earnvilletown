@@ -2802,6 +2802,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 .ev-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#edf4f9;border-radius:14px;padding:4px;margin-bottom:18px}
 .ev-tabs button{border:0;border-radius:11px;padding:11px;font-family:Fredoka,sans-serif;font-weight:600;font-size:17px;background:transparent;color:#53677b;cursor:pointer;min-height:44px}
 .ev-tabs button[aria-selected="false"]{color:#94a3b2}
+.ev-go.ev-play{background:#1f9a5a;color:#fff;box-shadow:0 5px 0 #13703f}
 .ev-why{list-style:none;margin:0 0 4px;padding:12px 14px;background:#eefaf3;border-radius:14px;display:grid;gap:8px}
 .ev-why li{display:flex;gap:10px;align-items:flex-start;font:700 14.5px/1.3 Nunito,sans-serif;color:#1d4a33}
 .ev-why li span{flex:none;width:22px;text-align:center}
@@ -2885,10 +2886,12 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
     <section id="evVerify" class="ev-card" hidden>
       <h1>Check your email</h1>
-      <p>We sent a link to <b id="evVerifyEmail"></b>. Click it to confirm your email, then come back and tap the button below.</p>
+      <p>We sent a link to <b id="evVerifyEmail"></b>. Tap it to confirm your email. You can play while you wait.</p>
       <p id="evVerifyMsg" class="ev-msg ok" role="status" hidden></p>
       <div class="ev-form">
-        <button class="ev-go" type="button" id="evVerified">I've confirmed my email</button>
+        <button class="ev-go ev-play" type="button" id="evVerifyPlay">▶ Keep playing while you wait</button>
+        <p class="ev-note" style="margin:-4px 0 4px!important;text-align:center">When you tap the link in the email, the game will finish setting up your account.</p>
+        <button class="ev-alt" type="button" id="evVerified">I've confirmed my email</button>
         <button class="ev-link" type="button" id="evResend">Send the email again</button>
         <button class="ev-link" type="button" id="evVerifyOut">Use a different email</button>
       </div>
@@ -3108,6 +3111,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     catch (err) { say('evVerifyMsg', nice(err), false); }
   };
   $('evVerifyOut').onclick = () => auth.signOut();
+  $('evVerifyPlay').onclick = () => { const u = auth.currentUser; if (!u) return; try { localStorage.setItem('ev-guest', '1'); } catch (e) {} startGuest(u.email); };   // play now; the account finishes once the email is confirmed
 
   /* Keep each account's towns separate on a shared computer or tablet */
   const KEY = 'allowance-avenue-v1';
@@ -10279,7 +10283,7 @@ function guestSaveForm(){
       const cred = await firebase.auth().createUserWithEmailAndPassword(email, p1);
       try { window.evNewSignupAlert && window.evNewSignupAlert(email, 'saved a guest town'); } catch (x) {}
       await cred.user.sendEmailVerification();
-      window.__evGuestPending = email; guestChip();
+      window.__evGuestPending = email; guestChip(); guestWatch();
       guestCheckEmail(email);
     } catch (x) {
       btn.disabled = false; err.style.color = '';
@@ -10311,8 +10315,29 @@ function guestFinish(){
   evCardDlg('guestDlg', '<div class="evgbig">🎉</div><h2>Saving your town…</h2><p>One moment.</p>');
   setTimeout(() => location.reload(), 700);
 }
+// Waiting for the email link: check by itself (every 20 seconds, and whenever they come back to the game).
+// Once it's confirmed, show one card that finishes saving and goes on to setting up the kids.
+function guestWatch(){
+  if (window.__evGuestWatch) return; window.__evGuestWatch = true;
+  let busy = false, done = false;
+  const check = async () => {
+    if (busy || done || !window.__evGuestPending || document.hidden) return; busy = true;
+    try { const u = firebase.auth().currentUser; if (u) { await u.reload(); if (firebase.auth().currentUser.emailVerified) { done = true; await firebase.auth().currentUser.getIdToken(true).catch(() => {}); guestConfirmed(); } } } catch (e) {}
+    busy = false;
+  };
+  setInterval(check, 20000); addEventListener('focus', check); document.addEventListener('visibilitychange', check);
+}
+function guestConfirmed(){
+  let n = 0; const iv = setInterval(() => { n++;
+    if (n < 200 && document.querySelector('.overlay:not([hidden]),.evgate:not(#guestDlg)')) return;   // let them finish what they're doing first
+    clearInterval(iv); const tn = esc((typeof S !== 'undefined' && S && S.name) || 'your town');
+    const d = evCardDlg('guestDlg', `<div class="evgsteps"><b class="on"></b><b class="on"></b><b class="on"></b></div><div class="evgbig">✅</div><h2>Email confirmed!</h2>
+      <p>Your family account is ready. Next, we'll save <b>${tn}</b> and set up who's playing.</p><button type="button" class="evgbtn green" id="gfGo">🎉 Finish setting up</button>`);
+    d.querySelector('#gfGo').onclick = guestFinish;
+  }, 1000);
+}
 function guestChip(){
-  try { $('hcGuestT').textContent = window.__evGuestPending ? 'Almost saved' : 'Not saved'; $('hcGuestB').textContent = window.__evGuestPending ? '📬 Confirm email' : '💾 Save town'; } catch (e) {}
+  try { $('hcGuestT').textContent = window.__evGuestPending ? 'Almost saved' : 'Not saved'; $('hcGuestB').textContent = window.__evGuestPending ? '📬 Confirm' : '💾 Save town'; } catch (e) {}
 }
 $('hcGuest').onclick = () => { if (window.__evGuestPending) guestCheckEmail(window.__evGuestPending); else parentGate('Saving the town is for grown-ups.', guestSaveForm); };   // same steps as "Get a grown-up"
 // Guest town reminder: no warning on day 1. From day 2, one card when the game opens, at most once a day.
@@ -10335,7 +10360,7 @@ function guestRemind(days){
   d.querySelector('#grNo').onclick = () => { d.remove(); $('hcGuest').classList.add('pulse'); };
   d.querySelector('#grGo').onclick = () => { d.remove(); parentGate('Saving the town is for grown-ups.', guestSaveForm); };
 }
-function guestBoot(){ if (!GUEST() || window.__evGuestBooted) return; window.__evGuestBooted = true; guestChip(); const days = guestDays(); let n = 0; const iv = setInterval(() => { n++;
+function guestBoot(){ if (!GUEST() || window.__evGuestBooted) return; window.__evGuestBooted = true; guestChip(); if (window.__evGuestPending) guestWatch(); const days = guestDays(); let n = 0; const iv = setInterval(() => { n++;
   if (n > 400) { clearInterval(iv); return; }
   const tb = $('tourBub'); if (!store || !store.named || document.querySelector('.overlay:not([hidden]),.evgate,.ev-soft:not([hidden])') || (tb && !tb.hidden && tb.offsetParent)) return;   // wait until the town is named, the tour is done and nothing else is open
   clearInterval(iv);
