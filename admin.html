@@ -142,6 +142,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
         <div class="num"><span>Families signed up</span><b id="tAcc">–</b><small id="tAccSub"></small></div>
         <div class="num"><span>Hours this week</span><b id="tHours7">–</b><small id="tHours7Sub"></small></div>
       </div>
+      <div class="card" id="newCard"><h2>🆕 Signed up today <small id="newN"></small></h2><div class="livelist" id="newList"></div></div>
       <div class="card" id="todayCard"><h2>📅 Who played today <small id="todayN"></small></h2><div class="livelist" id="todayList"></div></div>
       <div class="two">
         <div class="card" id="liveCard"><h2><i class="dot"></i>Playing right now</h2><div class="livelist" id="liveList"></div>
@@ -294,6 +295,14 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     $('asof').textContent = 'Updated ' + now.toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit'}) + ' · checks again every 30 seconds';
     $('statsAll').innerHTML = statsHTML(fams.map(r => r.stats), true);
     $('timeAll').innerHTML = timeHTML(fams.map(r => r.time), true);
+    { // 🆕 families who made their account today, newest first, with how long they've played so far
+      const nl = fams.filter(r => r.created && r.created >= today0).sort((x, y) => y.created - x.created);
+      const tot = nl.reduce((s, r) => s + r.today, 0);
+      $('newN').textContent = nl.length ? `· ${nl.length} ${nl.length === 1 ? 'family' : 'families'}, ${mins(tot)} played` : '';
+      $('newList').innerHTML = nl.length ? nl.map(r => { const kids = (r.kids || []).map(k => k.name).filter(Boolean).join(', ');
+        return `<div class="lp tp" data-uid="${esc(r.uid)}" role="button" tabindex="0">${avHTML(r)}<div><b>${esc(r.email)}</b>${kids ? ` · <span class="kn">🧒 ${esc(kids)}</span>` : ''}<p>Signed up ${esc(r.created.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}))}${r.verified ? ' · ✅ email confirmed' : ' · ✉️ email not confirmed yet'}${r.townNames ? ' · ' + esc(r.townNames) : ''}${r.loc ? ' · 📍 ' + esc(r.loc) : ''}${r.device ? ' · ' + esc(r.device) : ''}</p></div>
+          <span class="r"><span class="tm">${r.today >= 60 ? mins(r.today) : r.today > 0 ? 'under 1 min' : 'not yet'}</span>${r.live ? '🟢 playing now' : r.lastSeen ? 'last played ' + ago(r.lastSeen) : ''}</span></div>`; }).join('') : '<p class="note">Nobody new yet today.</p>';
+    }
     { // 📅 everyone who played today, most minutes first
       const tl = fams.filter(r => r.today > 0 || (r.lastSeen && r.lastSeen >= today0)).sort((x, y) => (y.today - x.today) || (y.live - x.live));
       const tot = tl.reduce((s, r) => s + r.today, 0);
@@ -301,7 +310,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       $('todayList').innerHTML = tl.length ? tl.map(r => { const kids = (r.kids || []).map(k => k.name).filter(Boolean).join(', ');
         return `<div class="lp tp" data-uid="${esc(r.uid)}" role="button" tabindex="0">${avHTML(r)}<div><b>${esc(famName(r))}</b>${kids ? ` · <span class="kn">🧒 ${esc(kids)}</span>` : ''}<p>${esc(r.townNames || 'No towns yet')}${r.loc ? ' · 📍 ' + esc(r.loc) : ''}${r.device ? ' · ' + esc(r.device) : ''}</p></div>
           <span class="r"><span class="tm">${r.today >= 60 ? mins(r.today) : 'under 1 min'}</span>${r.live ? '🟢 playing now' : r.lastSeen ? 'last played ' + ago(r.lastSeen) : ''}</span></div>`; }).join('') : '<p class="note">Nobody has played yet today.</p>';
-      $('todayList').querySelectorAll('[data-uid]').forEach(el => el.onclick = el.onkeydown = ev => { if (ev.type === 'keydown' && ev.key !== 'Enter') return;
+      document.querySelectorAll('#todayList [data-uid], #newList [data-uid]').forEach(el => el.onclick = el.onkeydown = ev => { if (ev.type === 'keydown' && ev.key !== 'Enter') return;
         open = el.dataset.uid; setTab('fams'); draw(); loadTowns(rows.find(r => r.uid === open)); window.scrollTo(0, 0); });
     }
     for (const [nm, fn] of [['families', () => draw()], ['today', () => drawToday(fams)], ['safety', () => drawSafety(fams)]]) { try { fn(); } catch (e) { console.error(e); $('asof').textContent += ` · ⚠️ ${nm} part didn't draw: ${e.message}`; } }
