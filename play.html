@@ -663,6 +663,7 @@ body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
 .hxpicks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}.hxpick{flex:1 1 150px;max-width:220px;border:3px solid #e2d6f3;background:#fff;border-radius:16px;padding:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit}.hxpick img{width:100%;border-radius:10px;background:#4fb6d8}.hxpick b{font-size:16px;color:#2b2b44}.hxpick small{color:#6b6b80;font-size:12px}.hxpick:hover{border-color:#2fa35a}.hxpick.on{border-color:#2fa35a;box-shadow:0 0 0 3px #2fa35a44;background:#f1fbf4}
 .evgate{position:fixed;inset:0;z-index:9000;background:rgba(15,34,51,.55);display:grid;place-items:center;padding:16px;box-sizing:border-box;overflow-y:auto}
 html.inapp .ev-home{display:none!important}html.inapp a.ev-brand{pointer-events:none}
+.evnewver{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;border:0;border-radius:16px;background:#1f3550;color:#fff;font:500 16px Fredoka,Trebuchet MS,sans-serif;padding:12px 18px;box-shadow:0 10px 26px #0005;cursor:pointer;max-width:calc(100% - 24px)}.evnewver b{color:#ffd34d;margin-left:4px}
 </style></head><body><script>/* the test site shows a ribbon so it is never mistaken for the real game */if(/(^|[.-])test[.-]/.test(location.hostname)){document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function(l){l.href="/icons/test/apple-touch-icon.png"});document.querySelectorAll('link[rel="icon"]').forEach(function(l){l.href="/icons/test/icon-192.png"});document.querySelectorAll('link[rel="manifest"]').forEach(function(l){l.href="/manifest-test.webmanifest"});document.querySelectorAll('meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content="EV Test"});document.addEventListener("DOMContentLoaded",function(){var r=document.createElement("div");r.textContent="🧪 TEST SITE";r.style.cssText="position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483647;background:#7a2fd0;color:#fff;font:800 12px system-ui,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;opacity:.9;letter-spacing:.06em";document.body.appendChild(r);var m=document.createElement("meta");m.name="robots";m.content="noindex";document.head.appendChild(m);});}</script>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21139,8 +21140,8 @@ const evIsApp = () => document.documentElement.classList.contains('evapp');
 /* ---------- Notifications: the service worker shows them; the Home Screen app asks once (again after 3 days if "Not now") ---------- */
 let evSW = null;
 try { if ('serviceWorker' in navigator && !/embed/.test(location.search)) evSW = navigator.serviceWorker.register('/sw.js').catch(() => null); } catch (e) {}
-/* ✨ The game is kept on this device so it opens fast. When a newer version comes down in the background, offer a refresh */
-try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+/* ✨ The game is kept on this device so it opens fast (and with no internet). When a newer version comes down in the background, offer a refresh */
+try { if ('serviceWorker' in navigator) { navigator.serviceWorker.addEventListener('message', e => {
   if (!e.data || e.data.type !== 'ev-update' || document.getElementById('evNewVer')) return;
   const b = document.createElement('button'); b.type = 'button'; b.id = 'evNewVer'; b.className = 'evnewver';
   b.innerHTML = '✨ A new version of EarnVille is ready! <b>Tap to refresh</b>';
@@ -21148,8 +21149,7 @@ try { if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener
   document.body.appendChild(b);
 });
   const evAsk = () => { try { const c = navigator.serviceWorker.controller; if (c) c.postMessage({type: 'ev-check'}); } catch (e) {} };
-  setTimeout(evAsk, 4000); setInterval(evAsk, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) evAsk(); });
-} catch (e) {}
+  setTimeout(evAsk, 4000); setInterval(evAsk, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) evAsk(); }); } } catch (e) {}
 function evNotify(title, body, tag){   // only when the game is in the background: on screen they already see it
   try {
     if (!('Notification' in window) || Notification.permission !== 'granted' || document.visibilityState === 'visible' || !evSW) return;

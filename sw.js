@@ -1,12 +1,14 @@
 /* EarnVille service worker.
-   1) Keeps a copy of the game on the device, so it opens right away (even on slow internet).
+   1) Keeps a copy of the game on the device, so it opens right away, even with slow or no internet.
       Each time the game opens, it checks the internet for a newer version in the background.
       If there is one, it saves it and tells the game, which shows "A new version is ready".
    2) Shows notifications and opens the game when one is tapped. */
-const CACHE = 'ev-game-v1';
+const CACHE = 'ev-game-v2';
 const served = {};   // which version of the game each open window got
 const hash = t => { let h = 0; for (let i = 0; i < t.length; i += 7) h = (h * 31 + t.charCodeAt(i)) | 0; return t.length + ':' + h; };
 const latest = async () => { const r = await (await caches.open(CACHE)).match('/__ev_latest'); return r ? r.text() : ''; };
+// outside files the game needs to start: the Firebase sign-in/database code and the fonts (these never change at the same address)
+const OUTSIDE = u => (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
 const KEEP = p => p === '/' || p.endsWith('/play.html') || p.startsWith('/hall/') || p.startsWith('/icons/') || p.startsWith('/whatsnew/') ||
   p === '/firebase-config.js' || p === '/demo-town.json' || /\.(png|jpe?g|svg|webp|gif|woff2?|webmanifest)$/.test(p);
 
@@ -20,7 +22,12 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || !KEEP(url.pathname)) return;   // Firebase and everything else: straight to the internet as usual
+  if (OUTSIDE(url)) {   // saved once, then always from the device (works offline)
+    e.respondWith(caches.open(CACHE).then(async cache => { const saved = await cache.match(req); if (saved) return saved;
+      const res = await fetch(req); if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()).catch(() => {}); return res; }));
+    return;
+  }
+  if (url.origin !== self.location.origin || !KEEP(url.pathname)) return;   // Firebase data and everything else: straight to the internet as usual
   const isGame = url.pathname.endsWith('/play.html');
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
