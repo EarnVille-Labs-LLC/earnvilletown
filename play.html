@@ -661,6 +661,7 @@ body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
 .saygrid{gap:5px!important;margin-bottom:8px!important;grid-template-rows:repeat(4,50px);align-content:start}.saygrid button{height:50px;display:flex;align-items:center;justify-content:center;line-height:1.15}.saygrid button{padding:7px 5px!important;font-size:13px!important;border-radius:11px!important}
 .hspop:has(.saygrid) .hsbtns button{padding:8px;font-size:14px}
 .hxpicks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}.hxpick{flex:1 1 150px;max-width:220px;border:3px solid #e2d6f3;background:#fff;border-radius:16px;padding:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit}.hxpick img{width:100%;border-radius:10px;background:#4fb6d8}.hxpick b{font-size:16px;color:#2b2b44}.hxpick small{color:#6b6b80;font-size:12px}.hxpick:hover{border-color:#2fa35a}.hxpick.on{border-color:#2fa35a;box-shadow:0 0 0 3px #2fa35a44;background:#f1fbf4}
+.evgate{position:fixed;inset:0;z-index:9000;background:rgba(15,34,51,.55);display:grid;place-items:center;padding:16px;box-sizing:border-box;overflow-y:auto}
 </style></head><body><script>/* the test site shows a ribbon so it is never mistaken for the real game */if(/(^|[.-])test[.-]/.test(location.hostname)){document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function(l){l.href="/icons/test/apple-touch-icon.png"});document.querySelectorAll('link[rel="icon"]').forEach(function(l){l.href="/icons/test/icon-192.png"});document.querySelectorAll('link[rel="manifest"]').forEach(function(l){l.href="/manifest-test.webmanifest"});document.querySelectorAll('meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content="EV Test"});document.addEventListener("DOMContentLoaded",function(){var r=document.createElement("div");r.textContent="🧪 TEST SITE";r.style.cssText="position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483647;background:#7a2fd0;color:#fff;font:800 12px system-ui,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;opacity:.9;letter-spacing:.06em";document.body.appendChild(r);var m=document.createElement("meta");m.name="robots";m.content="noindex";document.head.appendChild(m);});}</script>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2471,6 +2472,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         <button type="button" id="pctBtn">％<span>Change the percents<small id="pcPctNow">Savings, Checking and Investing</small></span></button>
         <button type="button" id="grTowns">🏘️<span>Towns and backups<small>Switch or add towns, or archive one</small></span></button>
         <button type="button" id="grCode" hidden>🔒<span>Change parent code</span></button>
+        <button type="button" id="delAcct" style="color:#c8202f">🗑️<span>Delete our account<small>Removes every town and all of your family's information for good</small></span></button>
       </div>
     </div>
     <div hidden aria-hidden="true"><div class="gsec gstar starcard c-star"><details id="starCard" open>
@@ -10171,6 +10173,71 @@ function setKids(){
 }
 /* The 4-digit code box: Next week and changing a locked budget ask for it */
 let pinThen = null;
+/* 🔐 Grown-up check (App Store Kids rules): a quick math question before anything that leaves the game or can't be undone */
+function parentGate(why, then){
+  const a = 3 + Math.floor(Math.random() * 7), b = 4 + Math.floor(Math.random() * 6);
+  let d = document.getElementById('gateDlg'); if (d) d.remove();
+  d = document.createElement('div'); d.id = 'gateDlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  d.className = 'evgate';
+  d.innerHTML = `<div style="background:#fff;border-radius:22px;padding:22px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px #0005;font-family:Nunito,sans-serif">
+    <div style="font-size:40px">🔐</div><h2 style="margin:4px 0 6px;font:600 22px Fredoka,sans-serif;color:#17283a">Ask a grown-up</h2>
+    <p style="margin:0 0 12px;color:#53677b;font-weight:700">${esc(why)} A grown-up can answer this:</p>
+    <p style="margin:0 0 10px;font:600 26px Fredoka,sans-serif;color:#17283a">What is ${a} × ${b}?</p>
+    <input id="gateIn" type="number" inputmode="numeric" autocomplete="off" style="width:120px;font:700 24px Nunito,sans-serif;text-align:center;padding:8px;border:2px solid #cfdbe6;border-radius:12px">
+    <p id="gateErr" style="color:#c8202f;font-weight:800;min-height:20px;margin:8px 0 4px"></p>
+    <div style="display:flex;gap:10px;justify-content:center"><button type="button" id="gateNo" style="border:0;border-radius:14px;padding:12px 18px;font:800 16px Nunito,sans-serif;background:#eef2f6;color:#17283a">Cancel</button>
+    <button type="button" id="gateGo" style="border:0;border-radius:14px;padding:12px 18px;font:800 16px Nunito,sans-serif;background:#2f6fd0;color:#fff">Continue</button></div></div>`;
+  document.body.appendChild(d);
+  const go = () => { if (Number(d.querySelector('#gateIn').value) === a * b) { d.remove(); then(); } else { d.remove(); parentGate(why, then); setTimeout(() => { const e = document.getElementById('gateErr'); if (e) e.textContent = 'Not quite. Try this one.'; }, 0); } };
+  d.querySelector('#gateGo').onclick = go; d.querySelector('#gateIn').onkeydown = e => { if (e.key === 'Enter') go(); };
+  d.querySelector('#gateNo').onclick = () => d.remove();
+  setTimeout(() => d.querySelector('#gateIn').focus(), 50);
+}
+// links that leave the game (web pages, email) go through the grown-up check first. (Not on the sign-in screen, where only parents are.)
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href]'); if (!a || a.closest('#evAuth')) return;
+  const h = a.getAttribute('href') || '', out = a.target === '_blank' || /^(mailto|tel|sms):/i.test(h) || (/^(https?:)?\/\//i.test(h) && !h.includes(location.host));
+  if (!out) return;
+  e.preventDefault(); e.stopPropagation();
+  parentGate('This opens outside EarnVille.', () => { if (/^(mailto|tel|sms):/i.test(h)) location.href = a.href; else window.open(a.href, '_blank', 'noopener'); });
+}, true);
+
+/* 🗑️ Delete the whole account from inside the game (App Store rule). Everything the family saved goes: towns, backups, kids, friends, play history. */
+async function deleteAccount(pass){
+  const u = firebase.auth().currentUser; if (!u) throw new Error('You are not signed in.');
+  if (pass) await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, pass));   // Firebase asks for a fresh sign-in before deleting
+  const db = firebase.firestore(), uid = u.uid, base = 'data/users/' + uid;
+  const del = p => db.doc(p).delete().catch(() => {});
+  const delColl = async (p, subs) => { try { const q = await db.collection(p).get(); await Promise.all(q.docs.map(async d => { for (const c of subs || []) await delColl(d.ref.path + '/' + c); await d.ref.delete().catch(() => {}); })); } catch (e) {} };
+  await delColl(base + '/sync/towns', ['parts', 'online']);
+  await delColl(base + '/open/towns');
+  await Promise.all([base + '/backup', base + '/prefs/kids/all', base + '/prefs/friends/all', base + '/prefs/friends/invites', base + '/prefs/blocked/all', base + '/hall/looks/all', base + '/hides/out/all', 'namefix/' + uid].map(del));
+  try { const fr = await db.collection('friends/' + uid + '/with').get(); await Promise.all(fr.docs.map(d => Promise.all([d.ref.delete(), db.doc('friends/' + d.id + '/with/' + uid).delete()]).catch(() => {}))); } catch (e) {}
+  try { const inv = await db.collection('invites').where('fromUid', '==', uid).get(); await Promise.all(inv.docs.map(d => d.ref.delete().catch(() => {}))); } catch (e) {}
+  await delColl('accounts/' + uid + '/days'); await del('accounts/' + uid);
+  try { for (const k of Object.keys(localStorage)) if (/^ev|earnville|evhall|evadm/i.test(k)) localStorage.removeItem(k); } catch (e) {}
+  await u.delete();
+}
+function openDeleteAccount(){
+  let em = ''; try { em = firebase.auth().currentUser.email || ''; } catch (e) {}
+  let d = document.getElementById('delDlg'); if (d) d.remove();
+  d = document.createElement('div'); d.id = 'delDlg'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  d.className = 'evgate';
+  d.innerHTML = `<form style="background:#fff;border-radius:22px;padding:22px;max-width:420px;width:100%;box-shadow:0 20px 60px #0005;font-family:Nunito,sans-serif;color:#17283a">
+    <div style="font-size:40px;text-align:center">🗑️</div><h2 style="margin:4px 0 8px;font:600 22px Fredoka,sans-serif;text-align:center">Delete your EarnVille account?</h2>
+    <p style="margin:0 0 10px;font-weight:700;color:#53677b">This deletes <b>${esc(em)}</b> and everything in it, on every device: all towns, backups, kids' names, friends and play history. <b style="color:#c8202f">It can't be undone.</b></p>
+    <label style="display:block;font-weight:800;margin:10px 0 4px">Your password</label><input id="delPass" type="password" autocomplete="current-password" required style="width:100%;box-sizing:border-box;font:700 17px Nunito,sans-serif;padding:10px;border:2px solid #cfdbe6;border-radius:12px">
+    <label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-weight:700"><input id="delSure" type="checkbox" required style="width:20px;height:20px;margin-top:2px">Yes, delete our account and all of its towns for good.</label>
+    <p id="delErr" style="color:#c8202f;font-weight:800;min-height:20px;margin:6px 0"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" id="delNo" style="border:0;border-radius:14px;padding:12px 18px;font:800 16px Nunito,sans-serif;background:#2f6fd0;color:#fff">Keep my account</button>
+    <button type="submit" id="delGo" style="border:0;border-radius:14px;padding:12px 16px;font:800 15px Nunito,sans-serif;background:#fde8e8;color:#c8202f">Delete for good</button></div></form>`;
+  document.body.appendChild(d);
+  d.querySelector('#delNo').onclick = () => d.remove();
+  d.querySelector('form').onsubmit = async e => { e.preventDefault(); const b = d.querySelector('#delGo'), err = d.querySelector('#delErr'); b.disabled = true; err.style.color = '#53677b'; err.textContent = 'Deleting… please wait.';
+    try { await deleteAccount(d.querySelector('#delPass').value); d.querySelector('form').innerHTML = '<div style="text-align:center;font-size:44px">👋</div><h2 style="text-align:center;font:600 22px Fredoka,sans-serif">Your account was deleted.</h2><p style="text-align:center;font-weight:700;color:#53677b">Thanks for playing EarnVille.</p>'; setTimeout(() => { location.href = '/'; }, 2500); }
+    catch (x) { b.disabled = false; err.style.color = '#c8202f'; const c = x && x.code || ''; err.textContent = c.includes('wrong-password') || c.includes('invalid-credential') || c.includes('invalid-login') ? 'That password isn\'t right. Try again.' : c.includes('too-many') ? 'Too many tries. Wait a few minutes and try again.' : 'It didn\'t delete: ' + (x && x.message || x) + ' Try again, or email office@earnvillelabs.com.'; } };
+  setTimeout(() => d.querySelector('#delPass').focus(), 50);
+}
 function askCode(title, text, then){
   if (then) then(); return;   // no parent code needed any more
   $('pinTitle').textContent = title; $('pinText').textContent = text;
@@ -11222,6 +11289,7 @@ function openGrown(){
   }, 60);
 }
 function closeGrown(){ $('grownDlg').hidden = true; grownOK = false; }
+$('delAcct').onclick = () => parentGate('This is for grown-ups only.', openDeleteAccount);
 $('grownBtn').onclick = () => { if (!KIDS) askCode('Parents', 'Type the 4-digit code to open the parents controls.', openGrown); };
 $('grClose').onclick = closeGrown;
 $('grownDlg').addEventListener('click', e => { if (e.target === $('grownDlg')) closeGrown(); });
