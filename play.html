@@ -21642,12 +21642,7 @@ function firstMeDone(){
   if (S.map) delete S.map.askSetup;
   save();
   if (setupName()) { showSetup(); return; }
-  if (ask) {   // the town is already built: start playing, or move the starting buildings yourself
-    hsPop(`<div class="hsbig">🏙️</div><h2>Your town is built!</h2><p>Your house, the bank, the shops, the church, City Hall, the school and the Dolci Hall are all ready. Start playing, or put them where you want first.</p><div class="hsbtns ssch"><button type="button" class="hsgo" data-ss="play">🏙️ Start playing!</button><button type="button" class="hsalt" data-ss="arrange">🏗️ Arrange my buildings</button></div><p class="sssmall">You can move buildings any time with Build, then Move.</p>`,
-      () => { $('hsPopBody').querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { hsPopClose();
-        if (b.dataset.ss === 'arrange') { S.map.setup = SETUP_ORDER.slice(); buildOcc(); save(); ui(); showSetup(); }
-        else { S.map.setupDone = 1; save(); playSound('home'); makeRain('home'); setTimeout(learnPrompt, 600); } }); });
-  }
+  if (ask) { S.map.setupDone = 1; save(); playSound('home'); makeRain('home'); setTimeout(learnPrompt, 600); }   // the town comes already built: no asking to move the buildings, just start playing
   else setTimeout(learnPrompt, 300);
 }
 function openPay(){ closeDrawer(); if (buildOpen) setBuild(false); $('payHolder').hidden = true; $('payGear').classList.remove('on'); $('paySheet').hidden = false; ui(); }
