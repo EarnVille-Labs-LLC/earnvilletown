@@ -3014,7 +3014,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   const show = id => { for (const s of ['evLoading', 'evSign', 'evVerify', 'evLinkCard', 'evError']) $(s).hidden = s !== id; $('evPlayCard').hidden = $('evSep').hidden = id !== 'evSign'; $('evAuth').hidden = false; };
   const fail = text => { $('evErrorText').textContent = text; show('evError'); };
   const cfg = window.EV_FIREBASE_CONFIG;
-  if (!window.firebase || !cfg) { fail('The sign-in service could not load. Check your internet connection and refresh the page.'); return; }
+  if (!window.firebase || !cfg) { fail(navigator.onLine === false ? 'No internet right now. Connect to Wi-Fi and open EarnVille again. After it has opened once with internet, it works offline too.' : 'The sign-in service could not load. Check your internet connection and refresh the page.'); return; }
   if (String(cfg.apiKey || '').startsWith('PASTE')) { fail('Accounts are not set up yet: this site still needs its Firebase settings.'); return; }
   firebase.initializeApp(cfg);
   const auth = firebase.auth(), db = firebase.firestore();
