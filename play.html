@@ -2800,6 +2800,10 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 .ev-card p{margin:0 0 16px;color:#3e4c5c;font-size:16px;line-height:1.5}
 .ev-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#edf4f9;border-radius:14px;padding:4px;margin-bottom:18px}
 .ev-tabs button{border:0;border-radius:11px;padding:11px;font-family:Fredoka,sans-serif;font-weight:600;font-size:17px;background:transparent;color:#53677b;cursor:pointer;min-height:44px}
+.ev-tabs button[aria-selected="false"]{color:#94a3b2}
+.ev-why{list-style:none;margin:0 0 4px;padding:12px 14px;background:#eefaf3;border-radius:14px;display:grid;gap:8px}
+.ev-why li{display:flex;gap:10px;align-items:flex-start;font:700 14.5px/1.3 Nunito,sans-serif;color:#1d4a33}
+.ev-why li span{flex:none;width:22px;text-align:center}
 .ev-tabs button[aria-selected="true"]{background:#fff;color:#17283a;box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .ev-form{display:flex;flex-direction:column;gap:12px}
 .ev-form label{display:flex;flex-direction:column;gap:5px;font-weight:800;font-size:14px}
@@ -2842,11 +2846,11 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <div class="ev-pchead">New to EarnVille?</div>
       <button type="button" id="evPlayNow" class="ev-playnow"><span class="ev-pcico" aria-hidden="true">▶</span><span>Play now<small>No account needed. A grown-up can save your town later.</small></span></button>
     </section>
-    <div class="ev-sep" id="evSep" hidden><span>Already have an account?</span></div>
+    <div class="ev-sep" id="evSep" hidden><span>or use an account</span></div>
     <section id="evSign" class="ev-card" hidden>
       <div class="ev-tabs" role="tablist" aria-label="Sign in or create an account">
-        <button type="button" role="tab" id="evTabIn" aria-selected="true">Sign in</button>
         <button type="button" role="tab" id="evTabUp" aria-selected="false">Create account</button>
+        <button type="button" role="tab" id="evTabIn" aria-selected="true">Sign in</button>
       </div>
       <form id="evInForm" class="ev-form" novalidate>
         <h1>Welcome back</h1>
@@ -2862,6 +2866,12 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       <form id="evUpForm" class="ev-form" novalidate hidden>
         <h1>Create a family account</h1>
         <p>Parents sign up. Your children play in towns under your account.</p>
+        <ul class="ev-why">
+          <li><span>☁️</span>Your town is saved, even if the iPad is lost or reset</li>
+          <li><span>📱</span>Play on any iPad, phone or computer</li>
+          <li><span>👫</span>Play Together with friends and visit their halls</li>
+          <li><span>👧</span>A town for each child, all under one account</li>
+        </ul>
         <label>Parent's email<input id="evUpEmail" type="email" autocomplete="email" required></label>
         <label>Password (at least 8 characters)<input id="evUpPass" type="password" autocomplete="new-password" minlength="8" required></label>
         <label>Type the password again<input id="evUpPass2" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -2950,7 +2960,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   };
   $('evTabIn').onclick = () => tab(false);
   $('evTabUp').onclick = () => tab(true);
-  if (location.hash === '#signup') tab(true);
+  let signedBefore = false; try { signedBefore = !!localStorage.getItem('ev-signed-before'); } catch (e) {}
+  tab(location.hash === '#signin' ? false : location.hash === '#signup' ? true : !signedBefore);   // new here: Create account first. Signed in on this device before: Sign in first
 
   // Not signed up yet and playing in the browser: suggest adding EarnVille to the Home Screen first (it plays full screen and steadier there)
   (() => {
@@ -3179,6 +3190,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
   let started = false;
   function start(user){
+    try { localStorage.setItem('ev-signed-before', '1'); } catch (e) {}
     if (started) return;
     started = true;
     try { localStorage.removeItem('ev-guest'); } catch (e) {}
