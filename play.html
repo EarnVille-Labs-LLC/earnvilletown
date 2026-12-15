@@ -7105,7 +7105,7 @@ function pickHallStyle(after, before){   // before: picked before placing the ha
       paint(); });
 }
 function goHall(){
-  if (guestBlock()) return;
+  if (GUEST()) { walkInto('hall'); return; }   // ▶ not saved yet: the hall by yourself, with computer players
   if (window.__evDemo || !hallFam()) { toast('🏛️ Sign in to go inside the Dolci Hall and play with friends.', 'good'); return; }
   walkInto('hall');   // walk to the front door and step in (in a friend's town it opens right away)
 }
@@ -7146,6 +7146,8 @@ function backFromHall(){
   return true;
 }
 function goHallNow(){
+  if (GUEST()) { try { save(); } catch (e) {} const nm = String((S && S.name) || '').replace(/['’]s\s+town$/i, '').trim().slice(0, 20) || 'Player';
+    location.href = '/hall.html?solo=' + encodeURIComponent(nm) + (S && S.name ? '&tn=' + encodeURIComponent(S.name) : ''); return; }
   const fam = hallFam(), kid = liveMyId();
   const v = hsVisit && hsVisit.info && hsVisit.info.townUid ? hsVisit.info : null;   // in a friend's town: come back out into it
   const back = v ? '&vf=' + encodeURIComponent(v.familyUid || '') + '&vt=' + encodeURIComponent(v.townUid) + '&vn=' + encodeURIComponent(v.townName || '') + '&vw=' + encodeURIComponent(v.who || '') + '&vm=' + encodeURIComponent((hsVisit && hsVisit.live) || 'play') : '';
