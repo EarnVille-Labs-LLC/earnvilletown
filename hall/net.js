@@ -6,29 +6,33 @@
    Add ?mock=Name to the address to try the hall without an account (players in other tabs of this browser show up). */
 (() => {
 'use strict';
-const MOCK = new URLSearchParams(location.search).get('mock');
-const NET = window.NET = {mock: !!MOCK, user: null};
+const QS = new URLSearchParams(location.search), SOLO = QS.get('solo');   // ?solo=Name: a town not saved to an account yet plays in the hall by itself (computer players, no friends)
+const MOCK = QS.get('mock') || SOLO;
+const NET = window.NET = {mock: !!MOCK, solo: !!SOLO, user: null};
 const FRESH = 45000;
 NET.FRESH = FRESH;
 NET.fresh = d => d && Date.now() - (d.at || 0) < FRESH;
 
 if (MOCK) {
   /* ---------- Pretend account: everything is kept in this browser and shared between its tabs ---------- */
-  const ls = window.localStorage, ch = new BroadcastChannel('ev-hall-mock');
-  const get = k => { try { return JSON.parse(ls.getItem('evhm:' + k)); } catch (e) { return null; } };
-  const put = (k, v) => { ls.setItem('evhm:' + k, JSON.stringify(v)); ch.postMessage(k); };
-  const uid = 'u-' + MOCK.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const PRE = SOLO ? 'evhs:' : 'evhm:', ls = window.localStorage, ch = new BroadcastChannel(SOLO ? 'ev-hall-solo' : 'ev-hall-mock');
+  const get = k => { try { return JSON.parse(ls.getItem(PRE + k)); } catch (e) { return null; } };
+  const put = (k, v) => { ls.setItem(PRE + k, JSON.stringify(v)); ch.postMessage(k); };
+  const uid = SOLO ? 'u-solo' : 'u-' + MOCK.toLowerCase().replace(/[^a-z0-9]/g, '');
   const users = get('users') || {}; users[uid] = {email: MOCK.toLowerCase() + '@example.com'}; put('users', users);
   NET.start = async () => (NET.user = {uid, email: users[uid].email});
   NET.signIn = async () => NET.user; NET.signOut = async () => {};
   NET.kids = async () => [{id: 'k-' + uid, name: MOCK}];
-  NET.kidLook = async () => null;
+  NET.kidLook = async () => {   // by yourself: look like the person you made in your town
+    if (!SOLO) return null;
+    try { const st = JSON.parse(ls.getItem('allowance-avenue-v1')), t = st && st.list && st.list[st.cur]; return t ? {person: t.person || 'boy', look: t.look || null, hlook: t.hlook || null, kid: null} : null; } catch (e) { return null; }
+  };
   NET.hallLooks = async () => get('looks:' + uid) || {};
   NET.saveHallLook = async (kid, look) => { const l = get('looks:' + uid) || {}; l[kid] = look; put('looks:' + uid, l); };
-  NET.friends = async () => Object.entries(get('users') || {}).filter(([u]) => u !== uid).map(([u, v]) => ({uid: u, email: v.email}));
+  NET.friends = async () => SOLO ? [] : Object.entries(get('users') || {}).filter(([u]) => u !== uid).map(([u, v]) => ({uid: u, email: v.email}));
   NET.invites = async () => ({sent: [], got: []});
   NET.sendInvite = async () => {}; NET.answerInvite = async () => {}; NET.cancelInvite = async () => {}; NET.unfriend = async () => {};
-  const HOST = 'u-hallmock';
+  const HOST = SOLO ? 'u-solohall' : 'u-hallmock';
   NET.hostFor = () => HOST;
   const hallKey = host => 'hall:' + host;
   const readHall = host => get(hallKey(host)) || {};
@@ -46,7 +50,7 @@ if (MOCK) {
   NET.watchStyle = (host, cb) => { const on = e => { if (e.data === 'style:' + host) cb(get('style:' + host) || null); }; ch.addEventListener('message', on); cb(get('style:' + host) || null); return () => ch.removeEventListener('message', on); };
   NET.setStyle = async st => put('style:' + HOST, st);   // in practice mode everyone shares one hall, so anyone may pick
   NET.friendKids = async f => [{name: f.email.split('@')[0].replace(/^./, c => c.toUpperCase())}];
-  NET.sendHallInvite = async (to, inv) => { const l = get('hallinv:' + to) || {}; l[uid] = {uid, ...inv, actAt: Date.now(), at: Date.now()}; put('hallinv:' + to, l); };
+  NET.sendHallInvite = async (to, inv) => { if (SOLO) return; const l = get('hallinv:' + to) || {}; l[uid] = {uid, ...inv, actAt: Date.now(), at: Date.now()}; put('hallinv:' + to, l); };
   NET.watchHallInvites = cb => { const fire = () => cb(Object.entries(get('hallinv:' + uid) || {}).map(([id, d]) => ({id, ...d}))); const on = e => { if (e.data === 'hallinv:' + uid) fire(); }; ch.addEventListener('message', on); setTimeout(fire, 50); return () => ch.removeEventListener('message', on); };
   NET.clearHallInvite = async id => { const l = get('hallinv:' + uid) || {}; delete l[id]; put('hallinv:' + uid, l); };
   return;

@@ -48,6 +48,7 @@ async function boot(){
   if (!user) { show('sign'); return; }
   if (!NET.mock && !user.verified) { $('verifyEmail').textContent = user.email; show('verify'); return; }
   $('who').textContent = user.email;
+  if (NET.solo) { document.body.classList.add('solo'); setTimeout(() => toast('🙂 You\'re playing by yourself with computer players. A grown-up can save your town to play with friends.', 'good'), 2500); }
   const fr = NET.friends().catch(() => []);   // all at the same time, not one after another
   try { [kids, looks] = await Promise.all([NET.kids(), NET.hallLooks()]); } catch (e) { console.warn(e); kids = []; }
   friends = await fr;
@@ -833,7 +834,7 @@ function renderGame(){
         <div class="hq"><span>⬆️ Should the blinds go up? <small>They start at 10/20 and get bigger.</small></span>${canSet ? `<div class="mins">${[0, 5, 10, 15, 20, 30].map(m => `<button type="button" data-mins="${m}" class="${o.mins === m ? 'on' : ''}">${m ? 'Every ' + m + ' min' : 'Never'}</button>`).join('')}</div>` : `<span class="optro"><b>${o.mins ? 'Every ' + o.mins + ' minutes' : 'Never'}</b></span>`}</div>
         ${canSet ? '' : `<p class="gnote">${esc(nameOf(hostPid(st)))} picks these.</p>`}</div>`;
     }
-    if (canPick) top += `<p class="gnote">${gm.twoP ? 'Wait for a friend, or tap the open seat to play the computer.' : `Tap an open seat to add a computer player.${gm.min === gm.max ? ` ${gm.name} needs ${gm.min} players.` : ''}`}</p>`;
+    if (canPick) top += `<p class="gnote">${gm.twoP ? (NET.solo ? 'Tap the open seat to play the computer.' : 'Wait for a friend, or tap the open seat to play the computer.') : `Tap an open seat to add a computer player.${gm.min === gm.max ? ` ${gm.name} needs ${gm.min} players.` : ''}`}</p>`;
     if (seat >= 0 && !gm.twoP) {
       const ready = gm.min === gm.max ? filled === gm.min : filled >= gm.min;
       if (host) top += `<div class="btns">${ready ? '<button type="button" class="go" data-g="start">▶️ Start the game</button>' : ''}<button type="button" data-g="invite">📨 Invite friends</button><button type="button" data-g="ring">🔔 Ask everyone again</button></div>`;
@@ -1089,7 +1090,9 @@ async function openFriends(){
 const invSent = {};
 $('invBtn').onclick = () => openInvite(null);
 /* game: {t, g, kind} when you invite from your table: they come to your hall and sit right down in your game */
+function soloNote(){ pop(`<div class="bigic">👫</div><h2>Play with friends</h2><p>Right now you're playing by yourself, with computer players. To play with friends, ask a grown-up to save your town: go outside and tap <b>💾 Save town</b> at the top.</p><div class="btns"><button type="button" class="go" data-x>OK</button></div>`, el => { el.querySelector('[data-x]').onclick = closePop; }); }
 async function openInvite(game){
+  if (NET.solo) { soloNote(); return; }
   const gm = game && GAMES[game.kind];
   pop('<div class="bigic">📨</div><h2>Invite friends</h2><p class="gnote">Loading your friends…</p>');
   try { friends = await NET.friends(); friends.forEach(f => { HOSTNAME[f.uid] = HOSTNAME[f.uid] || nice(f.email) + "'s"; }); } catch (e) { console.warn(e); }
@@ -1170,6 +1173,7 @@ function askOutside(){
 $('townBtn').onclick = goOutside;
 /* 🔀 Switch halls: hop into a friend's hall (or back to yours) */
 async function switchHalls(){
+  if (NET.solo) { soloNote(); return; }
   pop('<div class="bigic">🔀</div><h2>Switch halls</h2><p class="gnote">Loading…</p>');
   try { if (!NET.mock) friends = await NET.friends(); } catch (e) {}
   friends.forEach(f => { HOSTNAME[f.uid] = nice(f.email) + "'s"; });
