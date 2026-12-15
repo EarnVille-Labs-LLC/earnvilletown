@@ -77,7 +77,7 @@
       said: (p.msgs || []).slice(-5).map(m => String(m).slice(0, 160)), where: String(p.where || '').slice(0, 60), by: String(p.by || '').slice(0, 40), page: location.pathname};
     if (f) await f.db.collection('accounts').doc(f.u.uid).set({reports: firebase.firestore.FieldValue.arrayUnion(r), reportAt: at}, {merge: true});
     if (!p.auto) try {
-      fetch('https://formsubmit.co/ajax/office@dolcigroup.com', {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      fetch('https://formsubmit.co/ajax/office@earnvillelabs.com', {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
         body: JSON.stringify({_subject: `${test ? '[TEST] ' : ''}🚩 EarnVille report: ${r.why} — ${r.aboutName || 'a player'}`, _template: 'table', _captcha: 'false',
           'Reported player': `${r.aboutName} (${r.aboutEmail || r.aboutUid})`, 'Reason': r.why, 'What they said': r.said.join(' | ') || '(nothing saved)', 'Where': r.where,
           'Reported by': `${r.by} (${f ? f.u.email : '?'})`, 'When': new Date(at).toLocaleString('en-US', {timeZone: 'America/Detroit'}) + ' (Detroit time)'})}).catch(() => {});

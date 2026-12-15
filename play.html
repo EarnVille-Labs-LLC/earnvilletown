@@ -2876,7 +2876,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
-<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/safety.js?v=6"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script><script src="/hall/gameart.js?v=4"></script>
+<script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/safety.js?v=7"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script><script src="/hall/gameart.js?v=4"></script>
 <script>
 /* EarnVille accounts. Parents sign up with email and password (Firebase Authentication) and must confirm
    their email. Once signed in, the game boots and saves each town to the parent's account in Firestore,
@@ -2999,7 +2999,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   function newSignupAlert(email, how){
     try {
       if (!/(^|\.)earnvilletown\.com$/.test(location.hostname)) return;
-      fetch('https://formsubmit.co/ajax/office@dolcigroup.com', {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      fetch('https://formsubmit.co/ajax/office@earnvillelabs.com', {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
         body: JSON.stringify({_subject: 'New EarnVille sign-up: ' + email, _template: 'table', _captcha: 'false', 'New sign-up': email, 'Signed up with': how, 'When': new Date().toLocaleString('en-US', {timeZone: 'America/Detroit'}) + ' (Detroit time)'})}).catch(() => {});
     } catch (e) {}
   }
@@ -3010,9 +3010,9 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     history.replaceState(null, '', location.pathname);
     const note = (t, ok) => { const d = document.createElement('div'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;top:80px;transform:translateX(-50%);z-index:9999;max-width:90vw;background:' + (ok ? '#1f7a3a' : '#c63f32') + ';color:#fff;padding:12px 18px;border-radius:14px;font:700 15px system-ui;box-shadow:0 6px 20px #0004'; document.body.appendChild(d); setTimeout(() => d.remove(), 9000); };
     if ((u.email || '').toLowerCase() !== 'vito@dolcigroup.com') { note('The sign-up alert test only works when signed in as vito@dolcigroup.com. You are signed in as ' + u.email + '.'); return; }
-    fetch('https://formsubmit.co/ajax/office@dolcigroup.com', {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+    fetch('https://formsubmit.co/ajax/office@earnvillelabs.com', {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
       body: JSON.stringify({_subject: 'New EarnVille sign-up: test-signup@earnvilletown.com', _template: 'table', _captcha: 'false', 'New sign-up': 'test-signup@earnvilletown.com', 'Signed up with': 'test from Vito', 'When': new Date().toLocaleString('en-US', {timeZone: 'America/Detroit'})})})
-      .then(r => r.json()).then(j => note('Test alert sent. ' + (j && j.message ? j.message : 'Check office@dolcigroup.com (and Spam) for an email from FormSubmit.'), true))
+      .then(r => r.json()).then(j => note('Test alert sent. ' + (j && j.message ? j.message : 'Check office@earnvillelabs.com (and Spam) for an email from FormSubmit.'), true))
       .catch(e => note('The test alert could not be sent: ' + (e && e.message || e)));
   }
   window.addEventListener('hashchange', alertTest);
