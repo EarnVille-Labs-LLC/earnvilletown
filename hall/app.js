@@ -48,7 +48,7 @@ async function boot(){
   if (!user) { show('sign'); return; }
   if (!NET.mock && !user.verified) { $('verifyEmail').textContent = user.email; show('verify'); return; }
   $('who').textContent = user.email;
-  if (NET.solo) { document.body.classList.add('solo'); setTimeout(() => toast('🙂 You\'re playing by yourself with computer players. A grown-up can save your town to play with friends.', 'good'), 2500); }
+  if (NET.solo) { document.body.classList.add('solo'); setTimeout(() => toast(navigator.onLine === false ? '📴 No internet: you\'re playing by yourself with computer players. Friends come back when you\'re online.' : '🙂 You\'re playing by yourself with computer players. A grown-up can save your town to play with friends.', 'good'), 2500); }
   const fr = NET.friends().catch(() => []);   // all at the same time, not one after another
   try { [kids, looks] = await Promise.all([NET.kids(), NET.hallLooks()]); } catch (e) { console.warn(e); kids = []; }
   friends = await fr;
@@ -1090,7 +1090,7 @@ async function openFriends(){
 const invSent = {};
 $('invBtn').onclick = () => openInvite(null);
 /* game: {t, g, kind} when you invite from your table: they come to your hall and sit right down in your game */
-function soloNote(){ pop(`<div class="bigic">👫</div><h2>Play with friends</h2><p>Right now you're playing by yourself, with computer players. To play with friends, ask a grown-up to save your town: go outside and tap <b>💾 Save town</b> at the top.</p><div class="btns"><button type="button" class="go" data-x>OK</button></div>`, el => { el.querySelector('[data-x]').onclick = closePop; }); }
+function soloNote(){ pop(`<div class="bigic">👫</div><h2>Play with friends</h2><p>${navigator.onLine === false ? 'There\'s no internet right now, so you\'re playing by yourself with computer players. Friends come back when you\'re online.' : 'Right now you\'re playing by yourself, with computer players. To play with friends, ask a grown-up to save your town: go outside and tap <b>💾 Save town</b> at the top.'}</p><div class="btns"><button type="button" class="go" data-x>OK</button></div>`, el => { el.querySelector('[data-x]').onclick = closePop; }); }
 async function openInvite(game){
   if (NET.solo) { soloNote(); return; }
   const gm = game && GAMES[game.kind];

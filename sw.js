@@ -9,16 +9,21 @@ const hash = t => { let h = 0; for (let i = 0; i < t.length; i += 7) h = (h * 31
 const latest = async () => { const r = await (await caches.open(CACHE)).match('/__ev_latest'); return r ? r.text() : ''; };
 // outside files the game needs to start: the Firebase sign-in/database code and the fonts (these never change at the same address)
 const OUTSIDE = u => (u.hostname === 'www.gstatic.com' && u.pathname.startsWith('/firebasejs/')) || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com';
-const KEEP = p => p === '/' || p.endsWith('/play.html') || p.startsWith('/hall/') || p.startsWith('/icons/') || p.startsWith('/whatsnew/') ||
+const KEEP = p => p === '/' || p.endsWith('/play.html') || p.endsWith('/hall.html') || p.startsWith('/hall/') || p.startsWith('/icons/') || p.startsWith('/whatsnew/') ||
   p === '/firebase-config.js' || p === '/demo-town.json' || /\.(png|jpe?g|svg|webp|gif|woff2?|webmanifest)$/.test(p);
 
 // saved right away when the worker is installed (not only after the game has used them once), so the game can start with no internet
 const FIREBASE_JS = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'].map(f => 'https://www.gstatic.com/firebasejs/13.3.0/' + f);
 const precache = async () => {
   const cache = await caches.open(CACHE);
-  await Promise.all([...FIREBASE_JS.map(u => new Request(u, {mode: 'no-cors'})), new Request('/firebase-config.js'), new Request('/play.html')].map(async req => {
+  await Promise.all([...FIREBASE_JS.map(u => new Request(u, {mode: 'no-cors'})), new Request('/firebase-config.js'), new Request('/play.html'), new Request('/hall.html')].map(async req => {
     try { if (await cache.match(req)) return; const res = await fetch(req); if (res && (res.ok || res.type === 'opaque')) await cache.put(req, res); } catch (e) {}
   }));
+  try {   // the hall's own files too, so the hall opens with no internet
+    const h = await cache.match('/hall.html'); const t = h ? await h.clone().text() : '';
+    const files = [...t.matchAll(/src="(\/hall\/[^"]+)"/g)].map(m => m[1]);
+    await Promise.all(files.map(async f => { try { if (await cache.match(f)) return; const r = await fetch(f); if (r && r.ok) await cache.put(f, r); } catch (e) {} }));
+  } catch (e) {}
 };
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(precache()); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -37,11 +42,11 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== self.location.origin || !KEEP(url.pathname)) return;   // Firebase data and everything else: straight to the internet as usual
-  const isGame = url.pathname.endsWith('/play.html');
+  const isGame = url.pathname.endsWith('/play.html'), isPage = isGame || url.pathname.endsWith('/hall.html');
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    const key = isGame ? url.origin + url.pathname : req;   // the game is saved once, whatever is after the ? in its address
-    const saved = await cache.match(key, isGame ? {ignoreSearch: true} : undefined);
+    const key = isPage ? url.origin + url.pathname : req;   // the game (and the hall) is saved once, whatever is after the ? in its address
+    const saved = await cache.match(key, isPage ? {ignoreSearch: true} : undefined);
     if (isGame && saved && e.resultingClientId) served[e.resultingClientId] = hash(await saved.clone().text());
     const fresh = fetch(req, isGame ? {cache: 'no-cache'} : undefined).then(async res => {
       if (!res || !res.ok || res.type !== 'basic') return res;
