@@ -11355,6 +11355,27 @@ try { if (localStorage.getItem('ev-guest-after') === '1') { let n = 0; const iv 
   clearInterval(iv); localStorage.removeItem('ev-guest-after'); toast(`🎉 ${S.name} is saved to your account!`, 'good'); setTimeout(() => { try { livePick(); } catch (e) {} }, 900);
 }, 1000); } } catch (e) {}
 /* 🔐 Grown-up check (App Store Kids rules): a quick math question before anything that leaves the game or can't be undone */
+/* 📨 After an invite is saved: the grown-up sends the friend a message (Share sheet on a phone or iPad, the email program on a computer),
+   so they know to make an account with that email. Behind the grown-up check, because it leaves the game. */
+function inviteMsg(to){
+  const kid = (S && S.kid && S.kid.name) || '', who = kid || 'Our family';
+  const link = 'https://earnvilletown.com/play.html#signup';
+  return {subject: `${who} ${kid ? 'wants' : 'want'} to play EarnVille Town with you!`, link,
+    text: `Hi! ${kid ? kid + ' is' : 'We\'re'} building a town in EarnVille Town, a free game where kids earn, save and spend money, and ${kid ? 'wants' : 'want'} your family to play together.\n\n`
+      + `1. Open ${link}\n2. Make a free family account with this email address: ${to}\n3. You'll see our invite. Tap Yes, and the kids can visit each other's towns and play in the hall.\n\n`
+      + `– ${kid ? kid + '\'s family' : 'See you there!'}`};
+}
+async function inviteShare(to){
+  const m = inviteMsg(to);
+  if (navigator.share && navigator.maxTouchPoints > 0) { try { await navigator.share({title: m.subject, text: m.text}); toast('📨 Message ready. Thanks for inviting them!', 'good'); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  location.href = 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent(m.subject) + '&body=' + encodeURIComponent(m.text);
+}
+function inviteTell(to){
+  const d = evCardDlg('tellDlg', `<div class="evgbig">📨</div><h2>Let them know!</h2><p>The invite to <b>${esc(to)}</b> is saved. Send them a quick message so they know to make an account with that email.</p>
+    <button type="button" class="evgbtn green" id="tlGo">📨 Send them a message</button><button type="button" class="evgbtn lite" id="tlNo">Not now</button>`);
+  d.querySelector('#tlNo').onclick = () => { d.remove(); toast(`Invite saved for ${to}. When they open EarnVille, they can say yes.`, 'good'); };
+  d.querySelector('#tlGo').onclick = () => { d.remove(); parentGate('Sending a message is for grown-ups.', () => inviteShare(to)); };
+}
 function parentGate(why, then){
   const a = 3 + Math.floor(Math.random() * 7), b = 4 + Math.floor(Math.random() * 6);
   let d = document.getElementById('gateDlg'); if (d) d.remove();
@@ -19448,7 +19469,7 @@ async function renderFriends(){
         <label class="frtown frall"><input type="checkbox" id="evInvAll" checked><span>Share all my towns<small>New towns you make later are shared too.</small></span></label>
         <details class="frsome"><summary>Only pick certain towns</summary>${mine.map(t => `<label class="frtown"><input type="checkbox" data-invt value="${esc(t.uid)}" checked><span>🏘️ ${esc(t.name || 'Town')}</span></label>`).join('')}</details></div>` : ''; })()}</section>
     <section class="evsec2"><h4>🫂 Friends</h4>${hsFriends.length ? hsFriends.map(f => `<div class="evrow"><span>${esc(f.email || 'Friend')}${frNoTowns(f) ? '<small class="frneed">⚠️ Pick which towns play together</small>' : ''}</span><span class="evrb"><button class="evgo${frNoTowns(f) ? ' glow' : ''}" type="button" data-frt="${esc(f.uid)}">🏘️ Towns</button><button class="evsec" type="button" data-unf="${esc(f.uid)}">Remove</button><button class="evsec" type="button" data-blk="${esc(f.uid)}" title="Report or block">🛡️</button></span></div>`).join('') : '<p class="evnote">No friends yet.</p>'}</section>
-    ${sent.length ? `<section class="evsec2"><h4>📤 Invites you sent</h4>${sent.map(s => `<div class="evrow"><span>${esc(s.toEmail)} · <i>${status(s)}</i></span>${s.status === 'accepted' && !friendUids.has(s.toUid) ? `<button class="evgo" type="button" data-link="${esc(s.id)}">Finish</button>` : `<button class="evsec" type="button" data-cancel="${esc(s.id)}">${s.status === 'pending' ? 'Cancel' : 'Clear'}</button>`}</div>`).join('')}</section>` : ''}`;
+    ${sent.length ? `<section class="evsec2"><h4>📤 Invites you sent</h4>${sent.map(s => `<div class="evrow"><span>${esc(s.toEmail)} · <i>${status(s)}</i></span>${s.status === 'accepted' && !friendUids.has(s.toUid) ? `<button class="evgo" type="button" data-link="${esc(s.id)}">Finish</button>` : `<span class="evrb">${s.status === 'pending' ? `<button class="evgo" type="button" data-tell="${esc(s.toEmail)}">📨 Send a message</button>` : ''}<button class="evsec" type="button" data-cancel="${esc(s.id)}">${s.status === 'pending' ? 'Cancel' : 'Clear'}</button></span>`}</div>`).join('')}</section>` : ''}`;
   { const all = $('evInvAll'), rows = [...$('evFrBody').querySelectorAll('[data-invt]')];   // the towns picker under the invite
     if (all) { all.onchange = () => { rows.forEach(r => r.checked = all.checked); if (!all.checked) all.closest('label').nextElementSibling.open = true; };
       rows.forEach(r => r.onchange = () => { all.checked = rows.every(x => x.checked); }); } }
@@ -19467,12 +19488,13 @@ async function renderFriends(){
         const ref = fdb().doc('data/users/' + u.uid + '/prefs/friends/invites'), g = await ref.get(), by = (g.exists && g.data().by) || {};
         by[to] = pre; await ref.set({by, at: Date.now()});
       } catch (err2) { console.warn(err2); }
-      toast(`Invite sent to ${to}! When they open EarnVille, they can say yes.`, 'good');
       friendsBusy = false; await renderFriends();
+      inviteTell(to);
     } catch (err) { console.warn(err); friendsBusy = false; btn.disabled = false; btn.textContent = 'Send invite'; toast('The invite could not be sent' + frWhy(err) + '. Try again in a moment.', 'warn'); }
   };
   $('evFrBody').querySelectorAll('[data-yes]').forEach(b => b.onclick = () => answerInvite(got.find(g => g.id === b.dataset.yes), true));
   $('evFrBody').querySelectorAll('[data-no]').forEach(b => b.onclick = () => answerInvite(got.find(g => g.id === b.dataset.no), false));
+  $('evFrBody').querySelectorAll('[data-tell]').forEach(b => b.onclick = () => parentGate('Sending a message is for grown-ups.', () => inviteShare(b.dataset.tell)));
   $('evFrBody').querySelectorAll('[data-cancel]').forEach(b => b.onclick = async () => { try { await fdb().collection('invites').doc(b.dataset.cancel).delete(); } catch (e) {} renderFriends(); });
   $('evFrBody').querySelectorAll('[data-link]').forEach(b => b.onclick = () => linkFriend(sent.find(s => s.id === b.dataset.link), u));
   $('evFrBody').querySelectorAll('[data-frt]').forEach(b => b.onclick = () => frChooseTowns(hsFriends.find(f => f.uid === b.dataset.frt)));
