@@ -130,7 +130,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
   </section>
 
   <main id="dash" hidden>
-    <div class="ahead"><div><h1>How EarnVille is doing</h1><p class="sub" id="asof">Loading…</p></div></div>
+    <div class="ahead" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div><h1>How EarnVille is doing</h1><p class="sub" id="asof">Loading…</p></div><button type="button" class="ghost lite" id="mailTest" style="margin-left:auto">📧 Send a test email</button></div><p class="note" id="mailNote" hidden style="margin:-6px 0 14px;font-size:15px"></p>
     <nav class="tabs" id="tabs"><button type="button" data-tab="today" class="on">🏠 Today</button><button type="button" data-tab="fams">👪 Families</button><button type="button" data-tab="safe">🛡️ Safety<i id="safeN" hidden></i></button><button type="button" data-tab="play">📊 What they play</button></nav>
 
     <section data-pane="today">
@@ -197,6 +197,18 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     catch (err) { $('formErr').textContent = 'That email and password don\'t match.'; $('formErr').hidden = false; }
   });
   $('out').onclick = $('out2').onclick = () => auth.signOut();
+  /* 📧 a test email to office@earnvillelabs.com. The first one makes FormSubmit send that inbox an "Activate" link; click it once and sign-ups and reports start arriving. */
+  $('mailTest').onclick = async () => {
+    const b = $('mailTest'), n = $('mailNote'); b.disabled = true; n.hidden = false; n.style.color = '#53677b'; n.textContent = 'Sending…';
+    try {
+      const r = await fetch('https://formsubmit.co/ajax/office@earnvillelabs.com', {method: 'POST', headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        body: JSON.stringify({_subject: 'EarnVille test email', _template: 'table', _captcha: 'false', 'What this is': 'A test from the EarnVille admin page. Sign-ups, reports and name checks will arrive here.', 'Sent': new Date().toLocaleString()})});
+      const j = await r.json().catch(() => ({}));
+      n.style.color = '#13906f';
+      n.innerHTML = '✅ Sent. ' + esc(j && j.message ? j.message : '') + '<br>Check <b>office@earnvillelabs.com</b> (and Spam). The first time, FormSubmit sends an email with an <b>Activate</b> button. Click it once, then tap this button again to see a real test email arrive.';
+    } catch (e) { n.style.color = '#c8202f'; n.textContent = '⚠️ It didn\'t send: ' + (e && e.message || e) + '. Try again in a minute.'; }
+    b.disabled = false;
+  };
   $('refresh').onclick = () => { fullAt = 0; for (const k in townCache) delete townCache[k]; load(); };
 
   const toDate = v => v && v.toDate ? v.toDate() : v ? new Date(v) : null;

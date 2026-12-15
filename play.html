@@ -3149,7 +3149,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   function start(user){
     if (started) return;
     started = true;
-    alertTest();
+    alertTest(); addEventListener('hashchange', alertTest);   // (also when the #alerttest link is opened on a page that's already open)
     useAccount(user.uid);
     // The game saves to the account through this: a Firestore database, the signed-in parent's id, no special downloads.
     window.claude = {
