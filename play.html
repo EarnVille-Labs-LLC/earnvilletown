@@ -5351,13 +5351,13 @@ function drawCrop(x, y, now, kind, k){
 const farmPick = {silo: 1, barn: 3, tractor: 6, crop: 0};
 /* Pictures for the Farm list: the same drawing as in the town, so you can see what you're building */
 let evThumbing = false; const EV_THUMBS = {};
-function evThumb(key, tx, ty, draw){
+function evThumb(key, tx, ty, draw, sc = 2.4, cx = .5, cy = .5){   // sc: smaller for big things (the airport), cx/cy: which spot sits in the middle
   if (EV_THUMBS[key] !== undefined) return EV_THUMBS[key];
   let url = '';
   try {
-    const Rg = 240, sc = 2.4, saved = ctx.getImageData(0, 0, Rg, Rg), d0 = DARK, rc = RECOLOR;
+    const Rg = 240, saved = ctx.getImageData(0, 0, Rg, Rg), d0 = DARK, rc = RECOLOR;
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, Rg, Rg);
-    const o = P(tx + .5, ty + .5); ctx.setTransform(sc, 0, 0, sc, Rg / 2 - sc * o[0], Rg * .68 - sc * o[1]);
+    const o = P(tx + cx, ty + cy); ctx.setTransform(sc, 0, 0, sc, Rg / 2 - sc * o[0], Rg * .68 - sc * o[1]);
     DARK = 0; RECOLOR = null; evThumbing = true;
     try { draw(); } catch (e) {}
     evThumbing = false; DARK = d0; RECOLOR = rc; ctx.restore();
@@ -15108,6 +15108,7 @@ function halfPayHtml(pay){
 }
 /* the real picture of each business building (the same drawing as in town) */
 function obThumb(id){
+  if (id === 'airport' && typeof S !== 'undefined' && S) { const d = apDesign(); return evThumb('apw' + [d.dir, d.col, d.tower, d.runways, d.heli].join(''), 900, 900, () => drawAirportAll(900, 900, 0, d, true), 1.1, AP_LEN / 2, (d.runways + 1) / 2); }   // the whole airport: runways, terminal and tower
   if (typeof S === 'undefined' || !S || !S.map || !JOB_PLACES[id]) return '';
   const keys = Object.keys(S.jobPlaces || {}), at = keys.indexOf(id), k = 3 + (at >= 0 ? at : keys.length);   // same colours it gets in town
   return evThumb(`ob:${id}:${k}`, 900, 900, () => id === 'mowtown' ? drawShed(900, 900, 0) : id === 'agent' ? DOLCI_OFFICE(900, 900, 0) : drawBiz({id: 'thumb', x: 900, y: 900, name: JOB_PLACES[id], k, size: 1, jobPlace: id, put: 0, value: 0}, 0, false, false));
