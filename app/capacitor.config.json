@@ -1,0 +1,27 @@
+{
+  "appId": "com.earnvillelabs.earnvilletown",
+  "appName": "EarnVille Town",
+  "webDir": "www",
+  "server": {
+    "url": "https://earnvilletown.com/play.html?app=ios",
+    "allowNavigation": ["earnvilletown.com", "*.earnvilletown.com", "*.firebaseapp.com", "*.googleapis.com", "*.gstatic.com"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#68c8ea",
+    "limitsNavigationsToAppBoundDomains": false,
+    "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#68c8ea",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "overlaysWebView": false,
+      "backgroundColor": "#68c8ea"
+    }
+  }
+}
