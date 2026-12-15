@@ -12407,7 +12407,7 @@ const kidCanType = k => !!k && kidTeen(k) && !k.noType;
 /* ✍️ typed messages start with ✍️, so players under 13 (or with typing off) see that someone typed, not what they typed */
 const TYPED = '✍️ ';
 function myCanType(){ try { const h = (typeof hsVisit !== 'undefined' && hsVisit && hsVisit.home && hsVisit.home.kid) ? hsVisit.home : S; const k = h && h.kid; return kidCanType((k && k.id && h === S && typeof kidById === 'function' && kidById(k.id)) || k); } catch (e) { return false; } }   // use the kid's latest age and setting from Parents
-const sayShow = m => (m && String(m).startsWith('✍️')) ? (myCanType() ? (window.EVSafe ? EVSafe.mask(m) : m) : '✍️ typed a message (for 13 and up)') : m;
+const sayShow = m => (m && String(m).startsWith('✍️')) ? (myCanType() ? (window.EVSafe ? EVSafe.mask(m) : m) : '💬 sent a message') : m;
 const safeBlocked = uid => !!(window.EVSafe && EVSafe.isBlocked(uid));
 const msgLog = {};   // the last few things each family said, so a 🚩 report can include them
 const logMsg = (uid, m) => { if (!uid || !m) return; const l = msgLog[uid] || (msgLog[uid] = []); if (l[l.length - 1] !== m) l.push(String(m)); if (l.length > 8) l.shift(); };
@@ -16159,7 +16159,7 @@ function openSay(){
   const alone = !liveOthersList().length;
   const canType = myCanType();
   hsPop(`<h2>💬 Say something</h2>${alone ? '<p class="hssub">Friends who are online in other towns will see it.</p>' : ''}
-    ${canType ? '<form class="saytype" id="sayType"><input id="sayTypeIn" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="✍️ Type a message…" aria-label="Type a message"><button type="submit">Send</button></form><p class="hssub saynote">Be kind! Friends under 13 see that you typed, not what you typed.</p>' : '<p class="hssub saynote">Pick a message to send. (Typing your own is for players 13 and up.)</p>'}
+    ${canType ? '<form class="saytype" id="sayType"><input id="sayTypeIn" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="✍️ Type a message…" aria-label="Type a message"><button type="submit">Send</button></form><p class="hssub saynote">Be kind! Some friends only see that you sent a message.</p>' : '<p class="hssub saynote">Pick a message to send.</p>'}
     <div class="saytabs">${SAY_TABS.map(t => `<button type="button" data-st="${t.k}" class="${t.k === tab.k ? 'on' : ''}">${t.t}</button>`).join('')}</div>
     <div class="hsmsgs saygrid">${tab.m.map((m, i) => `<button type="button" data-sm="${i}">${m}</button>`).join('')}</div>
     <div class="hsbtns"><button type="button" class="hslater">Cancel</button></div>`,
@@ -16207,7 +16207,7 @@ function tcOpen(ch){
     el.innerHTML = `<div class="tchead"><div class="tctabs"></div><button type="button" class="tcx" aria-label="Close chat">✕</button></div><div class="tclog"></div>
       <div class="tcquick">${TC_QUICK.map(m => `<button type="button">${m}</button>`).join('')}</div>
       <form class="tcform"><input maxlength="120" autocomplete="off" enterkeyhint="send" aria-label="Type a message"><button type="submit">Send</button></form>
-      <p class="tcnote">Be kind! Players under 13 see that you typed, not what you typed.</p>`;
+      <p class="tcnote">Be kind! Some players only see that you sent a message.</p>`;
     document.body.appendChild(el);
     el.querySelector('.tcx').onclick = tcClose;
     el.querySelector('.tctabs').addEventListener('click', e => { const b = e.target.closest('[data-ch]'); if (!b) return; tc.ch = b.dataset.ch; tc.unread[tc.ch] = 0; tcDraw(); try { renderLiveBar(); } catch (er) {} });
