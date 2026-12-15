@@ -671,12 +671,18 @@ body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
 .evgate{position:fixed;inset:0;z-index:9000;background:rgba(15,34,51,.55);display:grid;place-items:center;padding:16px;box-sizing:border-box;overflow-y:auto}
 html.inapp .ev-home{display:none!important}html.inapp a.ev-brand{pointer-events:none}
 .evnewver{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;border:0;border-radius:16px;background:#1f3550;color:#fff;font:500 16px Fredoka,Trebuchet MS,sans-serif;padding:12px 18px;box-shadow:0 10px 26px #0005;cursor:pointer;max-width:calc(100% - 24px)}.evnewver b{color:#ffd34d;margin-left:4px}
-.ev-playnow{display:block;width:100%;border:0;border-radius:18px;background:#1f9a5a;color:#fff;font:600 26px Fredoka,Trebuchet MS,sans-serif;padding:16px 14px 14px;box-shadow:0 5px 0 #15703f;cursor:pointer;margin:0 0 12px}
-.ev-playnow small{display:block;font:700 13.5px Nunito,sans-serif;opacity:.92;margin-top:3px}
-.ev-or{display:flex;align-items:center;gap:10px;color:#7a8a9a;font-weight:800;font-size:13px;margin:6px 0 12px}.ev-or::before,.ev-or::after{content:'';flex:1;height:1.5px;background:#d7e3ee}
-.hc-save small{background:#1f9a5a!important;color:#fff!important}.hc-save b{color:#1f7a3a!important;font-size:15px!important}
-.hc-save.pulse{animation:evsavep 1.4s ease-in-out 4}@keyframes evsavep{50%{transform:scale(1.08);box-shadow:0 0 0 6px rgba(31,154,90,.35)}}
-body:not(.evguest) .hc-save{display:none!important}
+.ev-wrap{gap:0}
+.ev-playcard{width:min(440px,100%);background:linear-gradient(160deg,#2fbf6f,#14955a);border-radius:24px;padding:16px 18px 18px;box-shadow:0 18px 50px rgba(10,40,70,.28);box-sizing:border-box}
+.ev-pchead{color:#fff;font:600 19px Fredoka,Trebuchet MS,sans-serif;text-align:center;margin:0 0 10px;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.ev-playnow{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:18px;background:#fff;color:#15703f;font:600 30px Fredoka,Trebuchet MS,sans-serif;padding:14px 18px;box-shadow:0 6px 0 #0d6a3c,0 10px 22px rgba(0,0,0,.18);cursor:pointer;text-align:left;transition:transform .08s}
+.ev-playnow:active{transform:translateY(4px);box-shadow:0 2px 0 #0d6a3c}
+.ev-playnow small{display:block;font:700 13.5px Nunito,sans-serif;color:#3d6b52;margin-top:2px}
+.ev-pcico{flex:none;width:58px;height:58px;border-radius:50%;background:#1f9a5a;color:#fff;display:grid;place-items:center;font-size:26px;padding-left:4px;box-sizing:border-box;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.ev-sep{width:min(440px,100%);display:flex;align-items:center;gap:12px;color:#fff;font:600 16px Fredoka,Trebuchet MS,sans-serif;margin:22px 0 12px;text-shadow:0 1px 3px rgba(0,0,0,.25)}.ev-sep::before,.ev-sep::after{content:'';flex:1;height:2px;background:rgba(255,255,255,.55);border-radius:1px}
+.ev-sep[hidden],.ev-playcard[hidden]{display:none}
+.hc-guest small{background:#1f9a5a!important;color:#fff!important}.hc-guest b{color:#1f7a3a!important;font-size:15px!important}
+.hc-guest.pulse{animation:evsavep 1.4s ease-in-out 4}@keyframes evsavep{50%{transform:scale(1.08);box-shadow:0 0 0 6px rgba(31,154,90,.35)}}
+body:not(.evguest) .hc-guest{display:none!important}
 </style></head><body><script>/* the test site shows a ribbon so it is never mistaken for the real game */if(/(^|[.-])test[.-]/.test(location.hostname)){document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function(l){l.href="/icons/test/apple-touch-icon.png"});document.querySelectorAll('link[rel="icon"]').forEach(function(l){l.href="/icons/test/icon-192.png"});document.querySelectorAll('link[rel="manifest"]').forEach(function(l){l.href="/manifest-test.webmanifest"});document.querySelectorAll('meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content="EV Test"});document.addEventListener("DOMContentLoaded",function(){var r=document.createElement("div");r.textContent="🧪 TEST SITE";r.style.cssText="position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483647;background:#7a2fd0;color:#fff;font:800 12px system-ui,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;opacity:.9;letter-spacing:.06em";document.body.appendChild(r);var m=document.createElement("meta");m.name="robots";m.content="noindex";document.head.appendChild(m);});}</script>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2146,7 +2152,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
           <button type="button" class="hc hc-tax" id="hcTax" title="Tax Account: build town things"><small>Tax</small><b id="hTax">$0</b></button>
           <button type="button" class="hc hc-worth hc-feed" id="hcWorth"><small>Town</small><b id="hWorth">🔔 <span id="hFeedN">Info</span></b></button>
           <button type="button" class="hc hc-new" id="hcNew" aria-label="What's New"><small>New</small><b>✨</b></button>
-          <button type="button" class="hc hc-save" id="hcSave" aria-label="Save your town"><small id="hcSaveT">Not saved</small><b id="hcSaveB">💾 Save town</b></button>
+          <button type="button" class="hc hc-guest" id="hcGuest" aria-label="Save your town"><small id="hcGuestT">Not saved</small><b id="hcGuestB">💾 Save town</b></button>
         </div>
       </div>
       <div id="evHsBar" class="evhsbar" hidden></div>
@@ -2832,9 +2838,12 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   <main class="ev-wrap">
     <div id="evLoading" class="ev-loading">Loading…</div>
 
+    <section id="evPlayCard" class="ev-playcard" hidden>
+      <div class="ev-pchead">New to EarnVille?</div>
+      <button type="button" id="evPlayNow" class="ev-playnow"><span class="ev-pcico" aria-hidden="true">▶</span><span>Play now<small>No account needed. A grown-up can save your town later.</small></span></button>
+    </section>
+    <div class="ev-sep" id="evSep" hidden><span>Already have an account?</span></div>
     <section id="evSign" class="ev-card" hidden>
-      <button type="button" id="evPlayNow" class="ev-playnow">▶ Play now<small>Start playing right away. A grown-up can save your town later.</small></button>
-      <div class="ev-or"><span>or sign in</span></div>
       <div class="ev-tabs" role="tablist" aria-label="Sign in or create an account">
         <button type="button" role="tab" id="evTabIn" aria-selected="true">Sign in</button>
         <button type="button" role="tab" id="evTabUp" aria-selected="false">Create account</button>
@@ -2904,7 +2913,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const show = id => { for (const s of ['evLoading', 'evSign', 'evVerify', 'evLinkCard', 'evError']) $(s).hidden = s !== id; $('evAuth').hidden = false; };
+  const show = id => { for (const s of ['evLoading', 'evSign', 'evVerify', 'evLinkCard', 'evError']) $(s).hidden = s !== id; $('evPlayCard').hidden = $('evSep').hidden = id !== 'evSign'; $('evAuth').hidden = false; };
   const fail = text => { $('evErrorText').textContent = text; show('evError'); };
   const cfg = window.EV_FIREBASE_CONFIG;
   if (!window.firebase || !cfg) { fail('The sign-in service could not load. Check your internet connection and refresh the page.'); return; }
@@ -10290,12 +10299,12 @@ function guestFinish(){
   setTimeout(() => location.reload(), 700);
 }
 function guestChip(){
-  try { $('hcSaveT').textContent = window.__evGuestPending ? 'Almost saved' : 'Not saved'; $('hcSaveB').textContent = window.__evGuestPending ? '📬 Confirm email' : '💾 Save town'; } catch (e) {}
+  try { $('hcGuestT').textContent = window.__evGuestPending ? 'Almost saved' : 'Not saved'; $('hcGuestB').textContent = window.__evGuestPending ? '📬 Confirm email' : '💾 Save town'; } catch (e) {}
 }
-$('hcSave').onclick = () => guestAsk('save');
+$('hcGuest').onclick = () => { if (window.__evGuestPending) guestCheckEmail(window.__evGuestPending); else parentGate('Saving the town is for grown-ups.', guestSaveForm); };   // same steps as "Get a grown-up"
 if (GUEST()) { guestChip(); setTimeout(() => {   // after a day of playing as a guest: a gentle reminder to save the town
   try { const since = +localStorage.getItem('ev-guest-since') || Date.now(), last = +localStorage.getItem('ev-guest-nag') || 0;
-    if (Date.now() - since > 864e5 && Date.now() - last > 864e5) { localStorage.setItem('ev-guest-nag', String(Date.now())); $('hcSave').classList.add('pulse'); toast('💾 Ask a grown-up to save your town, so you don\'t lose it.', 'warn'); } } catch (e) {}
+    if (Date.now() - since > 864e5 && Date.now() - last > 864e5) { localStorage.setItem('ev-guest-nag', String(Date.now())); $('hcGuest').classList.add('pulse'); toast('💾 Ask a grown-up to save your town, so you don\'t lose it.', 'warn'); } } catch (e) {}
 }, 8000); }
 // just saved from a guest town: once the kids are added, open Play Together
 try { if (localStorage.getItem('ev-guest-after') === '1') { let n = 0; const iv = setInterval(() => { n++;
