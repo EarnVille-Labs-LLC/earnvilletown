@@ -3287,6 +3287,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       const gapp = firebase.apps.find(a => a.name === 'evguest') || firebase.initializeApp(cfg, 'evguest');
       const ga = gapp.auth(); let u = ga.currentUser;
       if (!u) u = await new Promise(ok => { const off = ga.onAuthStateChanged(x => { off(); ok(x); }); });
+      if (u) { try { await u.getIdToken(true); } catch (e) { if (navigator.onLine !== false) { try { await ga.signOut(); } catch (x) {} u = null; } } }   // Firebase cleaned up this ID (older than 30 days): get a new one
       if (!u) u = (await ga.signInAnonymously()).user;
       const ref = gapp.firestore().collection('guests').doc(u.uid);
       const inapp = document.documentElement.classList.contains('inapp');
