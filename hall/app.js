@@ -460,8 +460,8 @@ function frame(t){
   const nowMs = Date.now();
   const people = [];
   for (const {id, d} of others()) { const v = view[id]; if (!v) continue; const L = cleanLook(d.look);
-    const lastMsg = Array.isArray(d.msg) && d.msg.length ? d.msg[d.msg.length - 1] : null, showMsg = lastMsg && nowMs - lastMsg.at < 7000 && (lastMsg.to === 'all' || (me.game && lastMsg.to === me.game.g)) ? lastMsg.t : '';
-    people.push(personItem(id, L, v.x, v.y, {dance: d.ride === 'dance', beat: danceBeat(id), walking: v.walking, phase: v.phase, flip: v.flip, back: v.back, name: d.name, game: d.game, bubble: showMsg, wave: lastMsg && /^👋/.test(lastMsg.t) && nowMs - lastMsg.at < 2500, talk: showMsg && nowMs - lastMsg.at < 1500})); }
+    const lastMsg = Array.isArray(d.msg) && d.msg.length ? d.msg[d.msg.length - 1] : null, bub = lastMsg && nowMs - lastMsg.at < 7000 && (lastMsg.to === 'all' || (me.game && lastMsg.to === me.game.g)) ? showMsg(lastMsg.t) : '';   // (the bubble follows chat-by-age too: under 13 never sees typed words)
+    people.push(personItem(id, L, v.x, v.y, {dance: d.ride === 'dance', beat: danceBeat(id), walking: v.walking, phase: v.phase, flip: v.flip, back: v.back, name: d.name, game: d.game, bubble: bub, wave: lastMsg && /^👋/.test(lastMsg.t) && nowMs - lastMsg.at < 2500, talk: bub && nowMs - lastMsg.at < 1500})); }
   // computer players sit at their tables too
   for (const T of Object.values(tableGames)) { const tb = H.TABLES.find(t => t.id === T.st.table); if (!tb) continue;
     T.st.seats.forEach((s, i) => { if (!s || !s.bot) return; const ch = tb.seats[T.st.chairs[i]]; people.push(personItem('bot' + i, botLook(s.name), ch.x, ch.y, {name: '🤖 ' + s.name, game: {t: tb.id, g: T.gid, c: T.st.chairs[i]}})); }); }
