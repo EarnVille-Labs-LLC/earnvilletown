@@ -3220,6 +3220,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   // Sign out (button in the game's Settings): send any waiting saves first
   window.evSignOut = () => {
     try { window.dispatchEvent(new Event('pagehide')); } catch (e) {}
+    try { localStorage.removeItem('ev-kids'); if (typeof kidsList !== 'undefined') { kidsList = null; kidsLoaded = false; kidsChecked = false; } } catch (e) {}
     setTimeout(() => auth.signOut(), 1800);
   };
 })();
@@ -12464,11 +12465,12 @@ async function kidsLoad(){
     try { const r = kidsRef(); if (r) { const g = await r.get({source: 'server'}).catch(() => r.get()); kidsCloud = true; if (g.exists && Array.isArray(g.data().list)) kidsList = g.data().list; } } catch (e) { console.warn('kids', e); }
     if (!kidsCloud) await new Promise(ok => setTimeout(ok, 1500));
   }
-  if (!kidsList) try { const l = JSON.parse(localStorage.getItem('ev-kids') || 'null'); if (Array.isArray(l)) { kidsList = l; if (kidsCloud && l.length) { const r = kidsRef(); if (r) r.set({list: l, at: Date.now()}).catch(() => {}); } } } catch (e) {}   // kids saved only on this device (the old account address didn't work): copy them up to the account
+  if (!kidsList) try { const l = JSON.parse(localStorage.getItem('ev-kids:' + (cloudUid || 'local')) || 'null'); if (Array.isArray(l)) {   // (only this account's own kids: the old shared 'ev-kids' could be another account's)
+ kidsList = l; if (kidsCloud && l.length) { const r = kidsRef(); if (r) r.set({list: l, at: Date.now()}).catch(() => {}); } } } catch (e) {}   // kids saved only on this device (the old account address didn't work): copy them up to the account
   kidsLoaded = kidsCloud || !kidsRef(); return kidsList;   // couldn't reach the account: ask again next time instead of thinking there are no kids
 }
 function kidsSave(){
-  try { localStorage.setItem('ev-kids', JSON.stringify(kidsList || [])); } catch (e) {}
+  try { localStorage.setItem('ev-kids:' + (cloudUid || 'local'), JSON.stringify(kidsList || [])); localStorage.removeItem('ev-kids'); } catch (e) {}
   try { const r = kidsRef(); if (r) r.set({list: kidsList || [], at: Date.now()}).catch(() => {}); } catch (e) {}
 }
 const kidAge = k => { if (!k || !k.born) return null; const [y, m] = String(k.born).split('-').map(Number); const d = new Date(); let a = d.getFullYear() - y; if (d.getMonth() + 1 < (m || 1)) a--; return a; };
