@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EarnVille Town</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#68c8ea url('/email-town.jpg') center 30%/cover no-repeat;color:#17283a;font:17px/1.55 Nunito,system-ui,sans-serif;display:grid;place-items:center;padding:20px}
+.card{background:#fff;border-radius:24px;max-width:460px;width:100%;padding:28px 26px 24px;box-shadow:0 24px 70px rgba(15,34,51,.35);text-align:center}
+.logo{width:210px;max-width:70%;height:auto;margin:0 auto 14px;display:block}
+.big{font-size:56px;line-height:1;margin:6px 0 4px}
+h1{font:600 26px/1.25 Fredoka,sans-serif;margin:6px 0 8px}
+p{margin:0 0 14px;color:#3d4b5a;font-weight:700}
+.btn{display:inline-block;border:0;border-radius:16px;padding:15px 28px;font:600 20px Fredoka,sans-serif;background:#1f9a5a;color:#fff;text-decoration:none;box-shadow:0 4px 0 #15703f;cursor:pointer}
+.btn.blue{background:#2f6fd0;box-shadow:0 4px 0 #1f4f9a}
+.steps{text-align:left;background:#effaf3;border:1.5px solid #c6ead3;border-radius:16px;padding:12px 16px;margin:4px 0 18px;font-weight:700;color:#2b3b4a}
+.steps li{margin:4px 0}
+label{display:block;text-align:left;font-weight:800;margin:10px 0 4px}
+input{width:100%;font:700 18px Nunito,sans-serif;padding:12px;border:2px solid #cfdbe6;border-radius:12px}
+.err{color:#c8202f;font-weight:800;min-height:22px;margin:8px 0}
+.foot{margin-top:18px;font-size:13px;color:#7a8a9a;font-weight:700}
+.foot a{color:#53677b}
+.spin{width:44px;height:44px;border:5px solid #d7e6f0;border-top-color:#1f9a5a;border-radius:50%;margin:16px auto;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main class="card" id="card">
+  <img class="logo" src="/email-logo.png" alt="EarnVille Town">
+  <div class="spin" aria-label="Working"></div>
+  <p>One moment…</p>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
+<script src="/firebase-config.js"></script>
+<script>
+/* The page Firebase's emails link to (Firebase → Authentication → Templates → Customize action URL → https://earnvilletown.com/action.html).
+   It handles every kind of link: confirm email, reset password, undo an email change. */
+(() => {
+  const card = document.getElementById('card'), q = new URLSearchParams(location.search);
+  const mode = q.get('mode'), code = q.get('oobCode');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+  const logo = '<img class="logo" src="/email-logo.png" alt="EarnVille Town">';
+  const foot = '<div class="foot">Questions? <a href="mailto:office@earnvillelabs.com">office@earnvillelabs.com</a> · <a href="/privacy.html">Privacy</a><br>© 2026 EarnVille Labs LLC</div>';
+  const show = html => { card.innerHTML = logo + html + foot; };
+  const playBtn = '<a class="btn" href="/play.html">🏡 Open EarnVille</a>';
+  let auth;
+  try { firebase.initializeApp(window.EV_FIREBASE_CONFIG || window.firebaseConfig || window.FIREBASE_CONFIG); auth = firebase.auth(); }
+  catch (e) { try { auth = firebase.auth(); } catch (x) {} }
+  if (!auth || !mode || !code) { show('<div class="big">🔗</div><h1>This link isn\'t complete</h1><p>Open the newest email from EarnVille and tap its button again.</p>' + playBtn); return; }
+
+  const oops = (e, what) => {
+    const c = (e && e.code) || '';
+    if (c.includes('expired') || c.includes('invalid-action-code')) show(`<div class="big">⏰</div><h1>This link has already been used or expired</h1><p>${what === 'verify' ? 'If you already confirmed your email, you\'re all set. Otherwise, sign in to EarnVille and tap "Send the email again".' : 'Ask for a new email from the EarnVille sign-in screen and use the newest one.'}</p>` + playBtn);
+    else show(`<div class="big">😕</div><h1>Something went wrong</h1><p>${esc(e && e.message || e)}</p><p>Try the link again in a minute, or email us.</p>` + playBtn);
+  };
+
+  if (mode === 'verifyEmail') {
+    auth.applyActionCode(code).then(() => {
+      show(`<div class="big">🎉</div><h1>Your email is confirmed!</h1><p>Welcome to EarnVille Town. Here's what's next:</p>
+        <ol class="steps"><li>Open EarnVille and sign in.</li><li>Add each child who will play.</li><li>Name your first town and start earning!</li></ol>` + playBtn);
+    }).catch(e => oops(e, 'verify'));
+  } else if (mode === 'resetPassword') {
+    auth.verifyPasswordResetCode(code).then(email => {
+      show(`<div class="big">🔑</div><h1>Choose a new password</h1><p>For <b>${esc(email)}</b></p>
+        <form id="f"><label for="p1">New password</label><input id="p1" type="password" autocomplete="new-password" minlength="8" required>
+        <label for="p2">Type it again</label><input id="p2" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="err" id="err"></p><button class="btn blue" type="submit">Save my new password</button></form>`);
+      document.getElementById('f').onsubmit = ev => { ev.preventDefault();
+        const a = document.getElementById('p1').value, b = document.getElementById('p2').value, err = document.getElementById('err');
+        if (a.length < 8) { err.textContent = 'Use at least 8 characters.'; return; }
+        if (a !== b) { err.textContent = 'The two passwords don\'t match.'; return; }
+        auth.confirmPasswordReset(code, a).then(() => show('<div class="big">✅</div><h1>Your password is changed</h1><p>Sign in to EarnVille with your new password.</p>' + playBtn)).catch(e => oops(e, 'reset'));
+      };
+    }).catch(e => oops(e, 'reset'));
+  } else if (mode === 'recoverEmail') {
+    auth.checkActionCode(code).then(info => auth.applyActionCode(code).then(() => show(`<div class="big">↩️</div><h1>Your email is changed back</h1><p>The account's email is <b>${esc(info.data && info.data.email)}</b> again. If you didn't ask for the change, please choose a new password too.</p>` + playBtn)))
+      .catch(e => oops(e, 'recover'));
+  } else if (mode === 'verifyAndChangeEmail') {
+    auth.applyActionCode(code).then(() => show('<div class="big">✅</div><h1>Your new email is confirmed</h1><p>Sign in to EarnVille with your new email.</p>' + playBtn)).catch(e => oops(e, 'verify'));
+  } else show('<div class="big">🔗</div><h1>This link isn\'t one we know</h1>' + playBtn);
+})();
+</script>
+</body>
+</html>
