@@ -36,9 +36,11 @@ service cloud.firestore {
     match /accounts/{uid} {
       allow read: if isMe(uid) || isOwner();
       allow create, update: if isMe(uid);
+      allow delete: if isMe(uid);   // 🗑️ "Delete our account" in the game
       match /days/{day} {
         allow read: if isMe(uid) || isOwner();
         allow create, update: if isMe(uid) && verified();
+        allow delete: if isMe(uid);
       }
     }
 
