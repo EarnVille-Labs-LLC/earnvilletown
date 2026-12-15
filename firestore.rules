@@ -33,6 +33,13 @@ service cloud.firestore {
     }
 
     // Sign-ups and play time, for the admin page
+    // 🙂 Play now players (no account yet): a random anonymous ID, play time only (no email, no location). Only the owner reads them.
+    match /guests/{gid} {
+      allow read, delete: if isOwner();
+      allow create, update: if isMe(gid) && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && request.resource.data.keys().hasOnly(['created', 'lastSeen', 'liveAt', 'liveTown', 'playSeconds', 'device', 'app', 'time', 'stats', 'days', 'savedAs', 'savedAt']);
+    }
+
     match /accounts/{uid} {
       allow read: if isMe(uid) || isOwner();
       allow create, update: if isMe(uid);

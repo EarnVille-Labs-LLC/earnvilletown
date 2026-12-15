@@ -93,6 +93,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 .small4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.small4 div{background:#f5f8fb;border-radius:12px;padding:10px 12px}.small4 span{display:block;font-size:12.5px;color:#53677b;font-weight:800}.small4 b{font:600 26px Fredoka,sans-serif}.small4 small{display:block;font-size:12px;color:#53677b;font-weight:700}
 .lp{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #eef2f6}.lp:last-child{border:0}.av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}
 .lp.tp{cursor:pointer;border-radius:10px;padding:9px 8px}.lp.tp:hover{background:#f4f8fb}.lp .tm{font-size:17px;color:#17283a;display:block;white-space:nowrap}.lp.tp .r{flex:none;max-width:140px}.lp .kn{color:#1d6fd6}
+.gbadge{display:inline-block;background:#eef2f6;color:#52657a;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:800;vertical-align:2px}
 .lp b{font-size:15px}.lp p{margin:0;color:#7a8a9a;font-size:13px;font-weight:700}.lp .r{margin-left:auto;font-size:13px;color:#52657a;font-weight:800;text-align:right}
 .chips{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}.chips button{padding:7px 13px;border-radius:999px;background:#fff;border:2px solid #dde6ef;font-size:13px;min-height:0;color:#17283a}.chips button.on{background:#17283a;color:#fff;border-color:#17283a}
 .lite{background:#e3ecf4!important;color:#17283a!important}
@@ -151,7 +152,8 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
         <div><span>Hours played, all time</span><b id="tHours">–</b><small id="tHoursSub"></small></div>
         <div><span>Towns made</span><b id="tTowns">–</b><small id="tTownsSub"></small></div>
         <div><span>Played in the last 7 days</span><b id="tActive">–</b><small>families</small></div>
-        <div><span>New this week</span><b id="tWeek">–</b><small id="tToday"></small></div></div></div>
+        <div><span>New this week</span><b id="tWeek">–</b><small id="tToday"></small></div>
+        <div><span>🙂 Play now players (not signed up)</span><b id="tGuests">–</b><small id="tGuestsSub"></small></div></div></div>
       <div class="card" id="todayCard"><h2>📅 Who played today <small id="todayN"></small></h2><div class="livelist" id="todayList"></div></div>
       <div class="card" id="newCard"><h2>🆕 Signed up today <small id="newN"></small></h2><div class="livelist" id="newList"></div></div>
     </section>
@@ -273,8 +275,18 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const fams = rows.filter(r => (r.email || '').toLowerCase() !== OWNER);   // everything below leaves out the owner's own playing
     const n = fams.length, conf = fams.filter(r => r.verified).length, liveRows = fams.filter(r => r.live);
     const all = fams.reduce((s, r) => s + r.secs, 0), wk = fams.reduce((s, r) => s + r.week, 0), tw = fams.reduce((s, r) => s + r.towns, 0), td = fams.reduce((s, r) => s + r.today, 0);
-    $('tLive').textContent = liveRows.length;
-    $('tLiveSub').textContent = liveRows.length === 1 ? 'family' : 'families';
+    // 🙂 Play now players (no account): a random ID, play time, device and town name. No email or location.
+    const gsnap = await tmo(db.collection('guests').get(), 8000);
+    const guests = gsnap ? gsnap.docs.map(d => { const g = d.data(), liveAt = toDate(g.liveAt), days = g.days || {};
+      return {uid: 'g:' + d.id, guest: true, email: 'Play now player', town: g.liveTown || '', device: g.device || '', app: !!g.app, created: toDate(g.created), lastSeen: [toDate(g.lastSeen), liveAt].filter(Boolean).sort((x, y) => y - x)[0] || null,
+        live: !!(liveAt && now - liveAt < LIVE_MS), today: days[todayK] || 0, secs: g.playSeconds || 0, saved: !!g.savedAs}; }) : [];
+    const gLive = guests.filter(g => g.live && !g.saved), gToday = guests.filter(g => g.today > 0 && !g.saved);
+    $('tLive').textContent = liveRows.length + gLive.length;
+    $('tLiveSub').textContent = (liveRows.length === 1 ? '1 family' : liveRows.length + ' families') + (gLive.length ? ` + ${gLive.length} Play now` : '');
+    { const n = guests.length, sv = guests.filter(g => g.saved).length;
+      $('tGuests').textContent = n; $('tGuestsSub').textContent = n ? `${sv} saved their town (${Math.round(sv / n * 100)}%) · ${gToday.length} played today` : 'nobody yet'; }
+    const gHTML = (g, todayRow) => `<div class="lp">${'<span class="av" style="background:#94a3b2">🙂</span>'}<div><b>${esc(g.town || 'New town')}</b> <span class="gbadge">Play now</span><p>Not signed up${g.device ? ' · ' + esc(g.device) : ''}${g.app ? ' · app' : ''}</p></div>
+      <span class="r">${todayRow ? `<span class="tm">${g.today >= 60 ? mins(g.today) : 'under 1 min'}</span>${g.live ? '🟢 playing now' : g.lastSeen ? 'last played ' + ago(g.lastSeen) : ''}` : `${mins(g.today)} today${g.device ? '<br>' + esc(g.device) : ''}`}</span></div>`;
     $('tAcc').textContent = n.toLocaleString();
     { const nw = fams.filter(r => r.created && r.created >= weekAgo).length, el = $('tAccSub'); el.textContent = nw ? `▲ ${nw} new this week` : conf + ' confirmed their email'; el.className = nw ? 'up' : ''; }
     $('tTodayP').textContent = fams.filter(r => r.today > 0).length;
@@ -288,7 +300,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     $('tHours7').textContent = hrs(wk);
     $('tTowns').textContent = tw;
     $('tTownsSub').textContent = n ? (tw / n).toFixed(1) + ' per family' : '';
-    $('liveList').innerHTML = liveRows.length ? liveRows.sort((x, y) => y.today - x.today).map(r => `<div class="lp">${avHTML(r)}<div><b>${esc(r.liveTown || 'their town')}</b><p>${esc(famName(r))}${r.loc ? ' · ' + esc(r.loc) : ''}</p></div><span class="r">${mins(r.today)} today${r.device ? '<br>' + esc(r.device) : ''}</span></div>`).join('') : '<p class="note">Nobody is playing right now.</p>';
+    $('liveList').innerHTML = (liveRows.length + gLive.length) ? liveRows.sort((x, y) => y.today - x.today).map(r => `<div class="lp">${avHTML(r)}<div><b>${esc(r.liveTown || 'their town')}</b><p>${esc(famName(r))}${r.loc ? ' · ' + esc(r.loc) : ''}</p></div><span class="r">${mins(r.today)} today${r.device ? '<br>' + esc(r.device) : ''}</span></div>`).join('') + gLive.sort((x, y) => y.today - x.today).map(g => gHTML(g, false)).join('') : '<p class="note">Nobody is playing right now.</p>';
     const max = Math.max(60, ...Object.values(perDay));
     $('bars').innerHTML = days.map((d, i) => { const s = perDay[dayKey(d)], m = Math.round(s / 60), f = famDay[dayKey(d)];
       return `<div class="bar${i < 7 ? ' old' : ''}" title="${esc(fmtDay(d))}: ${m} min, ${f} ${f === 1 ? 'family' : 'families'}"><u>${m}</u><i style="height:${Math.max(1, s / max * 130)}px"></i><em>${esc(d.toLocaleDateString([], {month: 'numeric', day: 'numeric'}))}</em></div>`; }).join('');
@@ -306,10 +318,13 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     { // 📅 everyone who played today, most minutes first
       const tl = fams.filter(r => r.today > 0 || (r.lastSeen && r.lastSeen >= today0)).sort((x, y) => (y.today - x.today) || (y.live - x.live));
       const tot = tl.reduce((s, r) => s + r.today, 0);
-      $('todayN').textContent = tl.length ? `· ${tl.length} ${tl.length === 1 ? 'family' : 'families'}, ${mins(tot)} in all` : '';
+      const gt = gToday.reduce((s, g) => s + g.today, 0);
+      $('todayN').textContent = (tl.length || gToday.length) ? `· ${tl.length} ${tl.length === 1 ? 'family' : 'families'}${gToday.length ? ` + ${gToday.length} Play now` : ''}, ${mins(tot + gt)} in all` : '';
       $('todayList').innerHTML = tl.length ? tl.map(r => { const kids = (r.kids || []).map(k => k.name).filter(Boolean).join(', ');
         return `<div class="lp tp" data-uid="${esc(r.uid)}" role="button" tabindex="0">${avHTML(r)}<div><b>${esc(famName(r))}</b>${kids ? ` · <span class="kn">🧒 ${esc(kids)}</span>` : ''}<p>${esc(r.townNames || 'No towns yet')}${r.loc ? ' · 📍 ' + esc(r.loc) : ''}${r.device ? ' · ' + esc(r.device) : ''}</p></div>
-          <span class="r"><span class="tm">${r.today >= 60 ? mins(r.today) : 'under 1 min'}</span>${r.live ? '🟢 playing now' : r.lastSeen ? 'last played ' + ago(r.lastSeen) : ''}</span></div>`; }).join('') : '<p class="note">Nobody has played yet today.</p>';
+          <span class="r"><span class="tm">${r.today >= 60 ? mins(r.today) : 'under 1 min'}</span>${r.live ? '🟢 playing now' : r.lastSeen ? 'last played ' + ago(r.lastSeen) : ''}</span></div>`; }).join('') : '';
+      $('todayList').innerHTML += gToday.sort((x, y) => y.today - x.today).map(g => gHTML(g, true)).join('');
+      if (!$('todayList').innerHTML) $('todayList').innerHTML = '<p class="note">Nobody has played yet today.</p>';
       document.querySelectorAll('#todayList [data-uid], #newList [data-uid]').forEach(el => el.onclick = el.onkeydown = ev => { if (ev.type === 'keydown' && ev.key !== 'Enter') return;
         open = el.dataset.uid; setTab('fams'); draw(); loadTowns(rows.find(r => r.uid === open)); window.scrollTo(0, 0); });
     }
