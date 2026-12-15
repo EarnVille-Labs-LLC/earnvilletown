@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4fb6d8" id="evTheme"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-title" content="EarnVille"><link rel="manifest" href="/manifest.webmanifest"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html><head><meta charset=utf8><script>try{if(/[?&]app=ios\b/.test(location.search))localStorage.setItem('ev-app','ios');if(localStorage.getItem('ev-app')==='ios')document.documentElement.classList.add('inapp')}catch(e){}</script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4fb6d8" id="evTheme"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-title" content="EarnVille"><link rel="manifest" href="/manifest.webmanifest"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
 .playbar button .ic{margin-right:5px}
 .bldboxes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 4px}.bldboxes .bbx-flip,.bldboxes .bbx-home{grid-column:span 3}.bldboxes .bbx-biz{grid-column:span 2}.bldboxes .bbx-church,.bldboxes .bbx-tax{grid-column:span 3}
@@ -3053,7 +3053,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 
   // Not signed up yet and playing in the browser: suggest adding EarnVille to the Home Screen first (it plays full screen and steadier there)
   (() => {
-    const ua = navigator.userAgent, app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    const ua = navigator.userAgent, app = navigator.standalone || matchMedia('(display-mode: standalone)').matches || document.documentElement.classList.contains('inapp');   // the App Store app is already an app
     let framed = false; try { framed = window.top !== window; } catch (e) { framed = true; }
     if (app || framed || /demo/.test(location.search)) return;
     const ios = /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
@@ -13851,7 +13851,7 @@ function openDlg(){
   $('trashList').querySelectorAll('[data-rs]').forEach(b => b.onclick = () => restoreTown(+b.dataset.rs));
   disarm();
   refreshCloudNote();
-  $('townApp').hidden = !window.evShowA2hs || document.documentElement.classList.contains('evapp');
+  $('townApp').hidden = !window.evShowA2hs || document.documentElement.classList.contains('evapp') || document.documentElement.classList.contains('inapp');
   $('townDlg').hidden = false;
 }
 function townSnap0(){ const d = $('townDlg'); const was = d.hidden; d.hidden = true; townSnap(); d.hidden = was; }   // the town you're in right now, before the list covers it
