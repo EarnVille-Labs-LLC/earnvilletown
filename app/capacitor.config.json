@@ -4,12 +4,16 @@
   "webDir": "www",
   "server": {
     "url": "https://earnvilletown.com/play.html?app=ios",
-    "allowNavigation": ["earnvilletown.com", "*.earnvilletown.com", "*.firebaseapp.com", "*.googleapis.com", "*.gstatic.com"]
+    "allowNavigation": [
+      "earnvilletown.com",
+      "www.earnvilletown.com"
+    ],
+    "errorPath": "index.html"
   },
   "ios": {
     "contentInset": "never",
     "backgroundColor": "#68c8ea",
-    "limitsNavigationsToAppBoundDomains": false,
+    "limitsNavigationsToAppBoundDomains": true,
     "preferredContentMode": "mobile"
   },
   "plugins": {
