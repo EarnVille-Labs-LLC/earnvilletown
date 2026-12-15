@@ -22808,7 +22808,13 @@ function start(data){
   setChal(!!store.chOpen);
   setKids();
   if (!store.tourDone) setTimeout(firstRun, 700);   // the first time the game opens: make your kid, place the buildings, how to play, then Go to Work
-  else if (!DEMO && !KIDS && !backFromHall()) setTimeout(openTownPick, 400);   // every other time: My Towns first, so you pick which town to play (not when you just walked out of the Dolci Hall)
+  else if (!DEMO && !KIDS && !backFromHall()) {
+    const ua = navigator.userAgent, de = document.documentElement;
+    const tablet = de.classList.contains('inapp') || de.classList.contains('evapp') || /iPad|iPhone|iPod|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    const last = store.cur && store.list[store.cur] && !store.list[store.cur].archived;
+    if (tablet && last) setTimeout(() => { kidsGate(() => {}); toast(`▶ Welcome back to ${S.name || "your town"}! To play another town, tap the Town box at the top.`, 'good'); }, 600);   // on an iPad or phone: keep playing the last town right away
+    else setTimeout(openTownPick, 400);   // on a computer: My Towns first, so you pick which town to play (not when you just walked out of the Dolci Hall)
+  }
   requestAnimationFrame(t => { last = t; frame(t); });
   initBackup();
   evBootExtras();
