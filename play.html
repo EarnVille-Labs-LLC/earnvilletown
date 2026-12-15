@@ -3228,7 +3228,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       lastSeen: FV.serverTimestamp()
     }, {merge: true}).catch(() => {});
   }
-  function trackPlay(uid){
+  function trackPlay(uid, guestRef){   // guestRef: a Play now player (not signed up): its own guests/ record, no location
+    const R = guestRef || acctRef(uid);
     let lastInput = Date.now(), pending = 0;
     for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastInput = Date.now(); }, {capture: true, passive: true});
     const pendingBy = {};   // ⏱ for the admin page: the same seconds, split by what they were doing
@@ -3242,13 +3243,14 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
       const tm = {}; for (const k of Object.keys(pendingBy)) { tm[k] = FV.increment(pendingBy[k]); delete pendingBy[k]; }
       const st = {}; for (const k of Object.keys(pendingStats)) { st[k] = FV.increment(pendingStats[k]); delete pendingStats[k]; }
       let town = ''; try { const t = window.__evS && window.__evS(); town = (t && t.name) || ''; } catch (e) {}
-      acctRef(uid).set({playSeconds: FV.increment(secs), lastSeen: FV.serverTimestamp(), liveAt: FV.serverTimestamp(), liveTown: String(town).slice(0, 60), device: dev, ...(Object.keys(tm).length ? {time: tm} : {}), ...(Object.keys(st).length ? {stats: st, statsAt: FV.serverTimestamp()} : {})}, {merge: true}).catch(() => {});
-      if (secs) acctRef(uid).collection('days').doc(day()).set({seconds: FV.increment(secs)}, {merge: true}).catch(() => {});
+      R.set({playSeconds: FV.increment(secs), lastSeen: FV.serverTimestamp(), liveAt: FV.serverTimestamp(), liveTown: String(town).slice(0, 60), device: dev, ...(Object.keys(tm).length ? {time: tm} : {}), ...(Object.keys(st).length ? {stats: st, statsAt: FV.serverTimestamp()} : {})}, {merge: true}).catch(() => {});
+      if (secs && guestRef) R.set({days: {[day()]: FV.increment(secs)}}, {merge: true}).catch(() => {});
+      else if (secs) R.collection('days').doc(day()).set({seconds: FV.increment(secs)}, {merge: true}).catch(() => {});
     };
     setInterval(flush, 180000);   // one save every 3 minutes (Firebase has a daily limit on saves)
     addEventListener('pagehide', () => { try { flush(); } catch (e) {} });
     // 📊 for the admin page: how often each game, job, hide & seek and visit is played (one count per start)
-    window.__evAcct = o => { try { acctRef(uid).set(o, {merge: true}).catch(() => {}); } catch (e) {} };   // small facts for the admin page (how many friends)
+    if (!guestRef) window.__evAcct = o => { try { R.set(o, {merge: true}).catch(() => {}); } catch (e) {} };   // small facts for the admin page (how many friends)
     const pendingStats = {};   // counted here and sent with the 3-minute save
     window.__evStat = k => { try { if (!k) return; k = String(k).slice(0, 80); pendingStats[k] = (pendingStats[k] || 0) + 1; } catch (e) {} };
     // "Playing now" on the admin page: a heartbeat every 45 seconds while the game is on screen and being used
@@ -3256,11 +3258,11 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     const beat = () => {
       if (document.visibilityState !== 'visible' || Date.now() - lastInput > 120000) return;
       let town = ''; try { const t = window.__evS && window.__evS(); town = (t && t.name) || ''; } catch (e) {}
-      acctRef(uid).set({liveAt: FV.serverTimestamp(), liveTown: String(town).slice(0, 60), device: dev}, {merge: true}).catch(() => {});
+      R.set({liveAt: FV.serverTimestamp(), liveTown: String(town).slice(0, 60), device: dev}, {merge: true}).catch(() => {});
     };
     setTimeout(beat, 5000);   // once when the game opens; after that "playing now" rides along with the 3-minute save
-    // City and state for the admin page, looked up from the internet connection (not GPS), at most every 6 hours
-    (async () => {
+    // City and state for the admin page, looked up from the internet connection (not GPS), at most every 6 hours. Never for Play now players (they may be under 13)
+    if (!guestRef) (async () => {
       try {
         const last = +localStorage.getItem('ev-loc-at') || 0; if (Date.now() - last < 6 * 3600e3 && localStorage.getItem('ev-loc-uid') === uid) return;
         let loc = null;
@@ -3268,7 +3270,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
         if (!loc || !loc.city) { try { const r = await fetch('https://ipapi.co/json/'); if (r.ok) { const j = await r.json(); loc = {city: j.city, region: j.region, country: j.country_name}; } } catch (e) {} }
         if (!loc || !(loc.city || loc.region)) return;
         const cut = v => String(v || '').slice(0, 60);
-        await acctRef(uid).set({city: cut(loc.city), region: cut(loc.region), country: cut(loc.country), locAt: FV.serverTimestamp()}, {merge: true});
+        await R.set({city: cut(loc.city), region: cut(loc.region), country: cut(loc.country), locAt: FV.serverTimestamp()}, {merge: true});
         localStorage.setItem('ev-loc-at', String(Date.now())); localStorage.setItem('ev-loc-uid', uid);
       } catch (e) {}
     })();
@@ -3277,6 +3279,22 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
   }
 
+  /* 🙂 Play now players (no account): a random ID from Firebase's anonymous sign-in, on its own Firebase connection so the game still sees "not signed in".
+     The admin page sees play time, what they play, device and town name. No location, no email. */
+  async function guestTrack(){
+    if (guestTrack.on) return; guestTrack.on = true;
+    try {
+      const gapp = firebase.apps.find(a => a.name === 'evguest') || firebase.initializeApp(cfg, 'evguest');
+      const ga = gapp.auth(); let u = ga.currentUser;
+      if (!u) u = await new Promise(ok => { const off = ga.onAuthStateChanged(x => { off(); ok(x); }); });
+      if (!u) u = (await ga.signInAnonymously()).user;
+      const ref = gapp.firestore().collection('guests').doc(u.uid);
+      const inapp = document.documentElement.classList.contains('inapp');
+      ref.get().then(g => { if (!g.exists) ref.set({created: FV.serverTimestamp(), app: inapp}, {merge: true}).catch(() => {}); }).catch(() => ref.set({created: FV.serverTimestamp(), app: inapp}, {merge: true}).catch(() => {}));
+      trackPlay(u.uid, ref);
+      window.__evGuestMark = uid => ref.set({savedAs: uid, savedAt: FV.serverTimestamp()}, {merge: true}).catch(() => {});   // they saved the town: count it for the admin page
+    } catch (e) { console.warn('guest stats', e); }
+  }
   let started = false;
   function start(user){
     try { localStorage.setItem('ev-signed-before', '1'); } catch (e) {}
@@ -3349,6 +3367,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     $('evAuth').hidden = true; document.body.classList.add('ev-in', 'evguest');
     window.__evReady = true;
     if (typeof window.__evBoot === 'function') window.__evBoot();
+    setTimeout(guestTrack, 1500);
   }
   $('evPlayNow').onclick = () => startGuest();
   window.evNewSignupAlert = (e, how) => newSignupAlert(e, how);
@@ -11331,6 +11350,7 @@ function guestCheckEmail(email){
 }
 function guestFinish(){
   try { save(); localStorage.setItem('ev-guest-carry', '1'); } catch (x) {}
+  try { const u = firebase.auth().currentUser; if (u && window.__evGuestMark) window.__evGuestMark(u.uid); } catch (x) {}
   evCardDlg('guestDlg', '<div class="evgbig">🎉</div><h2>Saving your town…</h2><p>One moment.</p>');
   setTimeout(() => location.reload(), 700);
 }
