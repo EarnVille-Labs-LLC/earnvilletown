@@ -661,9 +661,22 @@ body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
 .saygrid{gap:5px!important;margin-bottom:8px!important;grid-template-rows:repeat(4,50px);align-content:start}.saygrid button{height:50px;display:flex;align-items:center;justify-content:center;line-height:1.15}.saygrid button{padding:7px 5px!important;font-size:13px!important;border-radius:11px!important}
 .hspop:has(.saygrid) .hsbtns button{padding:8px;font-size:14px}
 .hxpicks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}.hxpick{flex:1 1 150px;max-width:220px;border:3px solid #e2d6f3;background:#fff;border-radius:16px;padding:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit}.hxpick img{width:100%;border-radius:10px;background:#4fb6d8}.hxpick b{font-size:16px;color:#2b2b44}.hxpick small{color:#6b6b80;font-size:12px}.hxpick:hover{border-color:#2fa35a}.hxpick.on{border-color:#2fa35a;box-shadow:0 0 0 3px #2fa35a44;background:#f1fbf4}
+.evgcard{background:#fff;border-radius:24px;padding:24px 24px 18px;max-width:440px;width:100%;box-shadow:0 20px 60px #0005;text-align:center;font-family:Nunito,sans-serif;color:#17283a;max-height:calc(100vh - 32px);overflow-y:auto;box-sizing:border-box}
+.evgcard h2{margin:6px 0 8px;font:600 24px Fredoka,sans-serif}.evgcard p{margin:0 0 12px;color:#53677b;font-weight:700}.evgbig{font-size:46px;line-height:1}
+.evgcard label{display:block;text-align:left;font-weight:800;margin:10px 0 0}.evgcard input[type=email],.evgcard input[type=password]{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:700 17px Nunito,sans-serif;padding:11px;border:2px solid #cfdbe6;border-radius:12px}
+.evgcard .evgck{display:flex;gap:8px;align-items:center;margin:12px 0 4px}.evgcard .evgck input{width:20px;height:20px}
+.evgbtn{display:block;width:100%;border:0;border-radius:15px;padding:14px;font:800 17px Nunito,sans-serif;margin-top:10px;cursor:pointer}.evgbtn.green{background:#1f9a5a;color:#fff;box-shadow:0 4px 0 #15703f}.evgbtn.blue{background:#2f6fd0;color:#fff;box-shadow:0 4px 0 #1f4f9a}.evgbtn.lite{background:#eef2f6;color:#17283a}
+.evgerr{color:#c8202f!important;min-height:20px;margin:8px 0 0!important}.evgsmall{font-size:13px}
+.evgsteps{display:flex;gap:6px;justify-content:center;margin-bottom:10px}.evgsteps b{width:28px;height:6px;border-radius:3px;background:#d7e3ee}.evgsteps b.on{background:#1f9a5a}
 .evgate{position:fixed;inset:0;z-index:9000;background:rgba(15,34,51,.55);display:grid;place-items:center;padding:16px;box-sizing:border-box;overflow-y:auto}
 html.inapp .ev-home{display:none!important}html.inapp a.ev-brand{pointer-events:none}
 .evnewver{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;border:0;border-radius:16px;background:#1f3550;color:#fff;font:500 16px Fredoka,Trebuchet MS,sans-serif;padding:12px 18px;box-shadow:0 10px 26px #0005;cursor:pointer;max-width:calc(100% - 24px)}.evnewver b{color:#ffd34d;margin-left:4px}
+.ev-playnow{display:block;width:100%;border:0;border-radius:18px;background:#1f9a5a;color:#fff;font:600 26px Fredoka,Trebuchet MS,sans-serif;padding:16px 14px 14px;box-shadow:0 5px 0 #15703f;cursor:pointer;margin:0 0 12px}
+.ev-playnow small{display:block;font:700 13.5px Nunito,sans-serif;opacity:.92;margin-top:3px}
+.ev-or{display:flex;align-items:center;gap:10px;color:#7a8a9a;font-weight:800;font-size:13px;margin:6px 0 12px}.ev-or::before,.ev-or::after{content:'';flex:1;height:1.5px;background:#d7e3ee}
+.hc-save small{background:#1f9a5a!important;color:#fff!important}.hc-save b{color:#1f7a3a!important;font-size:15px!important}
+.hc-save.pulse{animation:evsavep 1.4s ease-in-out 4}@keyframes evsavep{50%{transform:scale(1.08);box-shadow:0 0 0 6px rgba(31,154,90,.35)}}
+body:not(.evguest) .hc-save{display:none!important}
 </style></head><body><script>/* the test site shows a ribbon so it is never mistaken for the real game */if(/(^|[.-])test[.-]/.test(location.hostname)){document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function(l){l.href="/icons/test/apple-touch-icon.png"});document.querySelectorAll('link[rel="icon"]').forEach(function(l){l.href="/icons/test/icon-192.png"});document.querySelectorAll('link[rel="manifest"]').forEach(function(l){l.href="/manifest-test.webmanifest"});document.querySelectorAll('meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content="EV Test"});document.addEventListener("DOMContentLoaded",function(){var r=document.createElement("div");r.textContent="🧪 TEST SITE";r.style.cssText="position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483647;background:#7a2fd0;color:#fff;font:800 12px system-ui,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;opacity:.9;letter-spacing:.06em";document.body.appendChild(r);var m=document.createElement("meta");m.name="robots";m.content="noindex";document.head.appendChild(m);});}</script>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2133,6 +2146,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
           <button type="button" class="hc hc-tax" id="hcTax" title="Tax Account: build town things"><small>Tax</small><b id="hTax">$0</b></button>
           <button type="button" class="hc hc-worth hc-feed" id="hcWorth"><small>Town</small><b id="hWorth">🔔 <span id="hFeedN">Info</span></b></button>
           <button type="button" class="hc hc-new" id="hcNew" aria-label="What's New"><small>New</small><b>✨</b></button>
+          <button type="button" class="hc hc-save" id="hcSave" aria-label="Save your town"><small id="hcSaveT">Not saved</small><b id="hcSaveB">💾 Save town</b></button>
         </div>
       </div>
       <div id="evHsBar" class="evhsbar" hidden></div>
@@ -2819,6 +2833,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     <div id="evLoading" class="ev-loading">Loading…</div>
 
     <section id="evSign" class="ev-card" hidden>
+      <button type="button" id="evPlayNow" class="ev-playnow">▶ Play now<small>Start playing right away. A grown-up can save your town later.</small></button>
+      <div class="ev-or"><span>or sign in</span></div>
       <div class="ev-tabs" role="tablist" aria-label="Sign in or create an account">
         <button type="button" role="tab" id="evTabIn" aria-selected="true">Sign in</button>
         <button type="button" role="tab" id="evTabUp" aria-selected="false">Create account</button>
@@ -3078,6 +3094,9 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     try {
       const owner = localStorage.getItem('ev-owner');
       if (owner === uid) return;
+      if (owner === 'guest' && localStorage.getItem('ev-guest-carry') === '1') {   // a grown-up just saved the guest town: it becomes this account's town
+        localStorage.setItem('ev-owner', uid); localStorage.removeItem('ev-guest-carry'); localStorage.setItem('ev-guest-after', '1'); return;
+      }
       if (owner) {
         const mine = localStorage.getItem(KEY);
         if (mine) localStorage.setItem(KEY + '-u-' + owner, mine);
@@ -3153,6 +3172,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   function start(user){
     if (started) return;
     started = true;
+    try { localStorage.removeItem('ev-guest'); } catch (e) {}
     alertTest(); addEventListener('hashchange', alertTest);   // (also when the #alerttest link is opened on a page that's already open)
     useAccount(user.uid);
     // The game saves to the account through this: a Firestore database, the signed-in parent's id, no special downloads.
@@ -3209,11 +3229,26 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     })();
   }
 
+  /* ▶ Play now: a guest town kept on this device, no account. A grown-up saves it to an account later (for Play Together and backups). */
+  function startGuest(pendingEmail){
+    if (started) return;
+    started = true; window.__evGuest = true; window.__evGuestPending = pendingEmail || '';
+    try { localStorage.setItem('ev-guest', '1'); if (!localStorage.getItem('ev-guest-since')) localStorage.setItem('ev-guest-since', String(Date.now())); } catch (e) {}
+    useAccount('guest');
+    window.claude = {use: async () => { throw new Error('guest'); }};
+    $('evAuth').hidden = true; document.body.classList.add('ev-in', 'evguest');
+    window.__evReady = true;
+    if (typeof window.__evBoot === 'function') window.__evBoot();
+  }
+  $('evPlayNow').onclick = () => startGuest();
+  window.evNewSignupAlert = (e, how) => newSignupAlert(e, how);
   auth.onAuthStateChanged(user => {
     if (window.__evDemo) return;
-    if (started) { if (!user) location.href = '/'; return; }
+    if (started) { if (!user && !window.__evGuest) location.href = '/'; return; }
     if (linkPending) return;
-    if (!user) { show('evSign'); return; }
+    let guest = false; try { guest = localStorage.getItem('ev-guest') === '1'; } catch (e) {}
+    if (!user) { if (guest) { startGuest(); return; } show('evSign'); return; }
+    if (!user.emailVerified && guest) { startGuest(user.email); return; }   // a grown-up started saving the town but hasn't confirmed the email yet: keep playing
     if (!user.emailVerified) { touchAccount(user); $('evVerifyEmail').textContent = user.email; say('evVerifyMsg', ''); show('evVerify'); return; }
     start(user);
   });
@@ -7044,6 +7079,7 @@ function pickHallStyle(after, before){   // before: picked before placing the ha
       paint(); });
 }
 function goHall(){
+  if (guestBlock()) return;
   if (window.__evDemo || !hallFam()) { toast('🏛️ Sign in to go inside the Dolci Hall and play with friends.', 'good'); return; }
   walkInto('hall');   // walk to the front door and step in (in a friend's town it opens right away)
 }
@@ -10178,6 +10214,95 @@ function setKids(){
 let pinThen = null;
 /* 📱 inside the App Store app (it opens play.html?app=ios): stay in the game, no "← Home" to the website */
 try { if (/[?&]app=ios\b/.test(location.search)) localStorage.setItem('ev-app', 'ios'); if (localStorage.getItem('ev-app') === 'ios') document.documentElement.classList.add('inapp'); } catch (e) {}
+/* ▶ Guest play: everything in your own town works; playing with friends needs a grown-up to save the town to an account first */
+const GUEST = () => !!window.__evGuest;
+function guestBlock(){ if (!GUEST()) return false; guestAsk('friends'); return true; }
+function evCardDlg(id, html){
+  let d = document.getElementById(id); if (d) d.remove();
+  d = document.createElement('div'); d.id = id; d.className = 'evgate'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+  d.innerHTML = `<div class="evgcard">${html}</div>`; document.body.appendChild(d); return d;
+}
+function guestAsk(why){
+  if (window.__evGuestPending) { guestCheckEmail(window.__evGuestPending); return; }
+  const tn = esc((typeof S !== 'undefined' && S && S.name) || 'your town');
+  const d = evCardDlg('guestDlg', why === 'friends'
+    ? `<div class="evgbig">👫</div><h2>Play with friends!</h2><p>To play with friends, a grown-up needs to save <b>${tn}</b> first. It only takes a minute, and your town comes with you.</p>`
+    : `<div class="evgbig">💾</div><h2>Save ${tn}</h2><p>Right now your town is only on this device. Ask a grown-up to save it, so it's backed up, works on other devices, and you can play with friends.</p>`);
+  d.querySelector('.evgcard').insertAdjacentHTML('beforeend', '<button type="button" class="evgbtn blue" id="gaGo">🔐 Get a grown-up</button><button type="button" class="evgbtn lite" id="gaNo">Not now, keep playing</button>');
+  d.querySelector('#gaNo').onclick = () => d.remove();
+  d.querySelector('#gaGo').onclick = () => { d.remove(); parentGate('Saving the town is for grown-ups.', guestSaveForm); };
+}
+function guestSaveForm(){
+  const tn = esc((typeof S !== 'undefined' && S && S.name) || 'your town');
+  const d = evCardDlg('guestDlg', `<div class="evgsteps"><b class="on"></b><b></b><b></b></div><div class="evgbig">💾</div><h2>Save ${tn}</h2>
+    <p>For parents and guardians. Make a free family account so the town is backed up and your family can play with friends.</p>
+    <form id="gsForm" novalidate><label>Your email<input id="gsEmail" type="email" autocomplete="email" required></label>
+    <label>Make a password<input id="gsPass" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label>Type the password again<input id="gsPass2" type="password" autocomplete="new-password" minlength="8" required></label>
+    <label class="evgck"><input id="gsAdult" type="checkbox">I'm a parent or guardian, 18 or older.</label>
+    <p class="evgerr" id="gsErr"></p><button type="submit" class="evgbtn green">Save my town</button></form>
+    <p class="evgsmall">By saving you agree to our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    <button type="button" class="evgbtn lite" id="gsNo">Cancel</button>`);
+  d.querySelector('#gsNo').onclick = () => d.remove();
+  d.querySelector('#gsForm').onsubmit = async e => {
+    e.preventDefault(); const err = d.querySelector('#gsErr'), btn = d.querySelector('#gsForm [type=submit]');
+    const email = d.querySelector('#gsEmail').value.trim(), p1 = d.querySelector('#gsPass').value, p2 = d.querySelector('#gsPass2').value;
+    if (!email) { err.textContent = 'Type your email address.'; return; }
+    if (p1.length < 8) { err.textContent = 'Pick a password with at least 8 characters.'; return; }
+    if (p1 !== p2) { err.textContent = 'The two passwords don\'t match.'; return; }
+    if (!d.querySelector('#gsAdult').checked) { err.textContent = 'A parent or guardian needs to save the town.'; return; }
+    btn.disabled = true; err.style.color = '#53677b'; err.textContent = 'Saving…';
+    try {
+      try { save(); } catch (x) {}
+      const cred = await firebase.auth().createUserWithEmailAndPassword(email, p1);
+      try { window.evNewSignupAlert && window.evNewSignupAlert(email, 'saved a guest town'); } catch (x) {}
+      await cred.user.sendEmailVerification();
+      window.__evGuestPending = email; guestChip();
+      guestCheckEmail(email);
+    } catch (x) {
+      btn.disabled = false; err.style.color = '';
+      const c = (x && x.code) || '';
+      err.textContent = c.includes('email-already-in-use') ? 'That email already has an EarnVille account. Use a different email, or sign in to that account from the sign-in screen.' : c.includes('invalid-email') ? 'That email address doesn\'t look right.' : c.includes('weak-password') ? 'Pick a stronger password (at least 8 characters).' : 'It didn\'t save: ' + ((x && x.message) || x);
+    }
+  };
+  setTimeout(() => d.querySelector('#gsEmail').focus(), 60);
+}
+function guestCheckEmail(email){
+  const d = evCardDlg('guestDlg', `<div class="evgsteps"><b class="on"></b><b class="on"></b><b></b></div><div class="evgbig">📬</div><h2>Check your email</h2>
+    <p>We sent a link to <b>${esc(email)}</b>. Tap it to confirm it's you, then come back here.</p><p class="evgsmall">You can keep playing while you check. 🙂 Look in Spam if it's not there.</p>
+    <p class="evgerr" id="gcErr"></p><button type="button" class="evgbtn green" id="gcDone">✅ I tapped the link</button>
+    <button type="button" class="evgbtn lite" id="gcAgain">Send the email again</button><button type="button" class="evgbtn lite" id="gcNo">Keep playing</button>`);
+  const err = d.querySelector('#gcErr');
+  d.querySelector('#gcNo').onclick = () => d.remove();
+  d.querySelector('#gcAgain').onclick = async () => { try { await firebase.auth().currentUser.sendEmailVerification(); err.style.color = '#1f7a3a'; err.textContent = 'Sent again. Check your email.'; } catch (x) { err.style.color = ''; err.textContent = (x && x.code || '').includes('too-many') ? 'Wait a minute, then try again.' : 'It didn\'t send. Try again in a minute.'; } };
+  d.querySelector('#gcDone').onclick = async () => {
+    const u = firebase.auth().currentUser; if (!u) { err.textContent = 'Something went wrong. Please try saving again.'; window.__evGuestPending = ''; guestChip(); return; }
+    err.style.color = '#53677b'; err.textContent = 'Checking…';
+    try { await u.reload(); } catch (x) {}
+    if (!firebase.auth().currentUser.emailVerified) { err.style.color = ''; err.textContent = 'Not confirmed yet. Tap the link in the email first, then try again.'; return; }
+    try { await firebase.auth().currentUser.getIdToken(true); } catch (x) {}
+    guestFinish();
+  };
+}
+function guestFinish(){
+  try { save(); localStorage.setItem('ev-guest-carry', '1'); } catch (x) {}
+  evCardDlg('guestDlg', '<div class="evgbig">🎉</div><h2>Saving your town…</h2><p>One moment.</p>');
+  setTimeout(() => location.reload(), 700);
+}
+function guestChip(){
+  try { $('hcSaveT').textContent = window.__evGuestPending ? 'Almost saved' : 'Not saved'; $('hcSaveB').textContent = window.__evGuestPending ? '📬 Confirm email' : '💾 Save town'; } catch (e) {}
+}
+$('hcSave').onclick = () => guestAsk('save');
+if (GUEST()) { guestChip(); setTimeout(() => {   // after a day of playing as a guest: a gentle reminder to save the town
+  try { const since = +localStorage.getItem('ev-guest-since') || Date.now(), last = +localStorage.getItem('ev-guest-nag') || 0;
+    if (Date.now() - since > 864e5 && Date.now() - last > 864e5) { localStorage.setItem('ev-guest-nag', String(Date.now())); $('hcSave').classList.add('pulse'); toast('💾 Ask a grown-up to save your town, so you don\'t lose it.', 'warn'); } } catch (e) {}
+}, 8000); }
+// just saved from a guest town: once the kids are added, open Play Together
+try { if (localStorage.getItem('ev-guest-after') === '1') { let n = 0; const iv = setInterval(() => { n++;
+  if (n > 300) { clearInterval(iv); return; }
+  if (typeof syncReady === 'undefined' || !syncReady || !$('kidsDlg').hidden || !store || !store.named || document.querySelector('.overlay:not([hidden]),.evgate')) return;
+  clearInterval(iv); localStorage.removeItem('ev-guest-after'); toast(`🎉 ${S.name} is saved to your account!`, 'good'); setTimeout(() => { try { livePick(); } catch (e) {} }, 900);
+}, 1000); } } catch (e) {}
 /* 🔐 Grown-up check (App Store Kids rules): a quick math question before anything that leaves the game or can't be undone */
 function parentGate(why, then){
   const a = 3 + Math.floor(Math.random() * 7), b = 4 + Math.floor(Math.random() * 6);
@@ -11294,6 +11419,7 @@ function openGrown(){
   }, 60);
 }
 function closeGrown(){ $('grownDlg').hidden = true; grownOK = false; }
+if (window.__evGuest) $('delAcct').hidden = true;
 $('delAcct').onclick = () => parentGate('This is for grown-ups only.', openDeleteAccount);
 $('grownBtn').onclick = () => { if (!KIDS) askCode('Parents', 'Type the 4-digit code to open the parents controls.', openGrown); };
 $('grClose').onclick = closeGrown;
@@ -12586,6 +12712,7 @@ async function kidsCheck(){
 }
 async function kidsGate(then){   // first time after signing in: the parent adds the kids, then the game goes on
   if (typeof KIDS !== 'undefined' && KIDS) { then(); return; }
+  if (window.__evGuest) { then(); return; }   // (a guest adds the kids when the town is saved)
   if (DEMO) { then(); return; }
   await kidsLoad();
   if ((kidsList && kidsList.length) || (!kidsCloud && kidsRef())) { then(); return; }   // (couldn't reach the account: go on, and ask later)
@@ -16455,6 +16582,7 @@ let liveLastTgt = '';
 setInterval(() => { try { liveSend(false); } catch (e) {} }, 150);
 /* Pick a town to visit */
 async function livePick(){
+  if (guestBlock()) return;   // ▶ a guest: a grown-up saves the town first
   const u = meUser(); if (!u) return;
   const own = Object.keys(store.list).filter(k => k !== store.cur && !store.list[k].archived).map(k => ({fam: u.uid, uid: store.list[k].uid, name: store.list[k].name || 'Town', own: k}));
   let hid = {}, frNow = [], loadingNow = true; const online = {};   // online: towns someone is playing right now
@@ -17751,6 +17879,7 @@ const liveRivals = () => Object.values(livePl).filter(p => liveFresh(p.d) && liv
 /* The game never says whether an email has an account. An invite just waits until that person signs in and says yes. */
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 async function openFriends(go){
+  if (guestBlock()) return;
   $('evFrDlg').hidden = false; $('evFrBody').innerHTML = '<p class="evnote">Loading…</p>';
   await renderFriends();
   if (go === 'invite') { const f = $('evInvForm'); if (f) { f.closest('section').scrollIntoView({block: 'center'}); f.closest('section').classList.add('evflash'); setTimeout(() => { const i = $('evInvEmail'); if (i) i.focus(); }, 250); } }   // straight to Invite a friend's family
@@ -19886,7 +20015,7 @@ $('menuDlg').querySelectorAll('[data-menu]').forEach(b => b.onclick = () => {
   else if (k === 'stmt') openStatement();
   else if (k === 'hs') openHS();
   else if (k === 'backup') { openDlg(); townDlgOnly('backup'); }
-  else if (k === 'out') $('evOut').click();
+  else if (k === 'out') { if (window.__evGuest) { try { localStorage.removeItem('ev-guest'); } catch (e) {} location.href = '/play.html'; } else $('evOut').click(); }   // (a guest: back to the sign-in screen; the guest town stays on this device)
 });
 $('drawerDim').onclick = closeDrawer;
 $('payBtn').onclick = openPay;
