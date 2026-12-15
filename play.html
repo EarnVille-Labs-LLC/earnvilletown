@@ -662,6 +662,7 @@ body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
 .hspop:has(.saygrid) .hsbtns button{padding:8px;font-size:14px}
 .hxpicks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 4px}.hxpick{flex:1 1 150px;max-width:220px;border:3px solid #e2d6f3;background:#fff;border-radius:16px;padding:8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font:inherit}.hxpick img{width:100%;border-radius:10px;background:#4fb6d8}.hxpick b{font-size:16px;color:#2b2b44}.hxpick small{color:#6b6b80;font-size:12px}.hxpick:hover{border-color:#2fa35a}.hxpick.on{border-color:#2fa35a;box-shadow:0 0 0 3px #2fa35a44;background:#f1fbf4}
 .evgate{position:fixed;inset:0;z-index:9000;background:rgba(15,34,51,.55);display:grid;place-items:center;padding:16px;box-sizing:border-box;overflow-y:auto}
+html.inapp .ev-home{display:none!important}html.inapp a.ev-brand{pointer-events:none}
 </style></head><body><script>/* the test site shows a ribbon so it is never mistaken for the real game */if(/(^|[.-])test[.-]/.test(location.hostname)){document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function(l){l.href="/icons/test/apple-touch-icon.png"});document.querySelectorAll('link[rel="icon"]').forEach(function(l){l.href="/icons/test/icon-192.png"});document.querySelectorAll('link[rel="manifest"]').forEach(function(l){l.href="/manifest-test.webmanifest"});document.querySelectorAll('meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content="EV Test"});document.addEventListener("DOMContentLoaded",function(){var r=document.createElement("div");r.textContent="🧪 TEST SITE";r.style.cssText="position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483647;background:#7a2fd0;color:#fff;font:800 12px system-ui,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;opacity:.9;letter-spacing:.06em";document.body.appendChild(r);var m=document.createElement("meta");m.name="robots";m.content="noindex";document.head.appendChild(m);});}</script>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11153,6 +11154,8 @@ function setKids(){
 }
 /* The 4-digit code box: Next week and changing a locked budget ask for it */
 let pinThen = null;
+/* 📱 inside the App Store app (it opens play.html?app=ios): stay in the game, no "← Home" to the website */
+try { if (/[?&]app=ios\b/.test(location.search)) localStorage.setItem('ev-app', 'ios'); if (localStorage.getItem('ev-app') === 'ios') document.documentElement.classList.add('inapp'); } catch (e) {}
 /* 🔐 Grown-up check (App Store Kids rules): a quick math question before anything that leaves the game or can't be undone */
 function parentGate(why, then){
   const a = 3 + Math.floor(Math.random() * 7), b = 4 + Math.floor(Math.random() * 6);
