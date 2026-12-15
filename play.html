@@ -10256,9 +10256,45 @@ function guestAsk(why){
   const d = evCardDlg('guestDlg', why === 'friends'
     ? `<div class="evgbig">👫</div><h2>Play with friends!</h2><p>To play with friends, a grown-up needs to save <b>${tn}</b> first. It only takes a minute, and your town comes with you.</p>`
     : `<div class="evgbig">💾</div><h2>Save ${tn}</h2><p>Right now your town is only on this device. Ask a grown-up to save it, so it's backed up, works on other devices, and you can play with friends.</p>`);
-  d.querySelector('.evgcard').insertAdjacentHTML('beforeend', '<button type="button" class="evgbtn blue" id="gaGo">🔐 Get a grown-up</button><button type="button" class="evgbtn lite" id="gaNo">Not now, keep playing</button>');
+  d.querySelector('.evgcard').insertAdjacentHTML('beforeend', '<button type="button" class="evgbtn blue" id="gaGo">🔐 Get a grown-up</button><button type="button" class="evgbtn lite" id="gaIn">🔑 We already have an account: sign in</button><button type="button" class="evgbtn lite" id="gaNo">Not now, keep playing</button>');
+  d.querySelector('#gaIn').onclick = () => { d.remove(); parentGate('Signing in is for grown-ups.', guestSignIn); };
   d.querySelector('#gaNo').onclick = () => d.remove();
   d.querySelector('#gaGo').onclick = () => { d.remove(); parentGate('Saving the town is for grown-ups.', guestSaveForm); };
+}
+/* 🔑 Already have a family account: sign in, and this town joins the account's towns (nothing is lost) */
+function guestSignIn(){
+  const tn = esc((typeof S !== 'undefined' && S && S.name) || 'this town');
+  const d = evCardDlg('guestDlg', `<div class="evgbig">🔑</div><h2>Sign in</h2>
+    <p>For parents and guardians. Sign in to your family account. <b>${tn}</b> will be added to your towns.</p>
+    <form id="giForm" novalidate><label>Email<input id="giEmail" type="email" autocomplete="email" required></label>
+    <label>Password<input id="giPass" type="password" autocomplete="current-password" required></label>
+    <p class="evgerr" id="giErr"></p><button type="submit" class="evgbtn green">Sign in</button></form>
+    <button type="button" class="evgbtn lite" id="giForgot">Forgot your password?</button><button type="button" class="evgbtn lite" id="giNew">Make a new account instead</button><button type="button" class="evgbtn lite" id="giNo">Cancel</button>`);
+  const err = d.querySelector('#giErr');
+  d.querySelector('#giNo').onclick = () => d.remove();
+  d.querySelector('#giNew').onclick = guestSaveForm;
+  d.querySelector('#giForgot').onclick = async () => {
+    const email = d.querySelector('#giEmail').value.trim();
+    if (!email) { err.style.color = ''; err.textContent = 'Type your email first, then tap Forgot your password.'; return; }
+    try { await firebase.auth().sendPasswordResetEmail(email); } catch (x) {}
+    err.style.color = '#1f7a3a'; err.textContent = 'If that email has an account, we sent a link to reset the password.';
+  };
+  d.querySelector('#giForm').onsubmit = async e => {
+    e.preventDefault(); const btn = d.querySelector('#giForm [type=submit]');
+    const email = d.querySelector('#giEmail').value.trim(), pass = d.querySelector('#giPass').value;
+    if (!email || !pass) { err.style.color = ''; err.textContent = 'Type your email and password.'; return; }
+    btn.disabled = true; err.style.color = '#53677b'; err.textContent = 'Signing in…';
+    try {
+      try { save(); } catch (x) {}
+      const cred = await firebase.auth().signInWithEmailAndPassword(email, pass);
+      if (!cred.user.emailVerified) { window.__evGuestPending = cred.user.email; guestChip(); guestWatch(); try { await cred.user.sendEmailVerification(); } catch (x) {} guestCheckEmail(cred.user.email); return; }
+      guestFinish();
+    } catch (x) {
+      btn.disabled = false; err.style.color = '';
+      const c = x && x.code || '';
+      err.textContent = /wrong-password|invalid-credential|user-not-found|invalid-login/.test(c) ? 'That email and password don\'t match. Try again, or tap Forgot your password.' : /too-many/.test(c) ? 'Too many tries. Wait a few minutes and try again.' : /network/.test(c) ? 'No internet right now. Try again in a moment.' : 'Could not sign in. Please try again.';
+    }
+  };
 }
 function guestSaveForm(){
   const tn = esc((typeof S !== 'undefined' && S && S.name) || 'your town');
@@ -10270,8 +10306,9 @@ function guestSaveForm(){
     <label class="evgck"><input id="gsAdult" type="checkbox">I'm a parent or guardian, 18 or older.</label>
     <p class="evgerr" id="gsErr"></p><button type="submit" class="evgbtn green">Save my town</button></form>
     <p class="evgsmall">By saving you agree to our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
-    <button type="button" class="evgbtn lite" id="gsNo">Cancel</button>`);
+    <button type="button" class="evgbtn lite" id="gsIn">🔑 We already have an account: sign in</button><button type="button" class="evgbtn lite" id="gsNo">Cancel</button>`);
   d.querySelector('#gsNo').onclick = () => d.remove();
+  d.querySelector('#gsIn').onclick = guestSignIn;
   d.querySelector('#gsForm').onsubmit = async e => {
     e.preventDefault(); const err = d.querySelector('#gsErr'), btn = d.querySelector('#gsForm [type=submit]');
     const email = d.querySelector('#gsEmail').value.trim(), p1 = d.querySelector('#gsPass').value, p2 = d.querySelector('#gsPass2').value;
