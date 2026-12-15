@@ -664,6 +664,7 @@ body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
 .evgcard{background:#fff;border-radius:24px;padding:24px 24px 18px;max-width:440px;width:100%;box-shadow:0 20px 60px #0005;text-align:center;font-family:Nunito,sans-serif;color:#17283a;max-height:calc(100vh - 32px);overflow-y:auto;box-sizing:border-box}
 .evgcard h2{margin:6px 0 8px;font:600 24px Fredoka,sans-serif}.evgcard p{margin:0 0 12px;color:#53677b;font-weight:700}.evgbig{font-size:46px;line-height:1}
 .evgcard label{display:block;text-align:left;font-weight:800;margin:10px 0 0}.evgcard input[type=email],.evgcard input[type=password]{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:700 17px Nunito,sans-serif;padding:11px;border:2px solid #cfdbe6;border-radius:12px}
+.evgcard p.evgwarn{background:#fff4d6;color:#7a5200;border-radius:12px;padding:8px 10px;font-size:14px}
 .evgcard .evgck{display:flex;gap:8px;align-items:center;margin:12px 0 4px}.evgcard .evgck input{width:20px;height:20px}
 .evgbtn{display:block;width:100%;border:0;border-radius:15px;padding:14px;font:800 17px Nunito,sans-serif;margin-top:10px;cursor:pointer}.evgbtn.green{background:#1f9a5a;color:#fff;box-shadow:0 4px 0 #15703f}.evgbtn.blue{background:#2f6fd0;color:#fff;box-shadow:0 4px 0 #1f4f9a}.evgbtn.lite{background:#eef2f6;color:#17283a}
 .evgerr{color:#c8202f!important;min-height:20px;margin:8px 0 0!important}.evgsmall{font-size:13px}
@@ -680,8 +681,8 @@ html.inapp .ev-home{display:none!important}html.inapp a.ev-brand{pointer-events:
 .ev-pcico{flex:none;width:58px;height:58px;border-radius:50%;background:#1f9a5a;color:#fff;display:grid;place-items:center;font-size:26px;padding-left:4px;box-sizing:border-box;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
 .ev-sep{width:min(440px,100%);display:flex;align-items:center;gap:12px;color:#fff;font:600 16px Fredoka,Trebuchet MS,sans-serif;margin:22px 0 12px;text-shadow:0 1px 3px rgba(0,0,0,.25)}.ev-sep::before,.ev-sep::after{content:'';flex:1;height:2px;background:rgba(255,255,255,.55);border-radius:1px}
 .ev-sep[hidden],.ev-playcard[hidden]{display:none}
-.hc-guest small{background:#1f9a5a!important;color:#fff!important}.hc-guest b{color:#1f7a3a!important;font-size:15px!important}
-.hc-guest.pulse{animation:evsavep 1.4s ease-in-out 4}@keyframes evsavep{50%{transform:scale(1.08);box-shadow:0 0 0 6px rgba(31,154,90,.35)}}
+.hc-guest small{background:#d92d3a!important;color:#fff!important}.hc-guest b{color:#c41f2c!important;font-size:15px!important}.hc-guest{box-shadow:0 0 0 2px #d92d3a!important}
+.hc-guest.pulse{animation:evsavep 1.4s ease-in-out 4}@keyframes evsavep{50%{transform:scale(1.08);box-shadow:0 0 0 6px rgba(217,45,58,.35)}}
 body:not(.evguest) .hc-guest{display:none!important}
 </style></head><body><script>/* the test site shows a ribbon so it is never mistaken for the real game */if(/(^|[.-])test[.-]/.test(location.hostname)){document.querySelectorAll('link[rel="apple-touch-icon"]').forEach(function(l){l.href="/icons/test/apple-touch-icon.png"});document.querySelectorAll('link[rel="icon"]').forEach(function(l){l.href="/icons/test/icon-192.png"});document.querySelectorAll('link[rel="manifest"]').forEach(function(l){l.href="/manifest-test.webmanifest"});document.querySelectorAll('meta[name="apple-mobile-web-app-title"]').forEach(function(m){m.content="EV Test"});document.addEventListener("DOMContentLoaded",function(){var r=document.createElement("div");r.textContent="🧪 TEST SITE";r.style.cssText="position:fixed;left:50%;bottom:6px;transform:translateX(-50%);z-index:2147483647;background:#7a2fd0;color:#fff;font:800 12px system-ui,sans-serif;padding:4px 12px;border-radius:999px;pointer-events:none;opacity:.9;letter-spacing:.06em";document.body.appendChild(r);var m=document.createElement("meta");m.name="robots";m.content="noindex";document.head.appendChild(m);});}</script>
 <title>Play EarnVille</title><meta name="robots" content="noindex">
@@ -10314,10 +10315,34 @@ function guestChip(){
   try { $('hcGuestT').textContent = window.__evGuestPending ? 'Almost saved' : 'Not saved'; $('hcGuestB').textContent = window.__evGuestPending ? '📬 Confirm email' : '💾 Save town'; } catch (e) {}
 }
 $('hcGuest').onclick = () => { if (window.__evGuestPending) guestCheckEmail(window.__evGuestPending); else parentGate('Saving the town is for grown-ups.', guestSaveForm); };   // same steps as "Get a grown-up"
-if (GUEST()) { guestChip(); setTimeout(() => {   // after a day of playing as a guest: a gentle reminder to save the town
+// Guest town reminder: no warning on day 1. From day 2, one card when the game opens, at most once a day.
+// Stronger words after 3 days of play. On Safari, also the 7-day warning.
+function guestDays(){
+  try { const d = JSON.parse(localStorage.getItem('ev-guest-days') || '[]'), t = new Date().toISOString().slice(0, 10);
+    if (!d.includes(t)) { d.push(t); localStorage.setItem('ev-guest-days', JSON.stringify(d.slice(-60))); } return d.length; } catch (e) { return 1; }
+}
+function guestRemind(days){
+  if (!GUEST() || window.__evGuestPending) return;
+  const tn = esc((typeof S !== 'undefined' && S && S.name) || 'your town');
+  const ua = navigator.userAgent, safari = !document.documentElement.classList.contains('inapp') && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone)
+    && /Safari/.test(ua) && !/Chrome|CriOS|FxiOS|EdgiOS|EdgA|Android/.test(ua);
+  const big = days >= 3;
+  const d = evCardDlg('guestRemDlg', `<div class="evgbig">${big ? '⚠️' : '💾'}</div><h2>${big ? `Don't lose ${tn}!` : `Keep ${tn} safe`}</h2>
+    <p>${big ? `You've played <b>${days} days</b>. ` : ''}This town is only saved on this device. If the app is deleted or the device is reset, ${big ? 'all that work is' : 'it\'s'} gone.</p>
+    ${safari ? '<p class="evgwarn">On Safari, a town can also be erased if EarnVille isn\'t opened for 7 days.</p>' : ''}
+    <p>A grown-up can save it in about a minute.</p>
+    <button type="button" class="evgbtn blue" id="grGo">💾 Save my town</button><button type="button" class="evgbtn lite" id="grNo">Later</button>`);
+  d.querySelector('#grNo').onclick = () => { d.remove(); $('hcGuest').classList.add('pulse'); };
+  d.querySelector('#grGo').onclick = () => { d.remove(); parentGate('Saving the town is for grown-ups.', guestSaveForm); };
+}
+function guestBoot(){ if (!GUEST() || window.__evGuestBooted) return; window.__evGuestBooted = true; guestChip(); const days = guestDays(); let n = 0; const iv = setInterval(() => { n++;
+  if (n > 400) { clearInterval(iv); return; }
+  const tb = $('tourBub'); if (!store || !store.named || document.querySelector('.overlay:not([hidden]),.evgate,.ev-soft:not([hidden])') || (tb && !tb.hidden && tb.offsetParent)) return;   // wait until the town is named, the tour is done and nothing else is open
+  clearInterval(iv);
   try { const since = +localStorage.getItem('ev-guest-since') || Date.now(), last = +localStorage.getItem('ev-guest-nag') || 0;
-    if (Date.now() - since > 864e5 && Date.now() - last > 864e5) { localStorage.setItem('ev-guest-nag', String(Date.now())); $('hcGuest').classList.add('pulse'); toast('💾 Ask a grown-up to save your town, so you don\'t lose it.', 'warn'); } } catch (e) {}
-}, 8000); }
+    if (Date.now() - since > 864e5 && Date.now() - last > 72e6) { localStorage.setItem('ev-guest-nag', String(Date.now())); guestRemind(days); } } catch (e) {}
+}, 1500); }
+guestBoot();   // the game script loads before Play now is tapped, so startGuest() calls this again once it has started
 // just saved from a guest town: once the kids are added, open Play Together
 try { if (localStorage.getItem('ev-guest-after') === '1') { let n = 0; const iv = setInterval(() => { n++;
   if (n > 300) { clearInterval(iv); return; }
@@ -22767,7 +22792,7 @@ function prepareStore(){
   for (const s of Object.values(store.list)) lastStr[s.uid] = slimStr(s);   // starting point for spotting changes
 }
 window.claude?.hot?.snapshot?.(() => ({store}));
-window.__evBoot = () => { if (window.__evBooted) return; window.__evBooted = true; window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); };
+window.__evBoot = () => { try { guestBoot(); } catch (e) {} if (window.__evBooted) return; window.__evBooted = true; window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {}); };
 if (window.__evReady) window.__evBoot();
 })();
 </script>
