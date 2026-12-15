@@ -12,9 +12,18 @@ const OUTSIDE = u => (u.hostname === 'www.gstatic.com' && u.pathname.startsWith(
 const KEEP = p => p === '/' || p.endsWith('/play.html') || p.startsWith('/hall/') || p.startsWith('/icons/') || p.startsWith('/whatsnew/') ||
   p === '/firebase-config.js' || p === '/demo-town.json' || /\.(png|jpe?g|svg|webp|gif|woff2?|webmanifest)$/.test(p);
 
-self.addEventListener('install', () => self.skipWaiting());
+// saved right away when the worker is installed (not only after the game has used them once), so the game can start with no internet
+const FIREBASE_JS = ['firebase-app-compat.js', 'firebase-auth-compat.js', 'firebase-firestore-compat.js'].map(f => 'https://www.gstatic.com/firebasejs/13.3.0/' + f);
+const precache = async () => {
+  const cache = await caches.open(CACHE);
+  await Promise.all([...FIREBASE_JS.map(u => new Request(u, {mode: 'no-cors'})), new Request('/firebase-config.js'), new Request('/play.html')].map(async req => {
+    try { if (await cache.match(req)) return; const res = await fetch(req); if (res && (res.ok || res.type === 'opaque')) await cache.put(req, res); } catch (e) {}
+  }));
+};
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(precache()); });
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  await precache();
   await self.clients.claim();
 })()));
 
