@@ -83,7 +83,7 @@ async function enterAs(k){
   show('load');
   me.pid = k.id; me.name = k.name; me.look = cleanLook(await lookFor(k));
   try { const info = k.guest ? null : await NET.kidLook(k); me.canType = canType(info && info.kid); } catch (e) { me.canType = false; }   // ✍️ typing is for 13 and up (a parent can turn it off)
-  $('chatForm').hidden = !me.canType; $('chatNote').textContent = me.canType ? 'Be kind! Players under 13 see that you typed, not what you typed.' : 'Tap a message to send it. Typing your own is for players 13 and up.';
+  $('chatForm').hidden = !me.canType; $('chatNote').textContent = me.canType ? 'Be kind! Some players only see that you sent a message.' : 'Tap a message to send it.';
   if (innerWidth < 700) { cam.zoom = 2.2; centerOn(me.x, me.y); }
   localStorage.setItem('evhall-kid:' + NET.user.uid, k.id);
   $('gate').hidden = true; $('app').hidden = false;
@@ -626,7 +626,7 @@ let chatTab = 'all', unread = 0;
 /* ✍️ chat by age: under 13 sends the ready-made messages; 13 and up can also type. Typed messages start with ✍️, and players who can't type see that someone typed, not what. */
 const TYPED = '✍️ ';
 function canType(k){ if (!k || !k.born || k.noType) return false; const [y, m] = String(k.born).split('-').map(Number), d = new Date(); let a = d.getFullYear() - y; if (d.getMonth() + 1 < (m || 1)) a--; return a >= 13; }
-const showMsg = t => String(t).startsWith('✍️') ? (me.canType ? (window.EVSafe ? EVSafe.mask(t) : t) : '✍️ typed a message (for 13 and up)') : t;
+const showMsg = t => String(t).startsWith('✍️') ? (me.canType ? (window.EVSafe ? EVSafe.mask(t) : t) : '💬 sent a message') : t;
 /* 🛡️ report or block the family of someone in the hall */
 function safeMenu(id){
   const m = allMsgs.filter(x => x.id === id), d = docs[id] || {}, uid = d.uid || (m[0] && m[0].uid); if (!uid || !window.EVSafe) return;
