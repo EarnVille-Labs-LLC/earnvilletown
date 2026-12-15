@@ -18,7 +18,7 @@ The app opens the live game, so game updates you push to the website show up in 
 1. Download this repository to the Mac (on github.com/vitodolci/earnvilletown, click **Code → Download ZIP** and unzip it).
 2. Open the **Terminal** app, type `cd ` (with a space), drag the `app` folder into the Terminal window, and press Return.
 3. Type `npm install` and press Return. Wait for it to finish.
-4. Type `npm run setup` and press Return. This makes the Xcode project, the app icons and the splash screen.
+4. Type `npm run setup` and press Return. This makes the Xcode project, the app icons and the splash screen, and hides the clock and battery bar so the game fills the screen.
 5. Type `npm run open` and press Return. Xcode opens.
 
 ## In Xcode
