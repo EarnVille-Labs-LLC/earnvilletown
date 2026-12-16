@@ -1033,6 +1033,8 @@ body.evvisit .hstab{display:none}
 .archgo{display:block;width:100%;margin-top:8px;padding:10px;font-size:14px}
 #townDlg .tsec-trash{border-color:#e3c9c9;background:#fff7f7}#townDlg.first .tsec-trash{display:none}
 .firstwho{margin:0 0 12px}.firstwho .fwl{display:block;font-weight:800;font-size:14px;color:#1f3550;margin-bottom:6px}.fwbtns{display:flex;flex-wrap:wrap;gap:8px}.fwbtns button{border:2px solid #d5dde6;background:#fff;color:#17283a;border-radius:999px;padding:9px 14px;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}.fwbtns button small{font-weight:700;font-size:11px;color:#5a6670}.fwbtns button[aria-pressed=true]{border-color:#1f9a5a;background:#e9f8ef;box-shadow:0 0 0 2px #1f9a5a33}.fwbtns button{position:relative}.fwbtns button[aria-pressed=true]::after{content:'✓';position:absolute;top:-7px;right:-5px;width:20px;height:20px;border-radius:50%;background:#1f9a5a;color:#fff;font-size:12px;line-height:20px;text-align:center}
+#evMeDlg .metown{margin-bottom:6px}#evMeDlg #meTownName{width:100%;box-sizing:border-box}.firstpicks{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.fpick{border:2px solid #d5e2ee;background:#fff;border-radius:999px;padding:8px 14px;font:800 15px Nunito,sans-serif;color:#1d4a6b;cursor:pointer}
+.fpick[aria-pressed=true]{background:#1f9a5a;border-color:#1f9a5a;color:#fff}.fdice{padding:8px 12px}
 #townDlg .tsec-first{display:none}#townDlg.first .tsec-first{display:block}#townDlg.first .tsec-new,#townDlg.first .tsec-open,#townDlg.first .tsec-this,#townDlg.first #dlgClose{display:none}
 .townwho{margin:14px 0 2px;text-align:center;font-size:14px;color:#5a6670}.townwho b{color:#1f3550}#townDlg[data-only="backup"] .townwho{display:none}
 #townDlg[data-only="towns"] .tsec-bk{display:none}#townDlg[data-only="backup"] .tsec-this,#townDlg[data-only="backup"] .tsec-open,#townDlg[data-only="backup"] .tsec-new{display:none}#townDlg[data-only="backup"] .tsec-bk>h3{display:none}
@@ -2586,7 +2588,8 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
     </div>
     <form class="tsec tsec-first" id="firstForm">
       <h3>👋 Welcome to EarnVille!</h3>
-      <p class="hint" style="margin:0 0 10px">First, give your town a name. You can change it later.</p>
+      <p class="hint" style="margin:0 0 10px">Pick a name for your town, or type your own. You can change it later.</p>
+      <div class="firstpicks" id="firstPicks"></div>
       <div id="firstWho" class="firstwho" hidden><span class="fwl">Whose town is it?</span><div class="fwbtns" id="firstWhoBtns"></div></div>
       <div class="row"><input id="firstName" class="txt" maxlength="24" autocomplete="off" placeholder="Like Sunny Town" enterkeyhint="go"><button class="solid" type="submit" style="flex:none">Open my town ➜</button></div>
       <p class="sm" id="firstErr" style="color:#d9381e;margin:6px 0 0"></p>
@@ -3334,7 +3337,9 @@ if(bundled)setInterval(function(){fetch('https://earnvilletown.com/firebase-conf
     if (started) { if (!user && !window.__evGuest) location.href = '/'; return; }
     if (linkPending) return;
     let guest = false; try { guest = localStorage.getItem('ev-guest') === '1'; } catch (e) {}
-    if (!user) { if (guest) { startGuest(); return; } show('evSign'); return; }
+    // The App Store app, the very first time: no sign-in screen, straight into ▶ Play now (a grown-up can sign in or save from the red Not saved button)
+    let firstApp = false; try { firstApp = document.documentElement.classList.contains('inapp') && !localStorage.getItem('ev-signed-before') && !localStorage.getItem('ev-owner') && !/^#sign/.test(location.hash); } catch (e) {}
+    if (!user) { if (guest || firstApp) { startGuest(); return; } show('evSign'); return; }
     if (!user.emailVerified && guest) { startGuest(user.email); return; }   // a grown-up started saving the town but hasn't confirmed the email yet: keep playing
     if (!user.emailVerified) { touchAccount(user); $('evVerifyEmail').textContent = user.email; say('evVerifyMsg', ''); show('evVerify'); return; }
     start(user);
@@ -13123,8 +13128,23 @@ function openFirstTown(gated){
   if (!gated) { kidsGate(() => openFirstTown(true)); return; }
   openDlg(); $('townDlg').classList.add('first'); $('firstName').value = ''; $('firstErr').textContent = '';
   firstWhoDraw(kidsList && kidsList.length === 1 ? kidsList[0].id : null);
-  $('townDlg').hidden = false; setTimeout(() => $('firstName').focus(), 60);
+  firstPicksDraw(true);
+  $('townDlg').hidden = false;
+  if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => $('firstName').focus(), 60);   // on a computer, ready to type; on an iPad, no keyboard popping up
 }
+/* 🏷️ ready-made town names to tap (no typing needed), with a fresh set from 🎲. The first one is already filled in. */
+const TOWN_NAMES = ['Sunny Springs', 'Maple Hollow', 'Rainbow Ridge', 'Pine Valley', 'Honeybee Hills', 'Starlight Bay', 'Cookie Creek', 'Lucky Lake', 'Bluebird Bend', 'Pumpkin Patch', 'Sparkle City', 'Cloud Nine', 'Treetop Town', 'Lemonade Lane', 'Golden Meadow', 'Sunflower Fields', 'Moonbeam Harbor', 'Puddle Park', 'Cupcake Corners', 'Breezy Point', 'Acorn Woods', 'Cozy Cove', 'Jellybean Junction', 'Pebble Beach', 'Firefly Falls', 'Snowy Peaks', 'Berry Bluff', 'Happy Harbor', 'Windmill Way', 'Dragonfly Dale', 'Coral Coast', 'Maplewood', 'Sugar Hill', 'Lighthouse Point', 'Clover Corner', 'Robin Ridge'];
+function firstPicksDraw(fill){
+  const pool = [...TOWN_NAMES].sort(() => Math.random() - .5).slice(0, 4);
+  const k = kidById(firstFor); if (k && k.name) pool.unshift(`${k.name}'s Town`.slice(0, 24));
+  $('firstPicks').innerHTML = pool.slice(0, 4).map(n => `<button type="button" class="fpick" data-fn="${esc(n)}">${esc(n)}</button>`).join('') + '<button type="button" class="fpick fdice" id="firstDice" aria-label="Show other names">🎲</button>';
+  const mark = () => $('firstPicks').querySelectorAll('[data-fn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.fn === $('firstName').value));
+  $('firstPicks').querySelectorAll('[data-fn]').forEach(b => b.onclick = () => { $('firstName').value = b.dataset.fn; $('firstErr').textContent = ''; mark(); try { playSound('tap'); } catch (e) {} });
+  $('firstDice').onclick = () => { firstPicksDraw(true); try { playSound('tap'); } catch (e) {} };
+  if (fill || !$('firstName').value) $('firstName').value = pool[0];
+  mark();
+}
+$('firstName').addEventListener('input', () => $('firstPicks').querySelectorAll('[data-fn]').forEach(b => b.setAttribute('aria-pressed', 'false')));
 /* 👪 whose first town is it: one button for each child, and one for grown-ups / the whole family */
 let firstFor = null;
 function firstWhoDraw(pick){
@@ -13132,7 +13152,7 @@ function firstWhoDraw(pick){
   const btn = (id, name, sub) => `<button type="button" data-fw="${esc(id)}" aria-pressed="${firstFor === id}">${esc(name)}${sub ? `<small>${sub}</small>` : ''}</button>`;
   $('firstWhoBtns').innerHTML = kidsList.map(k => btn(k.id, k.name, 'Age ' + kidAge(k))).join('');
   const k = kidById(firstFor); $('firstName').placeholder = k ? `Like ${k.name}'s Town` : 'Like Sunny Town';
-  $('firstWhoBtns').querySelectorAll('[data-fw]').forEach(b => b.onclick = () => { firstWhoDraw(b.dataset.fw); $('firstErr').textContent = ''; try { playSound('tap'); } catch (e) {} });
+  $('firstWhoBtns').querySelectorAll('[data-fw]').forEach(b => b.onclick = () => { firstWhoDraw(b.dataset.fw); firstPicksDraw(true); $('firstErr').textContent = ''; try { playSound('tap'); } catch (e) {} });
 }
 /* 🛡️ town names must be kind: no bad or mean words, and nothing private (phone numbers, emails, links) */
 function townNameBad(n){ try { if (!window.EVSafe || !n) return ''; return EVSafe.badName ? EVSafe.badName(n) : (EVSafe.check(n).hit ? 'Please pick a kind name.' : ''); } catch (e) { return ''; } }   // (towns and kids' names)
@@ -20137,7 +20157,18 @@ function openMe(){
     S.ride = k; save(); playSound('tap'); toast(`${RIDES[k].e} You're ${k === 'walk' ? 'walking' : 'riding your ' + RIDES[k].n.toLowerCase()} now!`, 'good'); openMe(); });
   if ($('meTrick')) $('meTrick').onclick = () => { $('evMeDlg').hidden = true; doTrick(); };
   $('evMeBody').querySelectorAll('[data-mehat]').forEach(b => b.onclick = () => { const v = b.dataset.mehat || null; S.look = Object.assign({}, S.look || {}, {hat: v, cap: v && !(S.look && S.look.cap) ? (S.person === 'girl' ? '#e5487f' : '#2f6fd0') : (S.look && S.look.cap) || null}); save(); openMe(); });
-  if (firstMe) $('evMeBody').insertAdjacentHTML('afterbegin', '<p class="mefirst">👋 Welcome to EarnVille! First, make your person. Pick boy or girl, hair, clothes and a hat, then tap <b>Done ✓</b>.</p>');
+  if (firstMe && openMe.nameStep) {   // the very first time: the town's name and your person together
+    if (!openMe.pool) { const k = S.kid && S.kid.name ? [`${S.kid.name}'s Town`.slice(0, 24)] : []; openMe.pool = [...k, ...[...TOWN_NAMES].sort(() => Math.random() - .5)].slice(0, 4); }
+    if (openMe.draft == null) openMe.draft = openMe.pool[0];
+    $('evMeBody').insertAdjacentHTML('afterbegin', `<div class="metown"><p class="mefirst">👋 Welcome to EarnVille! Pick a name for your town and make your person, then tap <b>Play ✓</b>.</p>
+      <small class="melbl">🏡 Your town's name</small><div class="firstpicks">${openMe.pool.map(n => `<button type="button" class="fpick" data-tn="${esc(n)}" aria-pressed="${n === openMe.draft}">${esc(n)}</button>`).join('')}<button type="button" class="fpick fdice" id="meTnDice" aria-label="Show other names">🎲</button></div>
+      <input id="meTownName" class="txt" maxlength="24" autocomplete="off" placeholder="Or type your own" value="${esc(openMe.draft)}" aria-label="Town name"><p class="sm" id="meTownErr" style="color:#d9381e;margin:4px 0 0"></p>
+      <small class="melbl">🧒 Your person</small></div>`);
+    $('evMeBody').querySelectorAll('[data-tn]').forEach(b => b.onclick = () => { openMe.draft = b.dataset.tn; $('meTownName').value = openMe.draft; $('meTownErr').textContent = ''; $('evMeBody').querySelectorAll('[data-tn]').forEach(x => x.setAttribute('aria-pressed', x === b)); try { playSound('tap'); } catch (e) {} });
+    $('meTnDice').onclick = () => { openMe.pool = [...TOWN_NAMES].sort(() => Math.random() - .5).slice(0, 4); openMe.draft = openMe.pool[0]; try { playSound('tap'); } catch (e) {} const st = $('evMeDlg').querySelector('.sheet').scrollTop; openMe(); $('evMeDlg').querySelector('.sheet').scrollTop = st; };
+    $('meTownName').oninput = () => { openMe.draft = $('meTownName').value; $('meTownErr').textContent = ''; $('evMeBody').querySelectorAll('[data-tn]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tn === openMe.draft)); };
+    $('evMeClose').textContent = 'Play ✓'; $('evMeTitle').textContent = '👋 Your town and you';
+  } else if (firstMe) $('evMeBody').insertAdjacentHTML('afterbegin', '<p class="mefirst">👋 Welcome to EarnVille! First, make your person. Pick boy or girl, hair, clothes and a hat, then tap <b>Done ✓</b>.</p>');
   $('evMeDlg').hidden = false; drawMePreview();
   const setL = (k, v) => { S.look = Object.assign({}, S.look || {}, {[k]: v}); save(); openMe(); };
   $('evMeBody').querySelectorAll('[data-me]').forEach(b => b.onclick = () => setL(b.dataset.me, b.dataset.v || null));
@@ -20154,7 +20185,14 @@ function drawMePreview(){
   if (window.HallPerson) window.HallPerson.drawPerson(c, 180, 405, myHallLook(), {s: 2.75}); else lgPerson(c, 180, 400, L, {s: 3.3, walking: false, mood: 'ok'});
 }
 $('meBtn').onclick = () => { playSound('tap'); goHall(); };   // ♠️ Board Games (ace of spades): walk to the Dolci Hall (change your look in the 👕 closet at home)
-$('evMeClose').onclick = () => { $('evMeDlg').hidden = true; if (firstMe) firstMeDone(); };
+$('evMeClose').onclick = () => {
+  if (firstMe && openMe.nameStep) {   // the town's name was picked on the same screen: check it before playing
+    const name = String(openMe.draft || '').trim() || (openMe.pool && openMe.pool[0]) || 'Sunny Springs', why = townNameBad(name);
+    if (why) { $('meTownErr').textContent = '🙅 ' + why; $('evMeDlg').querySelector('.sheet').scrollTop = 0; return; }
+    S.name = name.slice(0, 24); store.named = true; openMe.nameStep = false; openMe.draft = openMe.pool = null; $('evMeClose').textContent = 'Done ✓'; $('evMeTitle').textContent = '🧒 Me';
+    save(); ui(); toast(`🏡 Welcome to ${S.name}!`, 'good'); try { playSound('stars'); } catch (e) {}
+  }
+  $('evMeDlg').hidden = true; if (firstMe) firstMeDone(); };
 /* The very first time: 1) make your kid, 2) place your buildings, 3) How to play, 4) Town Jobs */
 function firstRun(n = 0){
   if (store.tourDone) return;
@@ -20170,7 +20208,8 @@ function firstRun(n = 0){
     if ($('townDlg').classList.contains('first')) { $('townDlg').classList.remove('first'); closeDlg(); }
     openTownPick(); return;
   }
-  if (!store.meDone && !store.named && !KIDS) { openFirstTown(); return; }   // 1. name your town
+  if (!store.meDone && !store.named && !KIDS && kidsList && kidsList.length > 1) { openFirstTown(); return; }   // a family with several kids: first, whose town is it and its name
+  if (!store.meDone && !store.named && !KIDS) { if (kidsList && kidsList.length === 1) S.kid = {...kidsList[0]}; firstMe = true; openMe.tab = 'kid'; openMe.nameStep = true; openMe(); return; }   // name your town and make your person, on one screen
   if (!store.meDone) { firstMe = true; openMe.tab = 'kid'; openMe(); return; }   // 2. make your person
   if (setupName()) { showSetup(); return; }
   learnPrompt();   // ask first instead of starting How to Play
