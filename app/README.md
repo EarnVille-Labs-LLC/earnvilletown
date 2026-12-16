@@ -43,6 +43,15 @@ This folder turns EarnVille Town into an App Store app with **Capacitor**.
 
 Each new upload needs a higher **Build** number (2, 3, 4 …).
 
+## iCloud sync for Play now towns (after the paid Apple Developer account is ready)
+
+Play now towns (not saved to an account) can be kept in the family's own iCloud, so every iPad and iPhone on the same Apple ID has them. Nothing is sent to EarnVille. The free Personal Team can't use iCloud, so do this once your paid account is set up:
+
+1. In Terminal, in the `app` folder: `npm run icloud`
+2. In Xcode, in the left column under **App**, check that **EVCloud.swift** is there. If not, drag it in from the `ios/App/App` folder and tick **App**.
+3. **Signing & Capabilities → + Capability → iCloud**, then tick **Key-value storage**.
+4. Press ▶. The game finds iCloud by itself; nothing else to turn on.
+
 ## Before each new App Store build
 
 In Terminal, in the `app` folder: `npm run build`. This copies the latest game into the app and updates the Xcode project. Then Archive and upload as above.
