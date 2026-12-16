@@ -1069,7 +1069,7 @@ body.evvisit .hstab{display:none}
 .archgo{display:block;width:100%;margin-top:8px;padding:10px;font-size:14px}
 #townDlg .tsec-trash{border-color:#e3c9c9;background:#fff7f7}#townDlg.first .tsec-trash{display:none}
 .firstwho{margin:0 0 12px}.firstwho .fwl{display:block;font-weight:800;font-size:14px;color:#1f3550;margin-bottom:6px}.fwbtns{display:flex;flex-wrap:wrap;gap:8px}.fwbtns button{border:2px solid #d5dde6;background:#fff;color:#17283a;border-radius:999px;padding:9px 14px;font:800 15px Nunito,system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.1}.fwbtns button small{font-weight:700;font-size:11px;color:#5a6670}.fwbtns button[aria-pressed=true]{border-color:#1f9a5a;background:#e9f8ef;box-shadow:0 0 0 2px #1f9a5a33}.fwbtns button{position:relative}.fwbtns button[aria-pressed=true]::after{content:'✓';position:absolute;top:-7px;right:-5px;width:20px;height:20px;border-radius:50%;background:#1f9a5a;color:#fff;font-size:12px;line-height:20px;text-align:center}
-#evMeDlg .mefirsttop{grid-column:1/-1}#evMeDlg .mefirsttop .mefirst{margin:0 0 10px}#evMeDlg .metown{background:#eef6ff;border:2px solid #cfe2f6;border-radius:18px;padding:12px 14px 10px;margin:0 0 6px}#evMeDlg #meTownName{width:100%;box-sizing:border-box}
+#evMeDlg .mefirsttop{grid-column:1/-1}#evMeDlg .meplay{display:block;width:100%;margin:18px 0 4px;border:0;border-radius:16px;padding:16px;background:#1f9a5a;color:#fff;font:600 24px Fredoka,Trebuchet MS,sans-serif;box-shadow:0 5px 0 #13703f;cursor:pointer}#evMeDlg .meplay:active{transform:translateY(3px);box-shadow:0 2px 0 #13703f}#evMeDlg .mefirsttop .mefirst{margin:0 0 10px}#evMeDlg .metown{background:#eef6ff;border:2px solid #cfe2f6;border-radius:18px;padding:12px 14px 10px;margin:0 0 6px}#evMeDlg #meTownName{width:100%;box-sizing:border-box}
 #evMeDlg .mesec{margin:0 0 8px;font:600 18px Fredoka,Trebuchet MS,sans-serif;color:#17283a}#evMeDlg .mesec.meperson{margin:16px 0 10px;padding-top:14px;border-top:2px dashed #d5e2ee}
 .firstpicks{display:flex;flex-wrap:nowrap;gap:6px;margin:4px 0 8px}.firstpicks .fpick{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 8px!important;font-size:14px!important}.firstpicks .fdice{flex:none;padding:8px 12px!important}@media (max-width:520px){.firstpicks{gap:4px}.firstpicks .fpick{font-size:12.5px!important;padding:7px 5px!important}.firstpicks .fdice{padding:7px 8px!important}}.fpick{border:2px solid #d5e2ee;background:#fff;border-radius:999px;padding:8px 14px;font:800 15px Nunito,sans-serif;color:#1d4a6b;cursor:pointer}
 .fpick[aria-pressed=true]{background:#1f9a5a;border-color:#1f9a5a;color:#fff}.fdice{padding:8px 12px}
@@ -15766,7 +15766,13 @@ function lgCup(c, x, y, cup, s = 1){
   c.restore();
 }
 function lgPerson(c, x, feet, look, o){
-  if (look && look.h && window.HallPerson) { try { return window.HallPerson.drawPerson(c, x, feet, window.HallPerson.cleanLook(look.h), {s: o.s || 1, walking: o.walking, phase: o.phase, mood: o.mood === 'sad' ? 'sad' : o.mood === 'happy' ? 'grin' : undefined, flip: o.flip}); } catch (e) {} }   // a full look from Make your person
+  if (look && look.h && window.HallPerson) { try {   // a full look from Make your person
+    const top = window.HallPerson.drawPerson(c, x, feet, window.HallPerson.cleanLook(look.h), {s: o.s || 1, walking: o.walking, phase: o.phase, mood: o.mood === 'sad' ? 'sad' : o.mood === 'happy' ? 'grin' : undefined, flip: o.flip});
+    if (o.hold) { const h = feet - top, d = o.flip ? -1 : 1, hx = x + d * h * .2, hy = feet - h * .4;   // carrying something (a lemonade cup): held out in the hand, with an arm reaching to it
+      c.save(); c.strokeStyle = window.HallPerson.cleanLook(look.h).skin || '#f1c7a1'; c.lineWidth = Math.max(5, h * .07); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x + d * h * .1, feet - h * .66); c.lineTo(hx - d * 3, hy + 2); c.stroke(); c.restore();
+      lgCup(c, hx + d * 4, hy + h * .13, o.hold, (o.s || 1) * .9); }
+    return top; } catch (e) {} }
   const s = (o.s || 1) * (look.kid ? .82 : 1), sw = o.walking ? Math.sin(o.phase) : 0, bob = o.walking ? Math.abs(Math.cos(o.phase)) * 2 : 0;
   const leg = 34 * s, body = 40 * s, head = 15 * s, hip = feet - leg - bob, sh = hip - body;
   c.save(); c.lineCap = 'round';
@@ -21793,16 +21799,18 @@ function openMe(){
       if (!openMe.pool) { const k = S.kid && S.kid.name ? [`${S.kid.name}'s Town`.slice(0, 24)] : []; openMe.pool = [...k, ...[...short].sort(() => Math.random() - .5)].slice(0, 3); }
       if (openMe.draft == null) openMe.draft = openMe.pool[0];
       let top = $('meFirstTop'); if (!top) { top = document.createElement('div'); top.id = 'meFirstTop'; top.className = 'mefirsttop'; $('evMeCv').before(top); }
-      top.innerHTML = `<p class="mefirst">👋 Welcome to EarnVille! Pick a name for your town and make your person, then tap <b>Play ✓</b>.</p>
-        <div class="metown"><h3 class="mesec">🏡 Your town's name</h3><div class="firstpicks">${openMe.pool.map(n => `<button type="button" class="fpick" data-tn="${esc(n)}" aria-pressed="${n === openMe.draft}">${esc(n)}</button>`).join('')}<button type="button" class="fpick fdice" id="meTnDice" aria-label="Show other names">🎲</button></div>
+      top.innerHTML = `<p class="mefirst">👋 Welcome to EarnVille! Pick a name for your town and make your person, then tap <b>▶ Play</b> at the bottom.</p>
+        <div class="metown"><h3 class="mesec">🏡 Your Town</h3><div class="firstpicks">${openMe.pool.map(n => `<button type="button" class="fpick" data-tn="${esc(n)}" aria-pressed="${n === openMe.draft}">${esc(n)}</button>`).join('')}<button type="button" class="fpick fdice" id="meTnDice" aria-label="Show other names">🎲</button></div>
         <input id="meTownName" class="txt" maxlength="24" autocomplete="off" placeholder="Or type your own" value="${esc(openMe.draft)}" aria-label="Town name"><p class="sm" id="meTownErr" style="color:#d9381e;margin:4px 0 0"></p></div>
-        <h3 class="mesec meperson">🧒 Your person</h3>`;
+        <h3 class="mesec meperson">🧒 Your Personality</h3>`;
       top.querySelectorAll('[data-tn]').forEach(b => b.onclick = () => { openMe.draft = b.dataset.tn; $('meTownName').value = openMe.draft; $('meTownErr').textContent = ''; top.querySelectorAll('[data-tn]').forEach(x => x.setAttribute('aria-pressed', x === b)); try { playSound('tap'); } catch (e) {} });
       $('meTnDice').onclick = () => { openMe.pool = [...short].sort(() => Math.random() - .5).slice(0, 3); openMe.draft = openMe.pool[0]; try { playSound('tap'); } catch (e) {} drawTop(); };
       $('meTownName').oninput = () => { openMe.draft = $('meTownName').value; $('meTownErr').textContent = ''; top.querySelectorAll('[data-tn]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tn === openMe.draft)); };
     };
     if (!$('meFirstTop')) drawTop();
-    $('evMeClose').textContent = 'Play ✓'; $('evMeTitle').textContent = '👋 Your town and you';
+    $('evMeClose').hidden = true; $('evMeTitle').textContent = '👋 Welcome to EarnVille!';
+    $('evMeBody').insertAdjacentHTML('beforeend', '<button type="button" class="meplay" id="mePlay">▶ Play</button>');   // the Play button at the bottom, after the town and the person
+    $('mePlay').onclick = () => $('evMeClose').onclick();
   } else if (firstMe) $('evMeBody').insertAdjacentHTML('afterbegin', '<p class="mefirst">👋 Welcome to EarnVille! First, make your person. Pick boy or girl, hair, clothes and a hat, then tap <b>Done ✓</b>.</p>');
   $('evMeDlg').hidden = false; drawMePreview();
   const setL = (k, v) => { S.look = Object.assign({}, S.look || {}, {[k]: v}); save(); openMe(); };
@@ -21824,7 +21832,7 @@ $('evMeClose').onclick = () => {
   if (firstMe && openMe.nameStep) {   // the town's name was picked on the same screen: check it before playing
     const name = String(openMe.draft || '').trim() || (openMe.pool && openMe.pool[0]) || 'Sunny Springs', why = townNameBad(name);
     if (why) { $('meTownErr').textContent = '🙅 ' + why; $('evMeDlg').querySelector('.sheet').scrollTop = 0; return; }
-    S.name = name.slice(0, 24); store.named = true; openMe.nameStep = false; openMe.draft = openMe.pool = null; $('evMeClose').textContent = 'Done ✓'; $('evMeTitle').textContent = '🧒 Me'; if ($('meFirstTop')) $('meFirstTop').remove();
+    S.name = name.slice(0, 24); store.named = true; openMe.nameStep = false; openMe.draft = openMe.pool = null; $('evMeClose').textContent = 'Done ✓'; $('evMeClose').hidden = false; $('evMeTitle').textContent = '🧒 Me'; if ($('meFirstTop')) $('meFirstTop').remove();
     save(); ui(); toast(`🏡 Welcome to ${S.name}!`, 'good'); try { playSound('stars'); } catch (e) {}
   }
   $('evMeDlg').hidden = true; if (firstMe) firstMeDone(); };
