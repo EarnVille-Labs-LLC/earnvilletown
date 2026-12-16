@@ -13846,14 +13846,14 @@ function kidsSetup(then, edit){
 function kidsStep1(err){
   const yNow = new Date().getFullYear(), years = []; for (let y = yNow - 3; y >= yNow - 18; y--) years.push(y);
   const row = (k, i) => { const a = k.born ? kidAge(k) : null;   // 🎚️ slide to pick the age (3 to 18); nothing counts until the slider is moved
-    return `<div class="kidrow" data-k="${i}"><input data-f="name" maxlength="20" placeholder="Child's first name" value="${esc(k.name || '')}" autocomplete="off">
+    return `<div class="kidrow" data-k="${i}"><input data-f="name" maxlength="20" placeholder="First name" value="${esc(k.name || '')}" autocomplete="off">
       <button type="button" class="kx" data-x="${i}" aria-label="Remove"${kidsDraft.length < 2 ? ' hidden' : ''}>✕</button>
-      <div class="kidslide${a != null ? ' set' : ''}"><span class="kidsl">Age</span><input type="range" data-f="age" min="3" max="99" step="1" value="${a != null ? Math.min(99, Math.max(3, a)) : 10}"${a != null ? ' data-set="1"' : ''} aria-label="Age of ${esc(k.name || 'this child')}"><b class="kidagev">${a != null ? a : '?'}</b></div>
+      <div class="kidslide${a != null ? ' set' : ''}"><span class="kidsl">Age</span><input type="range" data-f="age" min="3" max="99" step="1" value="${a != null ? Math.min(99, Math.max(3, a)) : 10}"${a != null ? ' data-set="1"' : ''} aria-label="Age of ${esc(k.name || 'this person')}"><b class="kidagev">${a != null ? a : '?'}</b></div>
       <span class="kidage">${k.born ? `Age ${kidAge(k)} · ${kidChatTxt(k)}` : '🎚️ Slide to pick their age'}</span>${kidTeen(k) ? `<label class="kidtype"><input type="checkbox" data-f="type"${k.noType ? '' : ' checked'}> ✍️ Let ${esc(k.name || 'them')} type messages</label>` : ''}</div>`; };
   $('kidsTitle').textContent = "👪 Who's playing?";
-  $('kidsBody').innerHTML = `<p class="kpar">👋 <b>For parents:</b> add each child who will play. Each child gets their own towns.<br>We use each child's age to keep chat safe: <b>kids under 13 can only send ready-made messages</b>, and kids 13 and up can also type messages to friends (you can turn that off). Nothing else is shared.</p>
+  $('kidsBody').innerHTML = `<p class="kpar">👋 <b>For parents:</b> add each person who will play. Each person gets their own towns.<br>We use each person's age to keep chat safe: <b>kids under 13 can only send ready-made messages</b>, and kids 13 and up can also type messages to friends (you can turn that off). Nothing else is shared.</p>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${kidsDraft.map(row).join('')}</div>
-    <button type="button" class="kidadd" id="kidAdd" style="margin-top:8px;width:100%">➕ Add another child</button>
+    <button type="button" class="kidadd" id="kidAdd" style="margin-top:8px;width:100%">➕ Add another person</button>
     <p class="kiderr" id="kidErr">${err || ''}</p>
     <div class="kidbtns">${$('kidsClose').hidden ? '' : '<button type="button" class="sec" id="kidCancel">Cancel</button>'}<button type="button" class="go" id="kidNext">Next ▸</button></div>`;
   const B = $('kidsBody');
