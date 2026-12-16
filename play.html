@@ -20213,8 +20213,8 @@ function openMe(){
       if (!openMe.pool) { const k = S.kid && S.kid.name ? [`${S.kid.name}'s Town`.slice(0, 24)] : []; openMe.pool = [...k, ...[...short].sort(() => Math.random() - .5)].slice(0, 3); }
       if (openMe.draft == null) openMe.draft = openMe.pool[0];
       let top = $('meFirstTop'); if (!top) { top = document.createElement('div'); top.id = 'meFirstTop'; top.className = 'mefirsttop'; $('evMeCv').before(top); }
-      top.innerHTML = `<p class="mefirst">👋 Welcome to EarnVille! Pick a name for your town and make your person, then tap <b>▶ Play</b> at the bottom.</p>
-        <div class="metown"><h3 class="mesec">🏡 Your Town</h3><div class="firstpicks">${openMe.pool.map(n => `<button type="button" class="fpick" data-tn="${esc(n)}" aria-pressed="${n === openMe.draft}">${esc(n)}</button>`).join('')}<button type="button" class="fpick fdice" id="meTnDice" aria-label="Show other names">🎲</button></div>
+      top.innerHTML = `<p class="mefirst">Pick a name for your town and make your person, then tap <b>▶ Play</b> at the bottom.</p>
+        <div class="metown"><h3 class="mesec">🏡 Your Town Name</h3><div class="firstpicks">${openMe.pool.map(n => `<button type="button" class="fpick" data-tn="${esc(n)}" aria-pressed="${n === openMe.draft}">${esc(n)}</button>`).join('')}<button type="button" class="fpick fdice" id="meTnDice" aria-label="Show other names">🎲</button></div>
         <input id="meTownName" class="txt" maxlength="24" autocomplete="off" placeholder="Or type your own" value="${esc(openMe.draft)}" aria-label="Town name"><p class="sm" id="meTownErr" style="color:#d9381e;margin:4px 0 0"></p></div>
         <h3 class="mesec meperson">🧒 Your Personality</h3>`;
       top.querySelectorAll('[data-tn]').forEach(b => b.onclick = () => { openMe.draft = b.dataset.tn; $('meTownName').value = openMe.draft; $('meTownErr').textContent = ''; top.querySelectorAll('[data-tn]').forEach(x => x.setAttribute('aria-pressed', x === b)); try { playSound('tap'); } catch (e) {} });
@@ -20222,7 +20222,7 @@ function openMe(){
       $('meTownName').oninput = () => { openMe.draft = $('meTownName').value; $('meTownErr').textContent = ''; top.querySelectorAll('[data-tn]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tn === openMe.draft)); };
     };
     if (!$('meFirstTop')) drawTop();
-    $('evMeClose').hidden = true; $('evMeTitle').textContent = '👋 Welcome to EarnVille!';
+    $('evMeClose').hidden = true; $('evMeTitle').textContent = '👋 Welcome to EarnVille Town!';
     $('evMeBody').insertAdjacentHTML('beforeend', '<button type="button" class="meplay" id="mePlay">▶ Play</button>');   // the Play button at the bottom, after the town and the person
     $('mePlay').onclick = () => $('evMeClose').onclick();
   } else if (firstMe) $('evMeBody').insertAdjacentHTML('afterbegin', '<p class="mefirst">👋 Welcome to EarnVille! First, make your person. Pick boy or girl, hair, clothes and a hat, then tap <b>Done ✓</b>.</p>');
