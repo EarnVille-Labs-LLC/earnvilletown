@@ -13851,7 +13851,7 @@ function kidsStep1(err){
       <div class="kidslide${a != null ? ' set' : ''}"><span class="kidsl">Age</span><input type="range" data-f="age" min="3" max="99" step="1" value="${a != null ? Math.min(99, Math.max(3, a)) : 10}"${a != null ? ' data-set="1"' : ''} aria-label="Age of ${esc(k.name || 'this person')}"><b class="kidagev">${a != null ? a : '?'}</b></div>
       <span class="kidage">${k.born ? `Age ${kidAge(k)} · ${kidChatTxt(k)}` : '🎚️ Slide to pick their age'}</span>${kidTeen(k) ? `<label class="kidtype"><input type="checkbox" data-f="type"${k.noType ? '' : ' checked'}> ✍️ Let ${esc(k.name || 'them')} type messages</label>` : ''}</div>`; };
   $('kidsTitle').textContent = "👪 Who's playing?";
-  $('kidsBody').innerHTML = `<p class="kpar">👋 <b>For parents:</b> add each person who will play. Each person gets their own towns.<br>We use each person's age to keep chat safe: <b>kids under 13 can only send ready-made messages</b>, and kids 13 and up can also type messages to friends (you can turn that off). Nothing else is shared.</p>
+  $('kidsBody').innerHTML = `<p class="kpar">👋 <b>For parents:</b> add each person who will play. Each person gets their own towns.<br>💬 <b>Chat is only with friends you've confirmed.</b> A friend is added only when a grown-up sends or accepts an invite, so no strangers.<br>🎂 Age keeps it safe: <b>under 13 can only send ready-made messages</b>. 13 and up can also type messages (you can turn that off). Nothing else is shared.</p>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">${kidsDraft.map(row).join('')}</div>
     <button type="button" class="kidadd" id="kidAdd" style="margin-top:8px;width:100%">➕ Add another person</button>
     <p class="kiderr" id="kidErr">${err || ''}</p>
