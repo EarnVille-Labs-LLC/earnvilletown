@@ -1,23 +1,25 @@
-<!doctype html><html><head><meta charset=utf8><script>/* App Store app: in-app mode. Also takes a town played in the app with no internet (the copy of the game inside the app) and adds it here. */
+<!doctype html><html><head><meta charset=utf8><script>/* App Store app: in-app mode. Also adds towns from elsewhere into this device: a town played in the copy of the game inside the app
+   (with no internet), or a town from the family's iCloud. The same town: the newest copy wins. A new town is added. Nothing is lost. */
 try{(function(){var L=localStorage,de=document.documentElement,K='allowance-avenue-v1';
 if(/[?&]app=ios\b/.test(location.search)||location.protocol==='capacitor:')L.setItem('ev-app','ios');
 if(L.getItem('ev-app')==='ios')de.classList.add('inapp');
 if(location.protocol==='capacitor:')de.classList.add('evbundle');
+window.evMergeTowns=function(raw,d){d=d||{};var imp=null;try{imp=JSON.parse(raw)}catch(e){}if(!imp||!imp.list)return false;
+var own=L.getItem('ev-owner'),cr=L.getItem(K),cur=null;try{cur=cr&&JSON.parse(cr)}catch(e){}
+var empty=!cur||!cur.list||!Object.keys(cur.list).length||(!cur.named&&!cur.meDone);   /* nothing played here yet: only the brand-new starter town, not even named */
+if(empty&&(!own||own==='guest')){if(!Object.keys(imp.list).some(function(id){return imp.list[id]&&imp.list[id].savedAt}))return false;
+ L.setItem(K,raw);L.setItem('ev-owner','guest');L.setItem('ev-guest','1');if(d.s)L.setItem('ev-guest-since',d.s);if(d.d)L.setItem('ev-guest-days',d.d);return true;}
+if(empty)cur={cur:imp.cur,list:{},named:imp.named,meDone:imp.meDone,tourDone:imp.tourDone};
+var byUid={},ch=false,n=0;Object.keys(cur.list).forEach(function(id){var t=cur.list[id];if(t&&t.uid)byUid[t.uid]=id;});
+Object.keys(imp.list).forEach(function(id){var t=imp.list[id];if(!t)return;var have=t.uid&&byUid[t.uid];
+ if(have){if((t.savedAt||0)>(cur.list[have].savedAt||0)){cur.list[have]=t;ch=true;}return;}
+ if(!t.savedAt)return;var nid=cur.list[id]?'t'+Date.now().toString(36)+(n++):id;cur.list[nid]=t;ch=true;});
+if(!ch)return false;if(!cur.list[cur.cur])cur.cur=Object.keys(cur.list)[0];L.setItem(K,JSON.stringify(cur));
+if(own==='guest'||!own){L.setItem('ev-owner','guest');L.setItem('ev-guest','1');}return true;};
 var h=location.hash;if(h.indexOf('#evimport=')!==0)return;
 history.replaceState(null,'',location.pathname+location.search);
 var b=atob(h.slice(10).replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
-var d=JSON.parse(new TextDecoder().decode(u)),imp=d&&d.k&&JSON.parse(d.k);if(!imp||!imp.list)return;
-var own=L.getItem('ev-owner'),raw=L.getItem(K),cur=null;try{cur=raw&&JSON.parse(raw)}catch(e){}
-var empty=!cur||!cur.list||!Object.keys(cur.list).length;
-if(empty&&(!own||own==='guest')){L.setItem(K,d.k);L.setItem('ev-owner','guest');L.setItem('ev-guest','1');if(d.s)L.setItem('ev-guest-since',d.s);if(d.d)L.setItem('ev-guest-days',d.d);return;}
-if(empty){cur={cur:imp.cur,list:{}};}
-var byUid={};Object.keys(cur.list).forEach(function(id){var t=cur.list[id];if(t&&t.uid)byUid[t.uid]=id;});
-Object.keys(imp.list).forEach(function(id){var t=imp.list[id];if(!t)return;var have=t.uid&&byUid[t.uid];
-if(have){if((t.savedAt||0)>(cur.list[have].savedAt||0))cur.list[have]=t;return;}   /* the same town: the newest copy wins */
-if(!t.savedAt)return;   /* never played: nothing to keep */
-var nid=cur.list[id]?'t'+Date.now().toString(36)+i++:id;cur.list[nid]=t;});
-if(!cur.list[cur.cur])cur.cur=Object.keys(cur.list)[0];L.setItem(K,JSON.stringify(cur));
-if(own==='guest'||!own){L.setItem('ev-owner','guest');L.setItem('ev-guest','1');}
+var d=JSON.parse(new TextDecoder().decode(u));if(d&&d.k)window.evMergeTowns(d.k,d);
 })()}catch(e){}</script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4fb6d8" id="evTheme"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-title" content="EarnVille"><link rel="manifest" href="/manifest.webmanifest"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
 .playbar button .ic{margin-right:5px}
@@ -3939,6 +3941,7 @@ function save(){
   noteChange(S);   // a changed town gets saved to the parent's claude.ai account a moment later
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
   try { hidesOutPush(); } catch (e) {}
+  try { if (window.__evGuest) icloudPush(); } catch (e) {}
 }
 /* Where you're hiding is kept in the account too, so every device on the same account knows (not just the one you hid from) */
 let hidesOutLast = null, hidesOutT = 0;
@@ -11451,7 +11454,42 @@ function guestRemind(days){
   d.querySelector('#grNo').onclick = () => { d.remove(); $('hcGuest').classList.add('pulse'); };
   d.querySelector('#grGo').onclick = () => { d.remove(); parentGate('Saving the town is for grown-ups.', guestSaveForm); };
 }
-function guestBoot(){ if (!GUEST() || window.__evGuestBooted) return; window.__evGuestBooted = true; guestChip(); if (window.__evGuestPending) guestWatch(); const days = guestDays(); let n = 0; const iv = setInterval(() => { n++;
+/* ☁️ iCloud (App Store app only): a Play now family's towns are kept in their own iCloud, so every iPad and iPhone on the same Apple ID has them.
+   No account and nothing sent to us: it's the family's iCloud. The newest copy of each town wins. Needs the app's EVCloud piece (app/native). */
+const evCloud = () => { try { return window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.EVCloud || null; } catch (e) { return null; } };
+const ICLOUD_KEY = 'ev-guest-towns';
+async function evGz(str){
+  if (!window.CompressionStream) return 'r:' + str;
+  const u = new Uint8Array(await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let bin = '';
+  for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode.apply(null, u.subarray(i, i + 8192));
+  return 'g:' + btoa(bin);
+}
+async function evGunz(v){
+  if (v.startsWith('r:')) return v.slice(2);
+  const bin = atob(v.slice(2)), u = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+async function icloudPull(){
+  const P = evCloud(); if (!P || !GUEST()) return;
+  try { const st = await P.status(); if (!st || !st.available) return;
+    const r = await P.get({key: ICLOUD_KEY}); if (!r || !r.value) { icloudPush(true); return; }   // nothing in iCloud yet: put this device's towns there
+    const raw = await evGunz(r.value); try { save(); } catch (e) {}
+    if (window.evMergeTowns && window.evMergeTowns(raw)) { toast('☁️ Got your towns from iCloud!', 'good'); setTimeout(() => location.reload(), 1200); }
+    else icloudPush(true);
+  } catch (e) { console.warn('iCloud', e); }
+}
+let icT = 0;
+function icloudPush(now){
+  const P = evCloud(); if (!P || !GUEST()) return;
+  clearTimeout(icT); icT = setTimeout(async () => { try { const st = await P.status(); if (!st || !st.available) return; await P.set({key: ICLOUD_KEY, value: await evGz(localStorage.getItem(KEY) || '')}); } catch (e) {} }, now ? 500 : 8000);
+}
+function icloudStart(){
+  const P = evCloud(); if (!P || icloudStart.on) return; icloudStart.on = true;
+  icloudPull();
+  try { P.addListener('change', () => icloudPull()); } catch (e) {}   // another iPad on the same Apple ID changed a town
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) icloudPull(); else icloudPush(true); });
+}
+function guestBoot(){ if (!GUEST() || window.__evGuestBooted) return; window.__evGuestBooted = true; guestChip(); setTimeout(icloudStart, 2000); if (window.__evGuestPending) guestWatch(); const days = guestDays(); let n = 0; const iv = setInterval(() => { n++;
   if (n > 400) { clearInterval(iv); return; }
   const tb = $('tourBub'); if (!store || !store.named || document.querySelector('.overlay:not([hidden]),.evgate,.ev-soft:not([hidden])') || (tb && !tb.hidden && tb.offsetParent)) return;   // wait until the town is named, the tour is done and nothing else is open
   clearInterval(iv);
