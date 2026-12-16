@@ -9868,7 +9868,11 @@ function nudgeParents(){
 }
 function endNudge(){ $('nudgeTip').hidden = true; $('grownBtn').classList.remove('nudge'); }
 /* As soon as the buildings are down: offer How to play */
-function learnPrompt(){
+function learnPrompt(){   // no "want a how-to?" question: learn as you go, with tips as you play (❓ How to play stays in the ☰ menu)
+  store.tips = 1; if (!store.tourDone) { store.tourDone = true; if (!store.onboard) store.onboard = 'jobs'; save(); }
+  if (store.onboard === 'pay') setTimeout(promptPayOut, 300); else promptJobsSoon(6000);   // a few seconds to look around, then: go earn your first paycheck
+}
+function learnPromptAsk(){
   spotlight({el: () => { showPhone('town'); return $('stage'); }, title: '🎉 Your town is ready!', laterLabel: 'No thanks, I\'ll learn as I go',
     text: 'Want a quick how-to? It\'s short. Or skip it and we\'ll show you tips as you play.',
     later: () => { store.tips = 1; if (!store.tourDone) { store.tourDone = true; if (!store.onboard) store.onboard = 'jobs'; save(); } if (store.onboard === 'pay') setTimeout(promptPayOut, 300); else promptJobsSoon(); }},
