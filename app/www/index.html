@@ -4,23 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EarnVille Town</title>
-<style>
-  html, body { margin: 0; height: 100%; background: #68c8ea; font-family: -apple-system, system-ui, sans-serif; color: #17283a; }
-  .box { min-height: 100%; display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
-  .card { background: #fff; border-radius: 24px; padding: 28px 24px; max-width: 360px; box-shadow: 0 12px 40px rgba(0, 0, 0, .15); }
-  img { width: 96px; height: 96px; border-radius: 22px; }
-  h1 { font-size: 24px; margin: 14px 0 6px; }
-  p { margin: 0 0 18px; color: #53677b; font-weight: 600; }
-  button { border: 0; border-radius: 14px; padding: 14px 24px; font-size: 18px; font-weight: 800; background: #2f6fd0; color: #fff; }
-</style>
+<style>html,body{margin:0;height:100%;background:#68c8ea}</style>
 </head>
 <body>
-<!-- Shown only when the app can't reach earnvilletown.com (no internet the very first time). -->
-<div class="box"><div class="card">
-  <img src="icon.png" alt="">
-  <h1>EarnVille Town</h1>
-  <p>Connect to the internet to start playing. After the first time, your towns are saved on this device too.</p>
-  <button type="button" onclick="location.href = 'https://earnvilletown.com/play.html?app=ios'">Try again</button>
-</div></div>
+<script>
+/* EarnVille Town app: where to start.
+   The whole game is inside the app (play.html here), so it plays even the very first time with no internet.
+   Normally the app opens the live game at earnvilletown.com, which has every update the moment it's published
+   and keeps its own offline copy after the first visit. If that can't open (no internet and no offline copy yet),
+   the app opens offline.html instead, which starts the copy inside the app.
+   A town played in the copy inside the app is carried over to the live game (in the address after #, never sent to a server). */
+(function () {
+  var REMOTE = 'https://earnvilletown.com/play.html?app=ios', K = 'allowance-avenue-v1', L = window.localStorage;
+  var go = function () {
+    var hash = '';
+    try {
+      var raw = L.getItem(K);
+      if (raw) {
+        var st = JSON.parse(raw), played = st && st.list && Object.keys(st.list).some(function (id) { return st.list[id] && st.list[id].savedAt; });
+        if (played) {
+          var bytes = new TextEncoder().encode(JSON.stringify({k: raw, o: L.getItem('ev-owner'), s: L.getItem('ev-guest-since'), d: L.getItem('ev-guest-days')})), bin = '';
+          for (var i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+          hash = '#evimport=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+      }
+    } catch (e) {}
+    try { L.setItem('ev-tried-online', '1'); } catch (e) {}
+    location.replace(REMOTE + hash);
+  };
+  var local = function () { location.replace('/play.html?app=ios'); };
+  var tried = false; try { tried = !!L.getItem('ev-tried-online'); } catch (e) {}
+  // No internet and the live game has never been opened on this device: start the copy inside the app right away
+  if (navigator.onLine === false && !tried) local(); else go();
+})();
+</script>
 </body>
 </html>

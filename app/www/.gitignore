@@ -1,0 +1,11 @@
+# copies of the game made by bundle.js (the real files live in the folder above app/)
+play.html
+hall.html
+firebase-config.js
+demo-town.json
+apple-touch-icon.png
+privacy.html
+manifest.webmanifest
+hall/
+icons/
+whatsnew/

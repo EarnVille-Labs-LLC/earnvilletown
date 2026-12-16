@@ -4,10 +4,12 @@
   "private": true,
   "description": "EarnVille Town for iPhone and iPad (a Capacitor app that opens earnvilletown.com)",
   "scripts": {
-    "setup": "npx cap add ios --packagemanager SPM && npx capacitor-assets generate --ios && npm run fullscreen && npx cap sync ios",
+    "setup": "npm run bundle && npx cap add ios --packagemanager SPM && npx capacitor-assets generate --ios && npm run fullscreen && npx cap sync ios",
     "sync": "npx cap sync ios",
     "open": "npx cap open ios",
-    "fullscreen": "plutil -replace UIStatusBarHidden -bool YES ios/App/App/Info.plist && plutil -replace UIViewControllerBasedStatusBarAppearance -bool NO ios/App/App/Info.plist && plutil -replace WKAppBoundDomains -json '[\"earnvilletown.com\",\"www.earnvilletown.com\",\"localhost\"]' ios/App/App/Info.plist"
+    "fullscreen": "plutil -replace UIStatusBarHidden -bool YES ios/App/App/Info.plist && plutil -replace UIViewControllerBasedStatusBarAppearance -bool NO ios/App/App/Info.plist && plutil -replace WKAppBoundDomains -json '[\"earnvilletown.com\",\"www.earnvilletown.com\",\"localhost\"]' ios/App/App/Info.plist",
+    "bundle": "node bundle.js",
+    "build": "npm run bundle && npx cap sync ios"
   },
   "dependencies": {
     "@capacitor/core": "^8.0.0",

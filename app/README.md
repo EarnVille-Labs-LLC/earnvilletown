@@ -1,7 +1,12 @@
 # EarnVille Town for iPhone and iPad
 
-This folder turns earnvilletown.com into an App Store app with **Capacitor**.
-The app opens the live game, so game updates you push to the website show up in the app right away. You only send Apple a new build when the app itself changes (icon, name, settings).
+This folder turns EarnVille Town into an App Store app with **Capacitor**.
+
+**How it works**
+- **The whole game is inside the app.** `npm run bundle` copies it into `www/`, so the app plays the very first time it's opened, even in Airplane Mode (▶ Play now; signing in waits for the internet).
+- **Updates are free and automatic.** When it has internet, the app opens the live game at earnvilletown.com, so every update shows up right away (with the "A new version is ready" banner), and the live game keeps its own offline copy after that.
+- **A town played in the copy inside the app is carried over** to the live game the next time the app opens with internet (newest copy of each town wins; nothing is lost).
+- You only send Apple a new build when the app itself changes (icon, name, settings). Run `npm run build` before each one, so the copy inside the app is up to date.
 
 - **App name:** EarnVille Town
 - **Bundle ID:** `com.earnvillelabs.earnvilletown`
@@ -37,3 +42,7 @@ The app opens the live game, so game updates you push to the website show up in 
 5. When it looks right, add the build on the App Store page and press **Submit for Review**.
 
 Each new upload needs a higher **Build** number (2, 3, 4 …).
+
+## Before each new App Store build
+
+In Terminal, in the `app` folder: `npm run build`. This copies the latest game into the app and updates the Xcode project. Then Archive and upload as above.

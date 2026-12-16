@@ -1,4 +1,24 @@
-<!doctype html><html><head><meta charset=utf8><script>try{if(/[?&]app=ios\b/.test(location.search))localStorage.setItem('ev-app','ios');if(localStorage.getItem('ev-app')==='ios')document.documentElement.classList.add('inapp')}catch(e){}</script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4fb6d8" id="evTheme"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-title" content="EarnVille"><link rel="manifest" href="/manifest.webmanifest"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html><head><meta charset=utf8><script>/* App Store app: in-app mode. Also takes a town played in the app with no internet (the copy of the game inside the app) and adds it here. */
+try{(function(){var L=localStorage,de=document.documentElement,K='allowance-avenue-v1';
+if(/[?&]app=ios\b/.test(location.search)||location.protocol==='capacitor:')L.setItem('ev-app','ios');
+if(L.getItem('ev-app')==='ios')de.classList.add('inapp');
+if(location.protocol==='capacitor:')de.classList.add('evbundle');
+var h=location.hash;if(h.indexOf('#evimport=')!==0)return;
+history.replaceState(null,'',location.pathname+location.search);
+var b=atob(h.slice(10).replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+var d=JSON.parse(new TextDecoder().decode(u)),imp=d&&d.k&&JSON.parse(d.k);if(!imp||!imp.list)return;
+var own=L.getItem('ev-owner'),raw=L.getItem(K),cur=null;try{cur=raw&&JSON.parse(raw)}catch(e){}
+var empty=!cur||!cur.list||!Object.keys(cur.list).length;
+if(empty&&(!own||own==='guest')){L.setItem(K,d.k);L.setItem('ev-owner','guest');L.setItem('ev-guest','1');if(d.s)L.setItem('ev-guest-since',d.s);if(d.d)L.setItem('ev-guest-days',d.d);return;}
+if(empty){cur={cur:imp.cur,list:{}};}
+var byUid={};Object.keys(cur.list).forEach(function(id){var t=cur.list[id];if(t&&t.uid)byUid[t.uid]=id;});
+Object.keys(imp.list).forEach(function(id){var t=imp.list[id];if(!t)return;var have=t.uid&&byUid[t.uid];
+if(have){if((t.savedAt||0)>(cur.list[have].savedAt||0))cur.list[have]=t;return;}   /* the same town: the newest copy wins */
+if(!t.savedAt)return;   /* never played: nothing to keep */
+var nid=cur.list[id]?'t'+Date.now().toString(36)+i++:id;cur.list[nid]=t;});
+if(!cur.list[cur.cur])cur.cur=Object.keys(cur.list)[0];L.setItem(K,JSON.stringify(cur));
+if(own==='guest'||!own){L.setItem('ev-owner','guest');L.setItem('ev-guest','1');}
+})()}catch(e){}</script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#4fb6d8" id="evTheme"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><meta name="apple-mobile-web-app-title" content="EarnVille"><link rel="manifest" href="/manifest.webmanifest"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* ---- Town Jobs, Go inside, Hide & Seek ---- */
 .playbar button .ic{margin-right:5px}
 .bldboxes{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:0 0 4px}.bldboxes .bbx-flip,.bldboxes .bbx-home{grid-column:span 3}.bldboxes .bbx-biz{grid-column:span 2}.bldboxes .bbx-church,.bldboxes .bbx-tax{grid-column:span 3}
@@ -2919,6 +2939,26 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore-compat.js"></script>
 <script src="/firebase-config.js"></script>
+<script>/* No internet (or the copy of the game inside the app): a stand-in for Firebase, so ▶ Play now still works. Signing in waits for the internet. */
+(function(){var bundled=location.protocol==='capacitor:';if(window.firebase&&window.EV_FIREBASE_CONFIG&&!bundled)return;window.__evOffline=true;
+var off=function(){return Promise.reject({code:'auth/network-request-failed',message:'No internet'});},cbs=[];
+var auth={currentUser:null,onAuthStateChanged:function(cb){cbs.push(cb);setTimeout(function(){cb(null)},20);return function(){};},onIdTokenChanged:function(cb){setTimeout(function(){cb(null)},20);return function(){};},
+isSignInWithEmailLink:function(){return false},signOut:function(){return Promise.resolve()},createUserWithEmailAndPassword:off,signInWithEmailAndPassword:off,signInAnonymously:off,
+sendPasswordResetEmail:off,sendSignInLinkToEmail:off,setPersistence:function(){return Promise.resolve()},useDeviceLanguage:function(){}};
+var q=function(){return{get:function(){return Promise.reject({code:'unavailable'})},set:function(){return Promise.resolve()},update:function(){return Promise.resolve()},delete:function(){return Promise.resolve()},add:function(){return Promise.resolve({id:'x'})},
+onSnapshot:function(){return function(){}},collection:q,doc:q,where:q,orderBy:q,limit:q,startAfter:q}};
+var fs=function(){return{collection:q,doc:q,batch:function(){return{set:function(){},update:function(){},delete:function(){},commit:function(){return Promise.resolve()}}},enablePersistence:function(){return Promise.resolve()},settings:function(){}}};
+fs.FieldValue={serverTimestamp:function(){return new Date()},increment:function(n){return n},arrayUnion:function(){return[].slice.call(arguments)},arrayRemove:function(){return[]},delete:function(){return null}};
+fs.Timestamp={now:function(){return{toDate:function(){return new Date()},toMillis:function(){return Date.now()}}},fromDate:function(d){return{toDate:function(){return d},toMillis:function(){return +d}}}};
+var app={name:'[DEFAULT]',options:window.EV_FIREBASE_CONFIG||{},auth:function(){return auth},firestore:fs};
+var fb={apps:[],initializeApp:function(c,n){var a=n?{name:n,options:c,auth:function(){return auth},firestore:fs}:app;fb.apps.push(a);return a},app:function(){return app},auth:Object.assign(function(){return auth},{EmailAuthProvider:{credential:function(){return{}}},Auth:{Persistence:{LOCAL:'local'}}}),firestore:fs};
+window.firebase=fb;if(!window.EV_FIREBASE_CONFIG)window.EV_FIREBASE_CONFIG={apiKey:'offline',projectId:'offline',authDomain:'offline'};
+if(bundled)setInterval(function(){fetch('https://earnvilletown.com/firebase-config.js?p='+Date.now(),{mode:'no-cors',cache:'no-store'}).then(function(){
+ if(document.getElementById('evBackOnline'))return;var b=document.createElement('button');b.id='evBackOnline';b.type='button';
+ b.textContent='📶 You\'re online! Tap to save your town and keep playing';
+ b.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;border:0;border-radius:16px;padding:14px 20px;font:800 16px Nunito,system-ui,sans-serif;background:#1f9a5a;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+ b.onclick=function(){location.href='/index.html'};document.body.appendChild(b);}).catch(function(){})},20000);
+})();</script>
 <script>window.HALL_NS = 1;</script><script src="/hall/person.js?v=3"></script><script src="/hall/safety.js?v=7"></script><script src="/hall/trophies.js?v=1"></script><script src="/hall/style.js?v=2"></script><script src="/hall/gameart.js?v=4"></script>
 <script>
 /* EarnVille accounts. Parents sign up with email and password (Firebase Authentication) and must confirm
@@ -2929,6 +2969,7 @@ body.viewing-past .panel .card:not(.c-week):not(.c-report):not(.c-goals):not(.c-
   const $ = id => document.getElementById(id);
   const show = id => { for (const s of ['evLoading', 'evSign', 'evVerify', 'evLinkCard', 'evError']) $(s).hidden = s !== id; $('evPlayCard').hidden = $('evSep').hidden = id !== 'evSign'; $('evAuth').hidden = false; };
   const fail = text => { $('evErrorText').textContent = text; show('evError'); };
+  if (window.__evOffline) setTimeout(() => { const c = $('evPlayCard'); if (c && !$('evOffNote')) c.insertAdjacentHTML('afterend', '<p id="evOffNote" style="width:min(440px,100%);margin:12px 0 0;background:#fff4d6;color:#7a5200;border-radius:14px;padding:10px 14px;font:700 14.5px Nunito,sans-serif;box-sizing:border-box">📴 No internet right now. Tap <b>▶ Play now</b> to start. Signing in works when you\'re back online.</p>'); }, 0);
   const cfg = window.EV_FIREBASE_CONFIG;
   if (!window.firebase || !cfg) { fail(navigator.onLine === false ? 'No internet right now. Connect to Wi-Fi and open EarnVille again. After it has opened once with internet, it works offline too.' : 'The sign-in service could not load. Check your internet connection and refresh the page.'); return; }
   if (String(cfg.apiKey || '').startsWith('PASTE')) { fail('Accounts are not set up yet: this site still needs its Firebase settings.'); return; }

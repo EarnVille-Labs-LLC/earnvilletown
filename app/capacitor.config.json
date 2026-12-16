@@ -3,12 +3,11 @@
   "appName": "EarnVille Town",
   "webDir": "www",
   "server": {
-    "url": "https://earnvilletown.com/play.html?app=ios",
     "allowNavigation": [
       "earnvilletown.com",
       "www.earnvilletown.com"
     ],
-    "errorPath": "index.html"
+    "errorPath": "offline.html"
   },
   "ios": {
     "contentInset": "never",
