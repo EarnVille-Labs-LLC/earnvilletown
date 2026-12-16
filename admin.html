@@ -176,8 +176,10 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     </section>
 
     <section data-pane="play" hidden>
-      <div class="card"><h2>Where the time goes</h2><p class="note" style="margin:-4px 0 10px">Minutes spent on each thing, by all families (not you), counted only while the game is on screen and being used. Counting started December 8, 2026.</p><div id="timeAll"></div></div>
-      <div class="card"><h2>What families play</h2><p class="note" style="margin:-4px 0 10px">How many times each game, job, Hide &amp; Seek and visit was started, by all families (not you). Counting started December 8, 2026.</p><div id="statsAll"></div></div>
+      <div class="chips" id="playRange" role="group" aria-label="Time range"><button type="button" data-pr="today">Today</button><button type="button" data-pr="week">This week</button><button type="button" data-pr="30">Last 30 days</button><button type="button" class="on" data-pr="all">All time</button></div>
+      <p class="note" id="playRangeNote" style="margin:-2px 0 12px"></p>
+      <div class="card"><h2>Where the time goes <small id="timeRangeLbl"></small></h2><p class="note" style="margin:-4px 0 10px">Minutes spent on each thing, by all families (not you), counted only while the game is on screen and being used.</p><div id="timeAll"></div></div>
+      <div class="card"><h2>What families play <small id="statsRangeLbl"></small></h2><p class="note" style="margin:-4px 0 10px">How many times each game, job, Hide &amp; Seek and visit was started, by all families (not you).</p><div id="statsAll"></div></div>
     </section>
   </main>
 </div>
@@ -251,20 +253,20 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const doFull = !quick || Date.now() - fullAt > 5 * 60e3;
     rows = await Promise.all(snap.docs.map(async doc => {
       const a = doc.data(), uid = doc.id, prev = old[uid];
-      let byDay = prev ? prev.byDay : {}, townList = prev ? prev.townList : [], frList = prev ? prev.frList : null, kids = prev ? prev.kids : [];
+      let byDay = prev ? prev.byDay : {}, dayT = prev ? prev.dayT : {}, dayS = prev ? prev.dayS : {}, townList = prev ? prev.townList : [], frList = prev ? prev.frList : null, kids = prev ? prev.kids : [];
       if (doFull || !prev) {
         const [dayDocs, towns, frs, kd] = await Promise.all([tmo(doc.ref.collection('days').get()), tmo(db.collection('data/users/' + uid + '/sync/towns').get()), tmo(db.collection('friends/' + uid + '/with').get()), tmo(db.doc('data/users/' + uid + '/prefs/kids/all').get(), 6000)]);
         done++; if (!quick && !(done % 3)) $('asof').textContent = `Loading families… ${done} of ${snap.docs.length}`;
         kids = kd && kd.exists && Array.isArray(kd.data().list) ? kd.data().list : [];
         if (frs) frList = frs.docs.map(f => String(f.data().email || 'friend'));   // read straight from the friend lists (needs the owner rule); otherwise what the game sent
-        byDay = {}; if (dayDocs) for (const d of dayDocs.docs) byDay[d.id] = d.data().seconds || 0;
+        byDay = {}; dayT = {}; dayS = {}; if (dayDocs) for (const d of dayDocs.docs) { const x = d.data(); byDay[d.id] = x.seconds || 0; if (x.time) dayT[d.id] = x.time; if (x.stats) dayS[d.id] = x.stats; }
         townList = towns ? towns.docs.map(t => ({id: t.id, ...t.data()})).filter(t => !t.deleted && !String(t.id).startsWith('_share_')) : [];   // _share_ notes say which towns a friend may see; they aren't towns
       }
       let week = 0, prevWeek = 0, daysPlayed = 0; const me = (a.email || '').toLowerCase() === OWNER;   // the owner's own play isn't counted in the totals
       for (const [k, sec] of Object.entries(byDay)) { if (sec > 0) daysPlayed++; if (k >= weekK) week += sec; else if (k >= weekK2) prevWeek += sec; if (keys.has(k) && !me) { perDay[k] += sec; if (sec > 0) famDay[k]++; } }
       const liveAt = toDate(a.liveAt), live = !!(liveAt && now - liveAt < LIVE_MS);
       const lastSeen = [toDate(a.lastSeen), liveAt].filter(Boolean).sort((x, y) => y - x)[0] || null;
-      return {uid, stats: a.stats || {}, time: a.time || {}, frList, friends: frList || (Array.isArray(a.friends) ? a.friends : []), friendN: frList ? frList.length : typeof a.friendCount === 'number' ? a.friendCount : (Array.isArray(a.friends) ? a.friends.length : -1), email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen, liveAt, live, liveTown: a.liveTown || '', device: a.device || '', loc: [a.city, a.country && a.country !== 'United States' ? [a.region, a.country].filter(Boolean).join(', ') : a.region].filter(Boolean).join(', '), secs: a.playSeconds || 0, week, prevWeek, kids, today: byDay[todayK] || 0, yesterday: byDay[yK] || 0, daysPlayed, byDay,
+      return {uid, stats: a.stats || {}, time: a.time || {}, dayT, dayS, frList, friends: frList || (Array.isArray(a.friends) ? a.friends : []), friendN: frList ? frList.length : typeof a.friendCount === 'number' ? a.friendCount : (Array.isArray(a.friends) ? a.friends.length : -1), email: a.email || '(no email)', verified: !!a.verified, created: toDate(a.created), lastSeen, liveAt, live, liveTown: a.liveTown || '', device: a.device || '', loc: [a.city, a.country && a.country !== 'United States' ? [a.region, a.country].filter(Boolean).join(', ') : a.region].filter(Boolean).join(', '), secs: a.playSeconds || 0, week, prevWeek, kids, today: byDay[todayK] || 0, yesterday: byDay[yK] || 0, daysPlayed, byDay,
         townList, towns: townList.length, townNames: townList.map(t => t.name || 'Town').join(', '), lastSaved: townList.reduce((m, t) => Math.max(m, t.updatedAt || 0), 0)};
     }));
     if (doFull) fullAt = Date.now();
@@ -305,8 +307,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     $('bars').innerHTML = days.map((d, i) => { const s = perDay[dayKey(d)], m = Math.round(s / 60), f = famDay[dayKey(d)];
       return `<div class="bar${i < 7 ? ' old' : ''}" title="${esc(fmtDay(d))}: ${m} min, ${f} ${f === 1 ? 'family' : 'families'}"><u>${m}</u><i style="height:${Math.max(1, s / max * 130)}px"></i><em>${esc(d.toLocaleDateString([], {month: 'numeric', day: 'numeric'}))}</em></div>`; }).join('');
     $('asof').textContent = 'Updated ' + now.toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit'}) + ' · checks again every 30 seconds';
-    $('statsAll').innerHTML = statsHTML(fams.map(r => r.stats), true);
-    $('timeAll').innerHTML = timeHTML(fams.map(r => r.time), true);
+    playFams = fams; drawPlayPane();
     { // 🆕 families who made their account today, newest first, with how long they've played so far
       const nl = fams.filter(r => r.created && r.created >= today0).sort((x, y) => y.created - x.created);
       const tot = nl.reduce((s, r) => s + r.today, 0);
@@ -351,6 +352,25 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const gk = Object.keys(groups).sort((a, b) => ((ST_ORDER.indexOf(a) + 1) || 99) - ((ST_ORDER.indexOf(b) + 1) || 99) || a.localeCompare(b));
     return `<div class="stgrid">${gk.map(g => `<div class="stgrp"><h3>${esc(g === 'Job' ? 'Jobs' : g === 'Fun' ? 'Fun & games' : g)}</h3><table>${groups[g].sort((a, b) => b[1] - a[1]).map(([row, n, f]) => `<tr><td>${esc(row)}${many ? `<small> · ${f} ${f === 1 ? 'family' : 'families'}</small>` : ''}</td><td class="n">${n.toLocaleString()}×</td></tr>`).join('')}</table></div>`).join('')}</div>`;
   }
+  /* 📊 What they play: today, this week (last 7 days), last 30 days or all time */
+  let playFams = [], playRange = 'all';
+  const DAILY_FROM = '2026-12-16';   // the game started saving each day's time and plays on this day; all-time totals go back to December 8
+  function drawPlayPane(){
+    const lbl = {today: 'today', week: 'this week', '30': 'last 30 days', all: 'all time'}[playRange];
+    document.querySelectorAll('#playRange [data-pr]').forEach(b => b.classList.toggle('on', b.dataset.pr === playRange));
+    let times, stats;
+    if (playRange === 'all') { times = playFams.map(r => r.time); stats = playFams.map(r => r.stats); }
+    else {
+      const back = playRange === 'today' ? 0 : playRange === 'week' ? 6 : 29, from = dayKey(new Date(Date.now() - back * 864e5));
+      const sum = (byD) => { const o = {}; for (const [k, m] of Object.entries(byD || {})) if (k >= from) for (const [n, v] of Object.entries(m || {})) o[n] = (o[n] || 0) + (v > 0 ? v : 0); return o; };
+      times = playFams.map(r => sum(r.dayT)); stats = playFams.map(r => sum(r.dayS));
+    }
+    $('timeAll').innerHTML = timeHTML(times, true).replace('Counting started December 8, 2026.', playRange === 'all' ? 'Counting started December 8, 2026.' : 'Counting by day started December 16, 2026.');
+    $('statsAll').innerHTML = statsHTML(stats, true).replace('Counting started December 8, 2026.', playRange === 'all' ? 'Counting started December 8, 2026.' : 'Counting by day started December 16, 2026.');
+    $('timeRangeLbl').textContent = $('statsRangeLbl').textContent = '· ' + lbl;
+    $('playRangeNote').textContent = playRange === 'all' ? 'All time counts from December 8, 2026.' : 'Today, this week and last 30 days count from December 16, 2026, when the game started saving each day separately.';
+  }
+  document.querySelectorAll('#playRange [data-pr]').forEach(b => b.onclick = () => { playRange = b.dataset.pr; drawPlayPane(); });
   /* ---------- helpers for the new layout ---------- */
   let allReps = [], chip = 'all', tab = 'today';
   const COLS = ['#e5487f', '#2f6fd0', '#8a4fd0', '#ef6c2f', '#1f9a8a', '#c8553d', '#16a3a3', '#7b4bb8'];

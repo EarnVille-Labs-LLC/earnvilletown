@@ -3293,7 +3293,7 @@ if(bundled)setInterval(function(){fetch('https://earnvilletown.com/firebase-conf
       let town = ''; try { const t = window.__evS && window.__evS(); town = (t && t.name) || ''; } catch (e) {}
       R.set({playSeconds: FV.increment(secs), lastSeen: FV.serverTimestamp(), liveAt: FV.serverTimestamp(), liveTown: String(town).slice(0, 60), device: dev, ...(Object.keys(tm).length ? {time: tm} : {}), ...(Object.keys(st).length ? {stats: st, statsAt: FV.serverTimestamp()} : {})}, {merge: true}).catch(() => {});
       if (secs && guestRef) R.set({days: {[day()]: FV.increment(secs)}}, {merge: true}).catch(() => {});
-      else if (secs) R.collection('days').doc(day()).set({seconds: FV.increment(secs)}, {merge: true}).catch(() => {});
+      else if (secs || Object.keys(tm).length || Object.keys(st).length) R.collection('days').doc(day()).set({seconds: FV.increment(secs), ...(Object.keys(tm).length ? {time: tm} : {}), ...(Object.keys(st).length ? {stats: st} : {})}, {merge: true}).catch(() => {});   // each day's time and plays too, so the admin page can show today / this week / last 30 days
     };
     setInterval(flush, 180000);   // one save every 3 minutes (Firebase has a daily limit on saves)
     addEventListener('pagehide', () => { try { flush(); } catch (e) {} });
