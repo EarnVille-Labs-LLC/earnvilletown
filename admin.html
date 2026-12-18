@@ -281,8 +281,9 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const gsnap = await tmo(db.collection('guests').get(), 8000);
     const guests = gsnap ? gsnap.docs.map(d => { const g = d.data(), liveAt = toDate(g.liveAt), days = g.days || {};
       return {uid: 'g:' + d.id, guest: true, email: 'Play now player', town: g.liveTown || '', device: g.device || '', app: !!g.app, created: toDate(g.created), lastSeen: [toDate(g.lastSeen), liveAt].filter(Boolean).sort((x, y) => y - x)[0] || null,
-        live: !!(liveAt && now - liveAt < LIVE_MS), today: days[todayK] || 0, secs: g.playSeconds || 0, saved: !!g.savedAs}; }) : [];
+        live: !!(liveAt && now - liveAt < LIVE_MS), today: days[todayK] || 0, yesterday: days[yK] || 0, secs: g.playSeconds || 0, saved: !!g.savedAs}; }) : [];
     const gLive = guests.filter(g => g.live && !g.saved), gToday = guests.filter(g => g.today > 0 && !g.saved);
+    const playedToday = r => r.today > 0 || !!(r.lastSeen && r.lastSeen >= today0);   // a family counts as "played today" if they have time today or opened the game today
     $('tLive').textContent = liveRows.length + gLive.length;
     $('tLiveSub').textContent = (liveRows.length === 1 ? '1 family' : liveRows.length + ' families') + (gLive.length ? ` + ${gLive.length} Play now` : '');
     { const n = guests.length, sv = guests.filter(g => g.saved).length;
@@ -291,8 +292,10 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
       <span class="r">${todayRow ? `<span class="tm">${g.today >= 60 ? mins(g.today) : 'under 1 min'}</span>${g.live ? '🟢 playing now' : g.lastSeen ? 'last played ' + ago(g.lastSeen) : ''}` : `${mins(g.today)} today${g.device ? '<br>' + esc(g.device) : ''}`}</span></div>`;
     $('tAcc').textContent = n.toLocaleString();
     { const nw = fams.filter(r => r.created && r.created >= weekAgo).length, el = $('tAccSub'); el.textContent = nw ? `▲ ${nw} new this week` : conf + ' confirmed their email'; el.className = nw ? 'up' : ''; }
-    $('tTodayP').textContent = fams.filter(r => r.today > 0).length;
-    { const yp = fams.filter(r => r.yesterday > 0).length, tp = fams.filter(r => r.today > 0).length, d = tp - yp; const el = $('tTodayH'); el.textContent = d > 0 ? `▲ ${d} more than yesterday` : d < 0 ? `▼ ${-d} fewer than yesterday` : 'same as yesterday'; el.className = d > 0 ? 'up' : d < 0 ? 'dn' : ''; }
+    { // 📅 Played today: the same people as the "Who played today" list below (families who played or opened the game today, plus Play now players)
+      const tf = fams.filter(playedToday).length, tp = tf + gToday.length, yp = fams.filter(r => r.yesterday > 0).length + guests.filter(g => g.yesterday > 0 && !g.saved).length, d = tp - yp;
+      $('tTodayP').textContent = tp; const el = $('tTodayH');
+      el.textContent = (gToday.length ? `${tf} ${tf === 1 ? 'family' : 'families'} + ${gToday.length} Play now · ` : '') + (d > 0 ? `▲ ${d} more than yesterday` : d < 0 ? `▼ ${-d} fewer than yesterday` : 'same as yesterday'); el.className = d > 0 ? 'up' : d < 0 ? 'dn' : ''; }
     { const pw = fams.reduce((s, r) => s + r.prevWeek, 0), d = Math.round((wk - pw) / 3600 * 10) / 10, el = $('tHours7Sub'); el.textContent = d > 0 ? `▲ ${d} more than last week` : d < 0 ? `▼ ${-d} fewer than last week` : 'same as last week'; el.className = d > 0 ? 'up' : d < 0 ? 'dn' : ''; }
     $('tWeek').textContent = fams.filter(r => r.created && r.created >= weekAgo).length;
     $('tToday').textContent = fams.filter(r => r.created && r.created >= today0).length + ' today';
@@ -317,7 +320,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
           <span class="r"><span class="tm">${r.today >= 60 ? mins(r.today) : r.today > 0 ? 'under 1 min' : 'not yet'}</span>${r.live ? '🟢 playing now' : r.lastSeen ? 'last played ' + ago(r.lastSeen) : ''}</span></div>`; }).join('') : '<p class="note">Nobody new yet today.</p>';
     }
     { // 📅 everyone who played today, most minutes first
-      const tl = fams.filter(r => r.today > 0 || (r.lastSeen && r.lastSeen >= today0)).sort((x, y) => (y.today - x.today) || (y.live - x.live));
+      const tl = fams.filter(playedToday).sort((x, y) => (y.today - x.today) || (y.live - x.live));
       const tot = tl.reduce((s, r) => s + r.today, 0);
       const gt = gToday.reduce((s, g) => s + g.today, 0);
       $('todayN').textContent = (tl.length || gToday.length) ? `· ${tl.length} ${tl.length === 1 ? 'family' : 'families'}${gToday.length ? ` + ${gToday.length} Play now` : ''}, ${mins(tot + gt)} in all` : '';
