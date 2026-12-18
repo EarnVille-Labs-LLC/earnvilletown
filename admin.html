@@ -36,6 +36,14 @@ h1{font-family:Fredoka,sans-serif;font-weight:600;font-size:34px;line-height:1.1
 .bar i{display:block;width:100%;background:#2f8fd8;border-radius:6px 6px 2px 2px;min-height:2px}
 .bar em{font-style:normal;font-size:11px;font-weight:800;color:#53677b;white-space:nowrap}
 .bar u{text-decoration:none;font-size:11px;font-weight:800;color:#17283a;white-space:nowrap}
+.pbars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;align-items:end;height:190px}
+.pbar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
+.pbar .stk{display:flex;flex-direction:column;justify-content:flex-end;width:100%;border-radius:6px 6px 2px 2px;overflow:hidden}
+.pbar .stk i{display:block;width:100%}.pbar .stk .f{background:#13906f}.pbar .stk .g{background:#94a3b2}
+.pbar u{text-decoration:none;font-size:12px;font-weight:800;color:#17283a}.pbar em{font-style:normal;font-size:11px;font-weight:800;color:#53677b;white-space:nowrap}
+.pbar.now u{color:#13906f}.pbar.now em{color:#13906f}
+.plegend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#53677b;margin:-4px 0 12px}.plegend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media (max-width:600px){.pbars{gap:3px}.pbar em{font-size:9px}.pbar:nth-child(even):not(.now) em,.pbar:nth-child(13) em{visibility:hidden}#pdN{display:block;margin-top:2px}.pbar u{font-size:10px}}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .tools input{font:inherit;font-weight:700;border:1.5px solid #c3cfdb;border-radius:10px;padding:8px 12px;flex:1 1 220px;min-height:40px}
 .scroll{overflow-x:auto}
@@ -143,6 +151,10 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
         <div class="num"><span>Families signed up</span><b id="tAcc">–</b><small id="tAccSub"></small></div>
         <div class="num"><span>Hours this week</span><b id="tHours7">–</b><small id="tHours7Sub"></small></div>
       </div>
+      <div class="card" id="pdCard"><h2>👥 Players each day <small id="pdN"></small></h2>
+        <div class="plegend"><span><b style="background:#13906f"></b>Families</span><span><b style="background:#94a3b2"></b>Play now (no account)</span></div>
+        <div class="pbars" id="pbars" aria-label="Players each day for the last 14 days"></div>
+        <p class="note" style="margin-top:10px">Counts everyone who played that day. Today's bar matches "Played today" above.</p></div>
       <div class="two">
         <div class="card" id="liveCard"><h2><i class="dot"></i>Playing right now</h2><div class="livelist" id="liveList"></div>
           <p class="note" style="margin-top:10px">Counts as playing when the game is open and was touched in the last few minutes. Locations are approximate (from their internet connection).</p></div>
@@ -281,7 +293,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const gsnap = await tmo(db.collection('guests').get(), 8000);
     const guests = gsnap ? gsnap.docs.map(d => { const g = d.data(), liveAt = toDate(g.liveAt), days = g.days || {};
       return {uid: 'g:' + d.id, guest: true, email: 'Play now player', town: g.liveTown || '', device: g.device || '', app: !!g.app, created: toDate(g.created), lastSeen: [toDate(g.lastSeen), liveAt].filter(Boolean).sort((x, y) => y - x)[0] || null,
-        live: !!(liveAt && now - liveAt < LIVE_MS), today: days[todayK] || 0, yesterday: days[yK] || 0, secs: g.playSeconds || 0, saved: !!g.savedAs}; }) : [];
+        live: !!(liveAt && now - liveAt < LIVE_MS), today: days[todayK] || 0, yesterday: days[yK] || 0, days, secs: g.playSeconds || 0, saved: !!g.savedAs}; }) : [];
     const gLive = guests.filter(g => g.live && !g.saved), gToday = guests.filter(g => g.today > 0 && !g.saved);
     const playedToday = r => r.today > 0 || !!(r.lastSeen && r.lastSeen >= today0);   // a family counts as "played today" if they have time today or opened the game today
     $('tLive').textContent = liveRows.length + gLive.length;
@@ -309,6 +321,14 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     const max = Math.max(60, ...Object.values(perDay));
     $('bars').innerHTML = days.map((d, i) => { const s = perDay[dayKey(d)], m = Math.round(s / 60), f = famDay[dayKey(d)];
       return `<div class="bar${i < 7 ? ' old' : ''}" title="${esc(fmtDay(d))}: ${m} min, ${f} ${f === 1 ? 'family' : 'families'}"><u>${m}</u><i style="height:${Math.max(1, s / max * 130)}px"></i><em>${esc(d.toLocaleDateString([], {month: 'numeric', day: 'numeric'}))}</em></div>`; }).join('');
+    { // 👥 players each day, last 14 days: families + Play now players (today's bar is the same count as "Played today")
+      const pd = days.map(d => { const k = dayKey(d), isT = k === todayK;
+        const f = isT ? fams.filter(playedToday).length : famDay[k], g = isT ? gToday.length : guests.filter(x => !x.saved && (x.days[k] || 0) > 0).length; return {d, f, g, t: f + g, isT}; });
+      const pmax = Math.max(1, ...pd.map(x => x.t)), H = 140, avg = pd.slice(0, 13).reduce((a, x) => a + x.t, 0) / 13;
+      $('pdN').textContent = `· about ${Math.round(avg)} a day before today`;
+      $('pbars').innerHTML = pd.map(x => `<div class="pbar${x.isT ? ' now' : ''}" title="${esc(fmtDay(x.d))}: ${x.t} played (${x.f} ${x.f === 1 ? 'family' : 'families'}, ${x.g} Play now)"><u>${x.t}</u>
+        <div class="stk" style="height:${Math.max(2, x.t / pmax * H)}px">${x.g ? `<i class="g" style="flex:${x.g}"></i>` : ''}${x.f ? `<i class="f" style="flex:${x.f}"></i>` : ''}${x.t ? '' : '<i class="f" style="flex:1;background:#d4e2ec"></i>'}</div>
+        <em>${x.isT ? 'Today' : esc(x.d.toLocaleDateString([], {month: 'numeric', day: 'numeric'}))}</em></div>`).join(''); }
     $('asof').textContent = 'Updated ' + now.toLocaleString([], {weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit'}) + ' · checks again every 30 seconds';
     playFams = fams; drawPlayPane();
     { // 🆕 families who made their account today, newest first, with how long they've played so far
