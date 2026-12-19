@@ -694,7 +694,7 @@ body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
 .evgate{position:fixed;inset:0;z-index:9000;background:rgba(15,34,51,.55);display:grid;place-items:center;padding:16px;box-sizing:border-box;overflow-y:auto}
 /* Saving a Play now town is a whole screen, like the first sign-in screen, with a way back to the game at the top */
 .evgate.evfull{display:flex;flex-direction:column;align-items:stretch;place-items:stretch;padding:0;background:#4fb6d8;z-index:9600}
-.evgtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px max(14px,4vw);padding-top:max(12px,env(safe-area-inset-top));background:#fff;border-bottom:1px solid #d4e2ec;position:sticky;top:0;z-index:1}
+.evgtop{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;flex:none;align-self:stretch;padding:12px max(14px,4vw);padding-top:max(12px,env(safe-area-inset-top));background:#fff;border-bottom:1px solid #d4e2ec;position:sticky;top:0;z-index:1}
 .evgtop b{font:700 20px Fredoka,sans-serif;color:#0d6a40}
 .evgx{border:0;border-radius:12px;background:#eefaf3;color:#0d6a40;font:800 16px Nunito,sans-serif;padding:10px 14px;cursor:pointer;min-height:44px}
 .evfull .evgcard{margin:auto;align-self:center;max-height:none;box-shadow:0 12px 40px #0003;margin-top:max(18px,4vh);margin-bottom:24px;width:calc(100% - 28px)}
@@ -10506,7 +10506,7 @@ function guestSaveForm(why){
       err.textContent = c.includes('email-already-in-use') ? 'That email already has an EarnVille account. Use a different email, or sign in to that account from the sign-in screen.' : c.includes('invalid-email') ? 'That email address doesn\'t look right.' : c.includes('weak-password') ? 'Pick a stronger password (at least 8 characters).' : 'It didn\'t save: ' + ((x && x.message) || x);
     }
   };
-  setTimeout(() => d.querySelector('#gsEmail').focus(), 60);
+  if (!matchMedia('(pointer: coarse)').matches) setTimeout(() => d.querySelector('#gsEmail').focus(), 60);   // on iPads and phones the keyboard waits until they tap the box
 }
 function guestCheckEmail(email){
   const d = evCardDlg('guestDlg', `<div class="evgsteps"><b class="on"></b><b class="on"></b><b></b></div><div class="evgbig">📬</div><h2>Check your email</h2>
