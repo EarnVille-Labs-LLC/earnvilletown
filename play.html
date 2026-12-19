@@ -3869,6 +3869,7 @@ function loadStore(){
   return {cur:'t1', list:{t1:newState('My Town')}};
 }
 function save(){
+  GVER++;   // the ground picture of a big town is drawn again
   if (DEMO) return;   // the website's demo town: look, walk, nothing is saved
   noteChange(S);   // a changed town gets saved to the parent's claude.ai account a moment later
   try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
@@ -4093,7 +4094,8 @@ function address(h){
 }
 
 /* ---------- Canvas & camera ---------- */
-const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+const stage = $('stage'), cv = $('cv');
+let ctx = cv.getContext('2d');   // `let`: big towns draw their ground into a saved picture first (see groundCache)
 let cw = 300, ch = 300, dpr = 1;
 const cam = {zoom:1, px:0, py:0};
 const TOPROOM = 200;
@@ -4148,6 +4150,7 @@ function tileAt(sx, sy){
 
 /* ---------- Color with day/night ---------- */
 let DARK = 0;
+let FAR = false;   // zoomed far out (a square is only a few dots wide): skip the tiny details nobody can see, so big towns stay smooth
 const NIGHT = [26, 34, 84];
 const hexCache = {};
 function rgb(h){
@@ -4365,7 +4368,7 @@ function houseDecor(Fy, Fx, doorPt, groundPt, now, seed){
       ctx.stroke();
       for (let k = 0; k < n; k++) {
         const t = (k + .5) / n, pt = lerp(p, q, t), c = H.lights[(k + seed) % H.lights.length];
-        const tw = reduce ? 1 : .65 + .35 * Math.sin(now / 260 + k * 1.7 + seed);
+        const tw = (reduce || STILL) ? 1 : .65 + .35 * Math.sin(now / 260 + k * 1.7 + seed);
         if (DARK > .1) { ctx.fillStyle = C(c, 1, .28 * tw); ctx.beginPath(); ctx.arc(pt[0], pt[1] + 2, 3.4, 0, Math.PI * 2); ctx.fill(); }
         ctx.fillStyle = c; ctx.globalAlpha = a0 * HOL.w * (.55 + .45 * tw); ctx.beginPath(); ctx.arc(pt[0], pt[1] + 2, 1.25, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = a0 * HOL.w;
@@ -4778,7 +4781,7 @@ function drawHouse(h, now, isSel, lifted, idx){
       box(wx0 + .15, wy0 + .15, wx0 + .32, wy0 + .3, H + 3, H + 7, '#b9c2cc');
     }
   }
-  if (sc > 0.6) {
+  if (sc > 0.6 && !FAR) {
     const lit = DARK > 0.14;
     const doorFace = door === 'y' ? Fy : Fx, sideFace = door === 'y' ? Fx : Fy;
     if (dz) houseWalls(dz, Fy, Fx, wall, st.H);
@@ -4814,8 +4817,8 @@ function drawHouse(h, now, isSel, lifted, idx){
       winFill(faceRect(sideFace, .35, .65, .38, .72));
     }
   }
-  if (sc > .6 && dz) houseExtras(dz, h, Fy, Fx, door, roof, st, i, j);
-  if (sc > .6 && HOL.id && HOL.w > .02) {
+  if (sc > .6 && dz && !FAR) houseExtras(dz, h, Fy, Fx, door, roof, st, i, j);
+  if (sc > .6 && HOL.id && HOL.w > .02 && !FAR) {
     const D = door === 'y' ? Fy : Fx, dv = Math.min(.8, 13 / st.H);
     houseDecor(Fy, Fx, lerp(lerp(D[0], D[1], .51), lerp(D[3], D[2], .51), Math.min(.95, dv + .14)), lerp(D[0], D[1], .22), now, i * 3 + j);
   }
@@ -7615,11 +7618,60 @@ function frame(now){
     if (!drawErrShown) { drawErrShown = true; console.error(err); toast('Part of the map had trouble drawing. Your money and progress are safe.', 'warn'); }
   }
 }
+/* Big towns keep a saved picture of their ground (see drawFrame). It is drawn again when the camera moves, the map changes
+   (every save, tap or key), the light or season shifts, or every few seconds for slow changes like the lawn growing. */
+const GC_MIN = 900;   // squares of land before a town counts as big
+let GVER = 0, GC_ON = false;
+const groundCache = {cv: null, c: null, key: '', S: null, ver: -1, t: 0};
+/* Big towns also keep a small picture of each sold house, pasted in each frame instead of drawing every wall,
+   window and holiday light again. The lights glow steady instead of twinkling there. Pictures not seen for a
+   few seconds are let go, and there's a size limit so phones don't run out of memory. */
+let BIGTOWN = false, STILL = false, SPR_DQ = 0, SPR_OK = false;
+const CAMW = {sc: 0, ox: 0, oy: 0, tSc: 0, tPan: 0};   // when the camera last zoomed or moved (the saved pictures wait until it stops)
+const HSPR = {key: '', map: new Map(), px: 0, sweep: 0};
+const HSPR_MAX = 9e6;   // pixels kept in all the house pictures together (about 36 MB)
+function houseSprite(h, now){
+  if (!SPR_OK || evThumbing || RECOLOR || h.x == null) return false;
+  const k = K(h.x, h.y), ft = fixAt.get(k);
+  const bt = bornAt.get(k);
+  if ((bt !== undefined && now - bt < 800) || (ft && now - ft < 2600)) return false;
+  const sig = h.x + ',' + h.y + '|' + h.s + '|' + h.r + '|' + h.w + '|' + facing(h.x, h.y) + (isRoad(h.x, h.y + 1) ? 1 : 0) + (isRoad(h.x + 1, h.y) ? 1 : 0) + '|' + (h.dz ? JSON.stringify(h.dz) : '');
+  let e = HSPR.map.get(k);
+  if (!e || e.sig !== sig) {
+    const s = SC * dpr, c = P(h.x + .5, h.y + .5);
+    const x0 = c[0] - TW / 2 - 14, y0 = c[1] - 92, w = Math.ceil((TW + 28) * s) + 2, hh = Math.ceil((92 + TH / 2 + 12) * s) + 2;
+    if (!e) { if (HSPR.px + w * hh > HSPR_MAX) return false; e = {cv: document.createElement('canvas'), px: 0}; e.c = e.cv.getContext('2d'); HSPR.map.set(k, e); }
+    if (e.cv.width !== w || e.cv.height !== hh) { e.cv.width = w; e.cv.height = hh; } else { e.c.setTransform(1, 0, 0, 1, 0, 0); e.c.clearRect(0, 0, w, hh); }
+    HSPR.px += w * hh - e.px; e.px = w * hh;
+    const main = ctx, d0 = DARK; ctx = e.c; DARK = SPR_DQ; STILL = true;
+    try { ctx.setTransform(s, 0, 0, s, -x0 * s, -y0 * s); drawHouse(h, now, false, false); }
+    finally { ctx = main; DARK = d0; STILL = false; }
+    e.sig = sig; e.x0 = x0; e.y0 = y0;
+  }
+  e.used = now;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(e.cv, Math.round((OX + e.x0 * SC) * dpr), Math.round((OY + e.y0 * SC) * dpr));
+  ctx.restore();
+  return true;
+}
+function houseSpritesTick(now){
+  const key = [SC, dpr, SPR_DQ, FAR, HOL.id || '', Math.round(HOL.w * 20), SW.map(v => Math.round(v * 50)).join(','), S && S.uid].join('|');
+  if (key !== HSPR.key) { HSPR.key = key; for (const e of HSPR.map.values()) e.sig = ''; }
+  if (now - HSPR.sweep > 2000) { HSPR.sweep = now; for (const [k, e] of HSPR.map) if (!BIGTOWN || now - e.used > 4000) { HSPR.px -= e.px; e.cv.width = e.cv.height = 0; HSPR.map.delete(k); } }
+}
+for (const ev of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(ev, () => { GVER++; }, {passive: true, capture: true});
+addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') GVER++; }, {passive: true, capture: true});
+function lakeShimmer(x, y, now){
+  const sh = reduce ? 0 : Math.sin(now / 900 + x * 1.3 + y) * .06;
+  line(P(x + .3 + sh, y + .4), P(x + .55 + sh, y + .4), C('#ffffff', 1, .5), 1);
+  line(P(x + .45 - sh, y + .65), P(x + .7 - sh, y + .65), C('#ffffff', 1, .4), 1);
+}
 function drawFrame(now){
   const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now;
   if (cw < 60 || ch < 60) resize();
   updateSeason(dt); updateHoliday(dt);
   updateCam();
+  FAR = TW * SC < 30;
   buildOcc();
   const M = farm(S.map), penNow = pens().pen;
   const phase = ((now - t0) / 1000 / 150 + .1) % 1;
@@ -7653,15 +7705,18 @@ function drawFrame(now){
   const mX = TW * 1.5, mT = TH * 2, mB = 150, vx0 = -OX / SC - mX, vx1 = (cw - OX) / SC + mX, vy0 = -OY / SC - mT, vy1 = (ch - OY) / SC + mB;
   const land = Object.keys(M.land).map(unK).filter(([x, y]) => { const px = (x - y) * TW / 2, py = (x + y + 1) * TH / 2; return px >= vx0 && px <= vx1 && py >= vy0 && py <= vy1; }).sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
   const e = .14, foam = .25 + ((Math.sin(now / 800) + 1) / 2) * .25;
+  // Big towns: the ground (thousands of squares) is drawn once into a saved picture and reused while nothing changes,
+  // so each frame only has to paint that one picture. Small towns draw it fresh every frame like before.
+  const drawGround = () => {
   // cliffs where land meets water
   for (const [x, y] of land) {
     if (!M.land[K(x + 1, y)]) {
       poly([P(x + 1 + e, y - e), P(x + 1 + e, y + 1 + e), P(x + 1 + e, y + 1 + e, -SLAB), P(x + 1 + e, y - e, -SLAB)], C('#9c6c43'));
-      line(P(x + 1 + e, y - e, -SLAB), P(x + 1 + e, y + 1 + e, -SLAB), `rgba(255,255,255,${foam})`, 3);
+      line(P(x + 1 + e, y - e, -SLAB), P(x + 1 + e, y + 1 + e, -SLAB), `rgba(255,255,255,${GC_ON ? .37 : foam})`, 3);
     }
     if (!M.land[K(x, y + 1)]) {
       poly([P(x - e, y + 1 + e), P(x + 1 + e, y + 1 + e), P(x + 1 + e, y + 1 + e, -SLAB), P(x - e, y + 1 + e, -SLAB)], C('#b98454'));
-      line(P(x - e, y + 1 + e, -SLAB), P(x + 1 + e, y + 1 + e, -SLAB), `rgba(255,255,255,${foam})`, 3);
+      line(P(x - e, y + 1 + e, -SLAB), P(x + 1 + e, y + 1 + e, -SLAB), `rgba(255,255,255,${GC_ON ? .37 : foam})`, 3);
     }
   }
   // beaches
@@ -7678,9 +7733,7 @@ function drawFrame(now){
       const x0 = L(x - 1, y) ? x : x + ins, x1 = L(x + 1, y) ? x + 1 : x + 1 - ins;
       const y0 = L(x, y - 1) ? y : y + ins, y1 = L(x, y + 1) ? y + 1 : y + 1 - ins;
       const wc = C(sMix(S_LAKE)); poly([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], wc, wc, 1);
-      const sh = reduce ? 0 : Math.sin(now / 900 + x * 1.3 + y) * .06;
-      line(P(x + .3 + sh, y + .4), P(x + .55 + sh, y + .4), C('#ffffff', 1, .5), 1);
-      line(P(x + .45 - sh, y + .65), P(x + .7 - sh, y + .65), C('#ffffff', 1, .4), 1);
+      if (!GC_ON) lakeShimmer(x, y, now);
       if (hash(x * 13.7 + y * 7.1) < .35) {   // a lily pad with a flower
         const lp = P(x + .3, y + .7); ctx.fillStyle = C('#3f9a52'); ctx.beginPath(); ctx.ellipse(lp[0], lp[1], 4, 2, 0, 0, 6.28); ctx.fill();
         circ(lp[0] + 1, lp[1] - 1, 1.3, C('#ff9ec7'));
@@ -7718,14 +7771,38 @@ function drawFrame(now){
     const nearRoad = isRoad(x + 1, y) || isRoad(x - 1, y) || isRoad(x, y + 1) || isRoad(x, y - 1);
     if (nearRoad) { const walk = C('#cfd6d6'); poly(pts, walk, walk, 1); poly(tileDiamond(x, y, .07), C(col)); }
     else { const c = C(col); poly(pts, c, c, 1); }
-    if (!o && !M.trees[k] && !penNow[k] && !hsVisit) grassTile(x, y, k, now);
+    if (!o && !M.trees[k] && !penNow[k] && !hsVisit && !FAR) grassTile(x, y, k, now);
     // little flowers: lots in spring, some in summer, fallen leaves in fall, none under the snow
     const fa = 1 - SW[0], fmax = .3 + SW[1] * .4 + SW[2] * .25 + SW[3] * .35;
-    if (!o && !M.trees[k] && fa > .03) for (let i = 0; i < 3; i++) {
+    if (!o && !M.trees[k] && fa > .03 && !FAR) for (let i = 0; i < 3; i++) {
       const hsh = hash(x * 73.1 + y * 131.7 + i * 17.3);
       if (hsh < fmax) { const q = P(x + .15 + hash(hsh * 91) * .7, y + .15 + hash(hsh * 37) * .7); ctx.fillStyle = C(sMix([['#ffffff','#ffd84d','#ff8fb0'][i], ['#ffffff','#ffd84d','#ff8fb0'][i], ['#ffffff','#ffd84d','#ff8fb0'][i], ['#e0702a','#eab532','#c9452f'][i]]), 1, fa); ctx.fillRect(q[0] - 1, q[1] - 1, 2, 2); }
     }
   }
+  };
+  const nLand = Object.keys(M.land).length;
+  BIGTOWN = nLand >= GC_MIN; SPR_DQ = Math.round(DARK * 20) / 20;
+  if (SC !== CAMW.sc) { CAMW.sc = SC; CAMW.tSc = now; }
+  if (OX !== CAMW.ox || OY !== CAMW.oy) { CAMW.ox = OX; CAMW.oy = OY; CAMW.tPan = now; }
+  SPR_OK = BIGTOWN && now - CAMW.tSc > 250;   // while zooming, houses are drawn the normal way
+  houseSpritesTick(now);
+  const editing = placing || placingBiz || selling || jobPlacing || held || mowT || hsVisit || setupSpots.tiles.length;
+  if (BIGTOWN && !editing && !evThumbing && now - Math.max(CAMW.tSc, CAMW.tPan) > 150) {
+    const dq = SPR_DQ;
+    const key = [SC, OX, OY, cv.width, cv.height, dpr, dq, SW.map(v => Math.round(v * 50)).join(','), FAR, HOL.id || '', Math.round(HOL.w * 20), RECOLOR ? 1 : 0].join('|');
+    const G = groundCache;
+    if (!G.cv || G.key !== key || G.S !== S || G.ver !== GVER || now - G.t > 4000) {
+      if (!G.cv) { G.cv = document.createElement('canvas'); G.c = G.cv.getContext('2d'); }
+      if (G.cv.width !== cv.width || G.cv.height !== cv.height) { G.cv.width = cv.width; G.cv.height = cv.height; } else { G.c.setTransform(1, 0, 0, 1, 0, 0); G.c.clearRect(0, 0, G.cv.width, G.cv.height); }
+      const main = ctx, d0 = DARK; ctx = G.c; DARK = dq; GC_ON = true;
+      try { ctx.setTransform(dpr * SC, 0, 0, dpr * SC, dpr * OX, dpr * OY); drawGround(); }
+      finally { ctx = main; DARK = d0; GC_ON = false; }
+      G.key = key; G.S = S; G.ver = GVER; G.t = now;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(G.cv, 0, 0);
+    ctx.setTransform(dpr * SC, 0, 0, dpr * SC, dpr * OX, dpr * OY);
+    if (M.lake) for (const [x, y] of land) if (M.lake[K(x, y)] && !(M.road[K(x, y)])) lakeShimmer(x, y, now);   // the water still sparkles
+  } else drawGround();
   if (!inSetup('park')) inPlace('park', () => drawPond(now));
   // highlights
   if (selling) {   // your businesses glow so you can pick one to sell
@@ -7761,23 +7838,26 @@ function drawFrame(now){
 
   // depth-sorted objects
   const objs = [];
-  (S.flips || []).forEach(h => objs.push([h.x + h.y + 1, () => { drawFlipLot(h, now); }]));
-  S.homes.forEach((h, i) => objs.push([h.x + h.y + 1, () => { if (homeBuilding(h)) { drawFlipLot(h, now, true); return; }   // a new rental home is built just like a house to sell: dirt, then a frame with builders
+  // only what's on the screen (plus room for tall buildings): big towns stay fast when you're zoomed in
+  const onScr = (x, y) => { const px = (x - y) * TW / 2, py = (x + y + 1) * TH / 2; return px >= vx0 - TW * 2 && px <= vx1 + TW * 2 && py >= vy0 - TH * 5 && py <= vy1 + 320; };
+  const keep = (type, i) => (selected && selected.type === type && selected.i === i) || (held && held.type === type && held.i === i);
+  (S.flips || []).forEach(h => { if (onScr(h.x, h.y)) objs.push([h.x + h.y + 1, () => { drawFlipLot(h, now); }]); });
+  S.homes.forEach((h, i) => (onScr(h.x, h.y) || keep('home', i)) && objs.push([h.x + h.y + 1, () => { if (homeBuilding(h)) { drawFlipLot(h, now, true); return; }   // a new rental home is built just like a house to sell: dirt, then a frame with builders
     drawHouse(h, now, selected && selected.type === 'home' && selected.i === i, held && held.type === 'home' && held.i === i, i); if (h.forRent && !hsVisit) drawYardSign(h.x, h.y, false, true); }]));
-  (S.biz || []).forEach((b, i) => { if (b.x !== null) objs.push([b.x + b.y + 1, () => drawBiz(b, now, selected && selected.type === 'biz' && selected.i === i, held && held.type === 'biz' && held.i === i)]); });
+  (S.biz || []).forEach((b, i) => { if (b.x !== null && (onScr(b.x, b.y) || keep('biz', i))) objs.push([b.x + b.y + 1, () => drawBiz(b, now, selected && selected.type === 'biz' && selected.i === i, held && held.type === 'biz' && held.i === i)]); });
   for (const [k, arr] of Object.entries(M.trees)) {
     if (occ[k] || M.road[k] || (M.lake && M.lake[k])) continue;
-    const [x, y] = unK(k);
+    const [x, y] = unK(k); if (!onScr(x, y)) continue;
     for (const t of arr) objs.push([x + t[0] + y + t[1], () => drawTree(x + t[0], y + t[1], t[2], t[3], t[4], t[5] || 0)]);
   }
-  if (HOL.id && HOL.w > .02) for (const [x, y] of land) {   // holiday yard decorations on empty grass
+  if (HOL.id && HOL.w > .02 && !FAR) for (const [x, y] of land) {   // holiday yard decorations on empty grass (too small to see when zoomed far out)
     const k = K(x, y); if (occ[k] || M.road[k] || (M.lake && M.lake[k]) || M.fence[k] || M.trees[k] || M.play[k]) continue;
     const hh = hash(x * 31.7 + y * 57.3 + HOL_SEED[HOL.id]);
     if (hh < HOL_DENS[HOL.id]) objs.push([x + y + 1, () => drawHolProp(x, y, hh, now)]);
   }
-  for (const k of Object.keys(M.play)) { if (drive && drive.key === k) continue; const [x, y] = unK(k); objs.push([x + y + 1, () => drawPlayground(x, y, now, M.play[k])]); }
-  for (const k of Object.keys(M.fence)) { if (!M.land[k]) continue; const [x, y] = unK(k); objs.push([x + y + 1, () => drawFence(x, y, M.fence[k])]); }
-  for (const a of M.animals) { const r = stepAnimal(a, dt); objs.push([r.px + r.py + .01, () => drawAnimal(a, now)]); }
+  for (const k of Object.keys(M.play)) { if (drive && drive.key === k) continue; const [x, y] = unK(k); if (!onScr(x, y) && !(held && held.key === k)) continue; objs.push([x + y + 1, () => drawPlayground(x, y, now, M.play[k])]); }
+  for (const k of Object.keys(M.fence)) { if (!M.land[k]) continue; const [x, y] = unK(k); if (!onScr(x, y)) continue; objs.push([x + y + 1, () => drawFence(x, y, M.fence[k])]); }
+  for (const a of M.animals) { const r = stepAnimal(a, dt); if (!onScr(r.px, r.py) && !(held && held.a === a)) continue; objs.push([r.px + r.py + .01, () => drawAnimal(a, now)]); }
   const tops = {};
   for (const name of Object.keys(BLD)) {
     if (inSetup(name)) continue;
@@ -7816,7 +7896,7 @@ function drawFrame(now){
   if (held && held.type === 'biz') { const b = S.biz[held.i]; if (b && b.x !== null) poly(tileDiamond(b.x, b.y), null, '#ef6c2f', 3); }
   if (held && held.type === 'play') { const [x, y] = unK(held.key); poly(tileDiamond(x, y), null, '#ef6c2f', 3); }
 
-  for (const h of (S.flips || [])) { if (flipStage(h) !== 'ready') drawFlipSign(h, now); if (h.needSign && !h.signGone) drawFlipBubble(h, now); }   // sold: a little bubble says to come take the sign down   // signs and bubbles on top, so trees never hide them
+  for (const h of (S.flips || [])) { if (!onScr(h.x, h.y)) continue; if (flipStage(h) !== 'ready') drawFlipSign(h, now); if (h.needSign && !h.signGone) drawFlipBubble(h, now); }   // sold: a little bubble says to come take the sign down   // signs and bubbles on top, so trees never hide them
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const cb = M.bld.church, ib = M.bld.irs;
   // the town's starting buildings carry their names on signs on the buildings, so there are no name tags floating above them
@@ -8559,7 +8639,7 @@ function drawBuilder(px, py, dir, arm, tool){
 const homeBuilding = h => !!(h && h.built && !hsVisit && Date.now() - h.built < FLIP_STEP * 2);   // a rental home still going up
 function drawFlipLot(h, now, rent){
   const st = flipStage(h);
-  if (st === 'listed' || st === 'ready') { drawHouse(h, now, false, false); if (!h.sold || (h.needSign && !h.signGone)) drawYardSign(h.x, h.y, !!h.sold); return; }   // the same sign stays up the whole time, FOR SALE then SOLD!, until you pick it up
+  if (st === 'listed' || st === 'ready') { if (!houseSprite(h, now)) drawHouse(h, now, false, false); if (!h.sold || (h.needSign && !h.signGone)) drawYardSign(h.x, h.y, !!h.sold); return; }   // the same sign stays up the whole time, FOR SALE then SOLD!, until you pick it up
   const x = h.x, y = h.y;
   poly(tileDiamond(x, y, .08), C('#8a5a33'), C('#6b4426'), 1);   // dirt
   const mound = P(x + .3, y + .7); ctx.fillStyle = C('#a0703f'); ctx.beginPath(); ctx.ellipse(mound[0], mound[1], 7, 3.5, 0, Math.PI, 0); ctx.fill();
