@@ -8935,7 +8935,7 @@ function addToBusiness(amt, name, size){
 function startBizPlacing(id){
   if (KIDS) return;
   setPlacing(false);
-  placingBiz = id; selected = null; renderInfo();
+  placingBiz = id; selected = null; renderInfo(); hideTip();
   const b = S.biz.find(x => x.id === id);
   $('bizBarText').textContent = `👆 Tap anywhere in the yellow to build ${b ? bizLabel(b) : 'your business'}`;
   $('bizBar').hidden = false;
@@ -8947,7 +8947,7 @@ function placeBizAt(x, y){
   const b = S.biz.find(v => v.id === placingBiz);
   if (!b) { stopBizPlacing(); return; }
   buildOcc();
-  if (!isFree(x, y)) { toast('Pick an empty grass square for your business.', 'warn'); return; }
+  if (!isFree(x, y)) { const n = nearYellow(x, y); if (!n) { toast('Pick an empty grass square for your business.', 'warn'); return; } [x, y] = n; }
   store.arrowBiz = 1;
   b.x = x; b.y = y; delete S.map.trees[K(x, y)];
   bornAt.set(K(x, y), performance.now());
@@ -13684,12 +13684,14 @@ function startJob(id){
 function beginJobPlacing(id){
   if (id === 'airport' && !S.airport) S.airport = {name: 'EarnVille Airport', runways: 2, heli: 1, v2: 1};   // ✈️ no designing: every airport has 2 runways and a heliport
   $('evJobDlg').hidden = true; leaveTucked(); if (inside) closeInside(); closePay(); closeDrawer(); if (buildOpen) setBuild(false);
-  jobPlacing = id;
+  jobPlacing = id; hideTip();   // the "Pick a job" tip would cover this bar
   let bar = $('evMowBar'); if (!bar) { bar = document.createElement('div'); bar.id = 'evMowBar'; bar.className = 'evmowbar'; document.body.appendChild(bar); }
   bar.hidden = false; bar.classList.add('evplacing');
   bar.innerHTML = `<span>👆 Tap anywhere in the yellow to build your <b>${JOB_PLACES[id]}</b>${id === 'airport' ? ' (it needs a big open space)' : ''}</span><button type="button" id="evPlaceCancel" style="background:#9aa7b4">Cancel</button>`;
   $('evPlaceCancel').onclick = () => { jobPlacing = null; bar.hidden = true; bar.classList.remove('evplacing'); };
 }
+/* 👆 a tap that just misses (on a tree, a house edge or the road next to the yellow) uses the closest yellow square */
+function nearYellow(x, y, ok){ let best = null, bd = 2; for (const t of freeTiles()) { if (ok && !ok(t)) continue; const d = Math.hypot(t[0] - x, t[1] - y); if (d < bd) { bd = d; best = t; } } return best; }
 function placeJobAt(sx, sy){
   if (jobPlacing === 'airport') {   // ✈️ needs a whole open block: it slides to the closest spot that fits
     const [tx, ty] = tileAt(sx, sy); buildOcc(); const fit = nearFit({type: 'job', id: 'airport'}, tx, ty);
@@ -13701,8 +13703,9 @@ function placeJobAt(sx, sy){
     toast(`🎉 You built ${(S.airport && S.airport.name) || 'the airport'}! Walking there to start work…`, 'good');
     setTimeout(() => startJob('airport'), 900); return;
   }
-  const id = jobPlacing, [x, y] = tileAt(sx, sy), k = K(x, y); buildOcc();
-  if (!isFree(x, y) || (S.map.trees && S.map.trees[k])) { toast('Tap anywhere in the yellow to build.', 'warn'); return; }
+  const id = jobPlacing; let [x, y] = tileAt(sx, sy); buildOcc();
+  if (!isFree(x, y) || (S.map.trees && S.map.trees[K(x, y)])) { const n = nearYellow(x, y, t => !(S.map.trees && S.map.trees[K(t[0], t[1])])); if (!n) { toast('Tap anywhere in the yellow to build.', 'warn'); return; } [x, y] = n; }
+  const k = K(x, y);
   store.arrowJob = 1;
   if (!S.jobPlaces) S.jobPlaces = {}; S.jobPlaces[id] = [x, y]; jobPlacing = null; freeCache.t = 0;
   bornAt.set(k, performance.now()); buildOcc(); save(); playSound('stars');
@@ -17511,7 +17514,8 @@ const EV_TIPS = {jobsBtn: '💼 Pick a job to earn money. The Lemonade Stand is 
   buildBtn: '🛠️ Pick something to build, then tap a grass spot on the map to put it there.', shopBtn: '🛍️ You walk to the mall. Small things use Checking, big things use Savings.',
   playStuffBtn: '🎉 This is your room. Tap a toy to play with it!', hsBtn: '👫 Visit a friend\'s town to play together. A parent adds your friends first.', meBtn: '♠️ Walk to the Dolci Hall to play board games and cards with friends. (Change how you look in your closet at home.)'};
 let evTipT = 0;
-function evTip(t){ $('evTipText').textContent = t; $('evTip').hidden = false; clearTimeout(evTipT); evTipT = setTimeout(() => { $('evTip').hidden = true; }, 10000); }
+function hideTip(){ try { clearTimeout(evTipT); $('evTip').hidden = true; } catch (e) {} }   // when a "Tap the yellow" bar shows, the old tip goes away
+function evTip(t){ if (jobPlacing || placingBiz) return; $('evTipText').textContent = t; $('evTip').hidden = false; clearTimeout(evTipT); evTipT = setTimeout(() => { $('evTip').hidden = true; }, 10000); }
 $('evTipOk').onclick = () => { $('evTip').hidden = true; };
 for (const id of Object.keys(EV_TIPS)) { const b = $(id); if (b) b.addEventListener('click', () => {
   if (!store.tips || window.__evDemo) return; store.tipSeen = store.tipSeen || {}; if (store.tipSeen[id]) return;
