@@ -1,0 +1,13 @@
+{
+  "name": "earnville-mail",
+  "description": "Sends EarnVille Town's own emails (confirm email, sign in, new password)",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0"
+  }
+}
