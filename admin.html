@@ -92,6 +92,8 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 .card h2{display:flex;align-items:center;gap:8px}.card h2 small{font:700 13px Nunito,sans-serif;color:#7a8a9a;margin-left:auto}
 .att{border:2px solid #ffc9b8;background:#fff8f5}
 .arow{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid #f1e2dc;margin-top:8px;flex-wrap:wrap}
+.arow .ax{border:0;background:#eef2f6;color:#53677b;width:34px;height:34px;border-radius:50%;font:800 16px Nunito,system-ui,sans-serif;cursor:pointer;flex:none}.arow .ax:hover{background:#fde8e8;color:#a32020}
+.attmore{border:0;background:none;color:#53677b;font:700 13px Nunito,system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:8px 2px 0}
 .arow .ic{font-size:26px}.arow b{font-size:15px}.arow p{margin:2px 0 0;color:#66788a;font-size:13px;font-weight:700}.arow .grow{flex:1;min-width:200px}
 .abtn{background:#eef2f6;color:#1f3550;font-size:14px}.abtn.red{background:#c8202f;color:#fff}
 .big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px;margin-bottom:18px}
@@ -403,6 +405,9 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
   const kidAge = k => { if (!k || !k.born) return null; const [y, m] = String(k.born).split('-').map(Number), d = new Date(); let a = d.getFullYear() - y; if (d.getMonth() + 1 < (m || 1)) a--; return a; };
   const kidOf = (r, t) => { const id = t && t.kid && t.kid.id; return (r.kids || []).find(k => k.id === id) || null; };
   const looked = (() => { try { return JSON.parse(localStorage.getItem('evadm-looked') || '{}'); } catch (e) { return {}; } })();
+  /* ✕ on "Needs your attention": hides a row from the Today tab only (saved on this device). The Safety tab still shows everything. */
+  const attHide = (() => { try { return JSON.parse(localStorage.getItem('evadm-atthide') || '{}'); } catch (e) { return {}; } })();
+  const saveAttHide = () => { try { localStorage.setItem('evadm-atthide', JSON.stringify(attHide)); } catch (e) {} };
   const repKey = r => (r.at || 0) + ':' + (r.aboutUid || '') + ':' + (r.why || '');
   const lastSeenTxt = r => r.live ? '🟢 Playing now' : r.lastSeen ? 'Played ' + ago(r.lastSeen) : 'Not played yet';
   const badTowns = list => { const out = []; for (const r of list) for (const t of r.townList) if (badName(t.name || '')) out.push({r, t, asked: nameFix[r.uid] && nameFix[r.uid][t.id]}); return out; };
@@ -412,16 +417,25 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
 
   /* 🏠 Today: what needs you, first */
   function drawToday(fams){
-    const att = [];
+    const att = []; let hid = 0;
+    const X = k => `<button type="button" class="ax" data-ax="${esc(k)}" title="Hide this from Today" aria-label="Hide this from Today">✕</button>`;
+    const add = (k, html) => { if (attHide[k]) { hid++; return; } att.push(html.replace(/<\/div>$/, X(k) + '</div>')); };
     const newReps = allReps.filter(r => !looked[repKey(r)] && Date.now() - (r.at || 0) < 14 * 864e5);
-    for (const r of newReps.slice(0, 4)) att.push(`<div class="arow"><span class="ic">${r.why === 'Blocked' ? '🚫' : '🚩'}</span><div class="grow"><b>${r.why === 'Blocked' ? esc(r.by || 'Someone') + ' blocked ' + esc(r.aboutName || 'a player') : esc(r.aboutName || 'A player') + ' was reported'}</b><p>${esc(r.why || '')}${r.where ? ' · ' + esc(r.where) : ''} · ${esc(ago(new Date(r.at || 0)))}</p></div><button type="button" class="abtn" data-go="safe">See it</button></div>`);
-    for (const b of badTowns(fams).filter(b => !b.asked)) att.push(`<div class="arow"><span class="ic">✏️</span><div class="grow"><b>Town name needs changing: "${esc(b.t.name)}"</b><p>${esc(b.r.email)}${kidOf(b.r, b.t) ? ' · ' + esc(kidOf(b.r, b.t).name) + '\'s town' : ''}</p></div><button type="button" class="abtn red" data-ren="${esc(b.r.uid)}:${esc(b.t.id)}" data-name="${esc(b.t.name)}">Make them rename it</button></div>`);
-    for (const b of badKids(fams)) att.push(`<div class="arow"><span class="ic">🧒</span><div class="grow"><b>Kid's name needs changing: "${esc(b.k.name)}"</b><p>${esc(b.r.email)} · the game makes the parent change it before they can keep playing</p></div><button type="button" class="abtn" data-chip="att">See family</button></div>`);
+    for (const r of newReps.slice(0, 4)) add('rep:' + repKey(r), `<div class="arow"><span class="ic">${r.why === 'Blocked' ? '🚫' : '🚩'}</span><div class="grow"><b>${r.why === 'Blocked' ? esc(r.by || 'Someone') + ' blocked ' + esc(r.aboutName || 'a player') : esc(r.aboutName || 'A player') + ' was reported'}</b><p>${esc(r.why || '')}${r.where ? ' · ' + esc(r.where) : ''} · ${esc(ago(new Date(r.at || 0)))}</p></div><button type="button" class="abtn" data-go="safe">See it</button></div>`);
+    for (const b of badTowns(fams).filter(b => !b.asked)) add('town:' + b.r.uid + ':' + b.t.id + ':' + b.t.name, `<div class="arow"><span class="ic">✏️</span><div class="grow"><b>Town name needs changing: "${esc(b.t.name)}"</b><p>${esc(b.r.email)}${kidOf(b.r, b.t) ? ' · ' + esc(kidOf(b.r, b.t).name) + '\'s town' : ''}</p></div><button type="button" class="abtn red" data-ren="${esc(b.r.uid)}:${esc(b.t.id)}" data-name="${esc(b.t.name)}">Make them rename it</button></div>`);
+    for (const b of badKids(fams)) add('kid:' + b.r.uid + ':' + (b.k.id || '') + ':' + b.k.name, `<div class="arow"><span class="ic">🧒</span><div class="grow"><b>Kid's name needs changing: "${esc(b.k.name)}"</b><p>${esc(b.r.email)} · the game makes the parent change it before they can keep playing</p></div><button type="button" class="abtn" data-chip="att">See family</button></div>`);
     const unv = fams.filter(r => !r.verified);
-    if (unv.length) att.push(`<div class="arow"><span class="ic">✉️</span><div class="grow"><b>${unv.length} ${unv.length === 1 ? 'family hasn\'t' : 'families haven\'t'} checked their email yet</b><p>They can't save towns online until they do</p></div><button type="button" class="abtn" data-chip="unv">See who</button></div>`);
-    $('attCard').hidden = !att.length; $('attN').textContent = att.length + (att.length === 1 ? ' thing' : ' things'); $('attList').innerHTML = att.join('');
+    if (unv.length) { const seen = attHide.unv || []; const fresh = unv.some(r => !seen.includes(r.uid));   // comes back when a new family hasn't checked their email
+      if (!fresh) hid++; else att.push(`<div class="arow"><span class="ic">✉️</span><div class="grow"><b>${unv.length} ${unv.length === 1 ? 'family hasn\'t' : 'families haven\'t'} checked their email yet</b><p>They can't save towns online until they do</p></div><button type="button" class="abtn" data-chip="unv">See who</button>${X('unv')}</div>`); }
+    $('attCard').hidden = !att.length && !hid; $('attN').textContent = att.length + (att.length === 1 ? ' thing' : ' things');
+    $('attList').innerHTML = att.join('') + (att.length ? '' : '<p class="note">All done. 🎉</p>') + (hid ? `<button type="button" class="attmore" data-axshow>Show ${hid} hidden</button>` : '');
+    lastUnv = unv.map(r => r.uid);
     const sn = newReps.length + badTowns(fams).filter(b => !b.asked).length + badKids(fams).length; $('safeN').hidden = !sn; $('safeN').textContent = sn;
   }
+  let lastUnv = [];
+  document.addEventListener('click', e => { const x = e.target.closest('[data-ax]'), sh = e.target.closest('[data-axshow]'); if (!x && !sh) return;
+    if (sh) { for (const k of Object.keys(attHide)) delete attHide[k]; } else if (x.dataset.ax === 'unv') attHide.unv = lastUnv.slice(); else attHide[x.dataset.ax] = Date.now();
+    saveAttHide(); drawToday(rows.filter(r => (r.email || '').toLowerCase() !== OWNER)); });
   document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) setTab(g.dataset.go); const c = e.target.closest('[data-chip]'); if (c) { chip = c.dataset.chip; open = null; setTab('fams'); draw(); } });
 
   /* 🛡️ Safety: reports, town names, chat by age */
