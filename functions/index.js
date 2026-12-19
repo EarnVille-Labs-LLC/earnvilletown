@@ -1,18 +1,16 @@
 /* EarnVille Town's own emails.
    The game asks this function to send an email. It makes the secure link with Firebase,
-   puts it in our designed email and sends it through the Google email account for earnvillelabs.com.
+   puts it in our designed email and sends it with Postmark, from noreply@earnvillelabs.com.
    If this isn't set up (or fails), the game sends Firebase's plain email instead. */
 const {onRequest} = require('firebase-functions/v2/https');
 const {defineSecret, defineString} = require('firebase-functions/params');
 const admin = require('firebase-admin');
-const nodemailer = require('nodemailer');
 const crypto = require('crypto');
 const {render, ourLink} = require('./mail');
 
 admin.initializeApp();
-const SMTP_USER = defineString('SMTP_USER', {default: 'office@earnvillelabs.com'});   // the Google email account that sends
-const MAIL_FROM = defineString('MAIL_FROM', {default: ''});                           // optional: an alias of that account, like noreply@earnvillelabs.com
-const SMTP_PASS = defineSecret('SMTP_PASS');                                          // that account's app password (the owner types it in, never in this file)
+const MAIL_FROM = defineString('MAIL_FROM', {default: 'noreply@earnvillelabs.com'});   // any address on the domain verified in Postmark
+const POSTMARK_TOKEN = defineSecret('POSTMARK_TOKEN');                                 // the Postmark server's API token (the owner types it in, never in this file)
 
 const ORIGINS = ['https://earnvilletown.com', 'https://www.earnvilletown.com', 'https://earnvilletown-test.onrender.com', 'capacitor://localhost'];
 const PER_EMAIL = 5, PER_IP = 30, HOUR = 3600e3;   // at most 5 emails an hour to one address, 30 an hour from one place
@@ -25,8 +23,11 @@ async function underLimit(key, max){   // a simple counter in Firestore, so nobo
     times.push(now); t.set(ref, {t: times, exp: new Date(now + HOUR)}); return true;
   });
 }
-let mailer = null;
-const getMailer = () => mailer || (mailer = nodemailer.createTransport({host: 'smtp.gmail.com', port: 465, secure: true, auth: {user: SMTP_USER.value(), pass: SMTP_PASS.value()}}));
+async function postmark(msg){
+  const r = await fetch('https://api.postmarkapp.com/email', {method: 'POST', headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-Postmark-Server-Token': POSTMARK_TOKEN.value()}, body: JSON.stringify(msg)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.ErrorCode) throw Object.assign(new Error('Postmark: ' + (j.Message || r.status)), {code: 'postmark/' + (j.ErrorCode || r.status)});
+}
 
 async function handle(req, res){
   if (req.method !== 'POST') { res.status(405).json({ok: false}); return; }
@@ -51,13 +52,13 @@ async function handle(req, res){
       catch (e) { if (e.code === 'auth/user-not-found' || e.code === 'auth/email-not-found') { res.json({ok: true}); return; } throw e; }   // don't tell anyone which emails have accounts
     }
     const m = render(kind, ourLink(link, kind));
-    const from = MAIL_FROM.value() || SMTP_USER.value();
-    await getMailer().sendMail({from: `"EarnVille Town" <${from}>`, replyTo: 'office@earnvillelabs.com', to: email, subject: m.subject, html: m.html, text: m.text});
+    await postmark({From: `EarnVille Town <${MAIL_FROM.value()}>`, ReplyTo: 'office@earnvillelabs.com', To: email, Subject: m.subject, HtmlBody: m.html, TextBody: m.text,
+      MessageStream: 'outbound', Tag: kind, TrackOpens: false, TrackLinks: 'None'});   // no tracking: these are for families
     res.json({ok: true});
   } catch (e) {
     console.error('evMail', e && e.code, e && e.message);
     res.status(500).json({ok: false});   // the game falls back to Firebase's own email
   }
 }
-exports.evMail = onRequest({secrets: [SMTP_PASS], cors: ORIGINS, maxInstances: 5, memory: '256MiB'}, handle);
+exports.evMail = onRequest({secrets: [POSTMARK_TOKEN], cors: ORIGINS, maxInstances: 5, memory: '256MiB'}, handle);
 if (process.env.EV_MAIL_TEST) module.exports.__handle = handle;   // only for the local test
