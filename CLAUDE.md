@@ -36,6 +36,7 @@ Repository: **EarnVille-Labs-LLC/earnvilletown** (moved from vitodolci/earnville
 - `admin.html`: owner's admin page (Today, Families, Safety, What they play; Play now players shown with no location).
 - `sw.js`: offline saver (keeps the game, hall and Firebase files on the device).
 - `privacy.html`, `index.html`, `action.html`.
+- `functions/` (evMail): our own emails (confirm email, sign-in link, new password), sent with Postmark (server "EarnVille Town") from noreply@earnvillelabs.com, replies to office@. play.html calls it through `evMail()` and falls back to Firebase's plain email if it fails. Firebase Blaze plan is on. The owner deploys it from their Windows PC: download the repo zip, open Command Prompt in that folder, `firebase deploy --only functions` (token saved with `firebase functions:secrets:set POSTMARK_TOKEN`). Logs: `firebase functions:log --only evMail`.
 - `app/`: the iPhone/iPad app (Capacitor 8, Swift Package Manager). The game ships inside the app (`npm run bundle` copies it into `app/www`); with internet the app opens the live site; towns played offline carry over (`#evimport=`). `npm run setup` (first time), `npm run build` (before each App Store build), `npm run icloud` (iCloud sync for Play now towns, needs the paid Apple Developer account). See app/README.md.
 
 ## Where things stand (Dec 2026)
