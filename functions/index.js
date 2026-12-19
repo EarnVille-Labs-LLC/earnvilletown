@@ -29,10 +29,42 @@ async function postmark(msg){
   if (!r.ok || j.ErrorCode) throw Object.assign(new Error('Postmark: ' + (j.Message || r.status)), {code: 'postmark/' + (j.ErrorCode || r.status)});
 }
 
+const OWNER = 'vito@dolcigroup.com';   // only the site owner can send the reminder to everyone
+/* A one-time reminder from the admin page: a fresh confirm email to every account (email and password) that
+   hasn't confirmed its email yet. "dry" only counts them. Each account gets it at most once a week. */
+async function remindAll(req, res){
+  const tok = String(req.get('Authorization') || '').replace(/^Bearer /, '');
+  const who = await admin.auth().verifyIdToken(tok);
+  if (String(who.email || '').toLowerCase() !== OWNER || !who.email_verified) { res.status(403).json({ok: false}); return; }
+  const list = [], old = Date.now() - 15 * 60e3;
+  let page;
+  do {
+    const r = await admin.auth().listUsers(1000, page); page = r.pageToken;
+    for (const u of r.users) if (u.email && !u.emailVerified && !u.disabled && u.providerData.some(p => p.providerId === 'password')
+      && new Date(u.metadata.creationTime).getTime() < old && u.email.toLowerCase() !== OWNER) list.push(u);
+  } while (page);
+  const db = admin.firestore(), week = Date.now() - 7 * 864e5, todo = [];
+  for (const u of list) { const d = (await db.collection('mailRemind').doc(u.uid).get()).data(); if (!d || !d.at || d.at < week) todo.push(u); }
+  if ((req.body || {}).dry) { res.json({ok: true, count: todo.length, already: list.length - todo.length}); return; }
+  let sent = 0, failed = 0;
+  for (const u of todo) {
+    try {
+      const link = await admin.auth().generateEmailVerificationLink(u.email, {url: 'https://earnvilletown.com/play.html'});
+      const m = render('remind', ourLink(link, 'remind'));
+      await postmark({From: `EarnVille Town <${MAIL_FROM.value()}>`, ReplyTo: 'office@earnvillelabs.com', To: u.email, Subject: m.subject, HtmlBody: m.html, TextBody: m.text,
+        MessageStream: 'outbound', Tag: 'remind', TrackOpens: false, TrackLinks: 'None'});
+      await db.collection('mailRemind').doc(u.uid).set({at: Date.now()});
+      sent++;
+    } catch (e) { failed++; console.error('remindAll', e && e.code, e && e.message); }
+  }
+  res.json({ok: true, sent, failed});
+}
+
 async function handle(req, res){
   if (req.method !== 'POST') { res.status(405).json({ok: false}); return; }
   try {
     const {kind, url} = req.body || {};
+    if (kind === 'remindAll') { await remindAll(req, res); return; }
     let email = String((req.body || {}).email || '').trim().toLowerCase();
     if (!['verify', 'signin', 'reset'].includes(kind)) { res.status(400).json({ok: false}); return; }
     const back = ORIGINS.some(o => String(url || '').startsWith(o + '/')) ? url : 'https://earnvilletown.com/play.html';
@@ -60,5 +92,5 @@ async function handle(req, res){
     res.status(500).json({ok: false});   // the game falls back to Firebase's own email
   }
 }
-exports.evMail = onRequest({secrets: [POSTMARK_TOKEN], cors: ORIGINS, maxInstances: 5, memory: '256MiB'}, handle);
+exports.evMail = onRequest({secrets: [POSTMARK_TOKEN], cors: ORIGINS, maxInstances: 5, memory: '256MiB', timeoutSeconds: 540}, handle);
 if (process.env.EV_MAIL_TEST) module.exports.__handle = handle;   // only for the local test
