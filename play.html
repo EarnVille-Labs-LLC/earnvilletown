@@ -14356,8 +14356,23 @@ function openLearn(kind){
 document.addEventListener('click', e => { const b = e.target.closest('[data-learn]'); if (b) openLearn(b.dataset.learn); });
 $('lnClose').onclick = () => { $('learnDlg').hidden = true; };
 $('learnDlg').addEventListener('click', e => { if (e.target === $('learnDlg')) $('learnDlg').hidden = true; });
-let newTownFor = null;
+let newTownFor = null, newTownAsked = false;
+/* 🏡 a town this kid made but never played (no job worked, nothing bought or built): offered before making yet another one */
+function emptyTownOf(kidId){
+  const played = t => (t.log || []).some(e => e && e.t === 'job') || (t.homes || []).length || (t.flips || []).length || (t.biz || []).some(b => b && !b.civ);
+  const list = Object.entries(store.list).filter(([, t]) => t && !t.archived && (!kidId || (t.kid && t.kid.id === kidId)) && !played(t));
+  list.sort((a, b) => (b[1].savedAt || 0) - (a[1].savedAt || 0));
+  return list[0] || null;
+}
 $('newTownOpen').onclick = async () => {
+  if (!newTownAsked) { const kid = newTownFor || (S && S.kid && S.kid.id) || null, e = emptyTownOf(kidsList && kidsList.length ? kid : null);
+    if (e) { const [eid, t] = e, nm = esc(t.name || 'your town'); closeDlg();
+      hsPop(`<div class="hsbig">🏡</div><h2>Keep playing ${nm}?</h2><p>${nm} is still waiting for its first job. You can play it now, or make a brand new town.</p><div class="hsbtns"><button type="button" class="hsgo">▶ Keep playing ${nm}</button><button type="button" class="hslater">✨ Make a new town</button></div>`, () => {
+        $('hsPopBody').querySelector('.hsgo').onclick = () => { hsPopClose(); if (eid !== store.cur) switchTown(eid); closeDlg(); setTimeout(() => toast('💼 Tap Work to earn your first money!', 'good'), 600); };
+        $('hsPopBody').querySelector('.hslater').onclick = () => { hsPopClose(); newTownAsked = true; $('newTownOpen').click(); };
+      });
+      return; } }
+  newTownAsked = false;
   if (!KIDS && !DEMO) { await kidsLoad(); if (!(kidsList && kidsList.length)) { closeDlg(); kidsSetup(() => $('newTownOpen').click()); return; } }   // every town needs a kid
   closeDlg(); $('newTownName').value = ''; setNewPerson('boy');
   { const has = kidsList && kidsList.length, sel = $('newKid'); sel.hidden = $('newKidL').hidden = !has;
