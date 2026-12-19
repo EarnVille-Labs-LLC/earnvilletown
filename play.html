@@ -692,6 +692,15 @@ body:has(#evUpdBtn:not([hidden])) .saybar{bottom:86px}
 .evgerr{color:#c8202f!important;min-height:20px;margin:8px 0 0!important}.evgsmall{font-size:13px}
 .evgsteps{display:flex;gap:6px;justify-content:center;margin-bottom:10px}.evgsteps b{width:28px;height:6px;border-radius:3px;background:#d7e3ee}.evgsteps b.on{background:#1f9a5a}
 .evgate{position:fixed;inset:0;z-index:9000;background:rgba(15,34,51,.55);display:grid;place-items:center;padding:16px;box-sizing:border-box;overflow-y:auto}
+/* Saving a Play now town is a whole screen, like the first sign-in screen, with a way back to the game at the top */
+.evgate.evfull{display:flex;flex-direction:column;align-items:stretch;place-items:stretch;padding:0;background:#4fb6d8;z-index:9600}
+.evgtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px max(14px,4vw);padding-top:max(12px,env(safe-area-inset-top));background:#fff;border-bottom:1px solid #d4e2ec;position:sticky;top:0;z-index:1}
+.evgtop b{font:700 20px Fredoka,sans-serif;color:#0d6a40}
+.evgx{border:0;border-radius:12px;background:#eefaf3;color:#0d6a40;font:800 16px Nunito,sans-serif;padding:10px 14px;cursor:pointer;min-height:44px}
+.evfull .evgcard{margin:auto;align-self:center;max-height:none;box-shadow:0 12px 40px #0003;margin-top:max(18px,4vh);margin-bottom:24px;width:calc(100% - 28px)}
+.evfull .ev-why{text-align:left;margin:4px 0 8px}
+.evfull .evgcard p.evgsmall{margin-top:12px}
+.evgbtn.gold{background:#f4b400;color:#3d2a00;font:700 20px Fredoka,sans-serif;box-shadow:inset 0 -5px 0 #c98f00}
 html.inapp .ev-home{display:none!important}html.inapp a.ev-brand{pointer-events:none}
 .evnewver{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;border:0;border-radius:16px;background:#1f3550;color:#fff;font:500 16px Fredoka,Trebuchet MS,sans-serif;padding:12px 18px;box-shadow:0 10px 26px #0005;cursor:pointer;max-width:calc(100% - 24px)}.evnewver b{color:#ffd34d;margin-left:4px}
 .ev-wrap{gap:0}
@@ -10418,31 +10427,29 @@ function guestBlock(){ if (!GUEST()) return false; guestAsk('friends'); return t
 function evCardDlg(id, html){
   let d = document.getElementById(id); if (d) d.remove();
   d = document.createElement('div'); d.id = id; d.className = 'evgate'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
-  d.innerHTML = `<div class="evgcard">${html}</div>`; document.body.appendChild(d); return d;
+  if (id === 'guestDlg') {   // a full screen, with "Not now, keep playing" at the top (not while it's busy saving)
+    d.classList.add('evfull');
+    const busy = !html.includes('<button');
+    d.innerHTML = `<header class="evgtop"><b>EarnVille</b>${busy ? '' : '<button type="button" class="evgx" data-evgx>✕ Not now, keep playing</button>'}</header><div class="evgcard">${html}</div>`;
+    const x = d.querySelector('[data-evgx]'); if (x) x.onclick = () => d.remove();
+  } else d.innerHTML = `<div class="evgcard">${html}</div>`;
+  document.body.appendChild(d); return d;
 }
-function guestAsk(why){
+function guestAsk(why){   // Friends or Save town in Play now: straight to the create-account screen (Sign in is the other tab)
   if (window.__evGuestPending) { guestCheckEmail(window.__evGuestPending); return; }
-  const tn = esc((typeof S !== 'undefined' && S && S.name) || 'your town');
-  const d = evCardDlg('guestDlg', why === 'friends'
-    ? `<div class="evgbig">👫</div><h2>Play with friends!</h2><p>To play with friends, a grown-up needs to save <b>${tn}</b> first. It only takes a minute, and your town comes with you.</p>`
-    : `<div class="evgbig">💾</div><h2>Save ${tn}</h2><p>Right now your town is only on this device. Ask a grown-up to save it, so it's backed up, works on other devices, and you can play with friends.</p>`);
-  d.querySelector('.evgcard').insertAdjacentHTML('beforeend', '<button type="button" class="evgbtn blue" id="gaGo">🔐 Get a grown-up</button><button type="button" class="evgbtn lite" id="gaIn">🔑 We already have an account: sign in</button><button type="button" class="evgbtn lite" id="gaNo">Not now, keep playing</button>');
-  d.querySelector('#gaIn').onclick = () => { d.remove(); parentGate('Signing in is for grown-ups.', guestSignIn); };
-  d.querySelector('#gaNo').onclick = () => d.remove();
-  d.querySelector('#gaGo').onclick = () => { d.remove(); parentGate('Saving the town is for grown-ups.', guestSaveForm); };
+  guestSaveForm(why);
 }
 /* 🔑 Already have a family account: sign in, and this town joins the account's towns (nothing is lost) */
 function guestSignIn(){
   const tn = esc((typeof S !== 'undefined' && S && S.name) || 'this town');
-  const d = evCardDlg('guestDlg', `<div class="evgbig">🔑</div><h2>Sign in</h2>
+  const d = evCardDlg('guestDlg', `<div class="ev-tabs" role="tablist" aria-label="Create account or sign in"><button type="button" role="tab" id="gtUp" aria-selected="false">Create account</button><button type="button" role="tab" id="gtIn" aria-selected="true">Sign in</button></div><h2>Welcome back</h2>
     <p>For parents and guardians. Sign in to your family account. <b>${tn}</b> will be added to your towns.</p>
     <form id="giForm" novalidate><label>Email<input id="giEmail" type="email" autocomplete="email" required></label>
     <label>Password<input id="giPass" type="password" autocomplete="current-password" required></label>
     <p class="evgerr" id="giErr"></p><button type="submit" class="evgbtn green">Sign in</button></form>
-    <button type="button" class="evgbtn lite" id="giForgot">Forgot your password?</button><button type="button" class="evgbtn lite" id="giNew">Make a new account instead</button><button type="button" class="evgbtn lite" id="giNo">Cancel</button>`);
+    <button type="button" class="evgbtn lite" id="giForgot">Forgot your password?</button>`);
   const err = d.querySelector('#giErr');
-  d.querySelector('#giNo').onclick = () => d.remove();
-  d.querySelector('#giNew').onclick = guestSaveForm;
+  d.querySelector('#gtUp').onclick = () => guestSaveForm();
   d.querySelector('#giForgot').onclick = async () => {
     const email = d.querySelector('#giEmail').value.trim();
     if (!email) { err.style.color = ''; err.textContent = 'Type your email first, then tap Forgot your password.'; return; }
@@ -10466,19 +10473,18 @@ function guestSignIn(){
     }
   };
 }
-function guestSaveForm(){
+function guestSaveForm(why){
   const tn = esc((typeof S !== 'undefined' && S && S.name) || 'your town');
-  const d = evCardDlg('guestDlg', `<div class="evgsteps"><b class="on"></b><b></b><b></b></div><div class="evgbig">💾</div><h2>Save ${tn}</h2>
-    <p>For parents and guardians. Make a free family account so the town is backed up and your family can play with friends.</p>
+  const d = evCardDlg('guestDlg', `<div class="ev-tabs" role="tablist" aria-label="Create account or sign in"><button type="button" role="tab" id="gtUp" aria-selected="true">Create account</button><button type="button" role="tab" id="gtIn" aria-selected="false">Sign in</button></div><h2>${why === 'friends' ? 'Play with friends' : 'Create a family account'}</h2>
+    <p>For parents and guardians. A free account saves <b>${tn}</b>, so it's backed up and your family can play with friends.</p>
     <form id="gsForm" novalidate><label>Your email<input id="gsEmail" type="email" autocomplete="email" required></label>
     <label>Make a password<input id="gsPass" type="password" autocomplete="new-password" minlength="8" required></label>
     <label>Type the password again<input id="gsPass2" type="password" autocomplete="new-password" minlength="8" required></label>
     <label class="evgck"><input id="gsAdult" type="checkbox">I'm a parent or guardian, 18 or older.</label>
-    <p class="evgerr" id="gsErr"></p><button type="submit" class="evgbtn green">Save my town</button></form>
+    <p class="evgerr" id="gsErr"></p><button type="submit" class="evgbtn gold">Sign up and save my town</button></form>
     <p class="evgsmall">By saving you agree to our <a href="/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
-    <button type="button" class="evgbtn lite" id="gsIn">🔑 We already have an account: sign in</button><button type="button" class="evgbtn lite" id="gsNo">Cancel</button>`);
-  d.querySelector('#gsNo').onclick = () => d.remove();
-  d.querySelector('#gsIn').onclick = guestSignIn;
+`);
+  d.querySelector('#gtIn').onclick = guestSignIn;
   d.querySelector('#gsForm').onsubmit = async e => {
     e.preventDefault(); const err = d.querySelector('#gsErr'), btn = d.querySelector('#gsForm [type=submit]');
     const email = d.querySelector('#gsEmail').value.trim(), p1 = d.querySelector('#gsPass').value, p2 = d.querySelector('#gsPass2').value;
@@ -10549,7 +10555,7 @@ function guestConfirmed(){
 function guestChip(){
   try { $('hcGuestT').textContent = window.__evGuestPending ? 'Almost saved' : 'Not saved'; $('hcGuestB').textContent = window.__evGuestPending ? '📬 Confirm' : '💾 Save town'; } catch (e) {}
 }
-$('hcGuest').onclick = () => { if (window.__evGuestPending) guestCheckEmail(window.__evGuestPending); else parentGate('Saving the town is for grown-ups.', guestSaveForm); };   // same steps as "Get a grown-up"
+$('hcGuest').onclick = () => guestAsk('save');   // the create-account screen (Sign in is the other tab)   // same steps as "Get a grown-up"
 // Guest town reminder: no warning on day 1. From day 2, one card when the game opens, at most once a day.
 // Stronger words after 3 days of play. On Safari, also the 7-day warning.
 function guestDays(){
@@ -10568,7 +10574,7 @@ function guestRemind(days){
     <p>A grown-up can save it in about a minute.</p>
     <button type="button" class="evgbtn blue" id="grGo">💾 Save my town</button><button type="button" class="evgbtn lite" id="grNo">Later</button>`);
   d.querySelector('#grNo').onclick = () => { d.remove(); $('hcGuest').classList.add('pulse'); };
-  d.querySelector('#grGo').onclick = () => { d.remove(); parentGate('Saving the town is for grown-ups.', guestSaveForm); };
+  d.querySelector('#grGo').onclick = () => { d.remove(); guestAsk('save'); };
 }
 /* ☁️ iCloud (App Store app only): a Play now family's towns are kept in their own iCloud, so every iPad and iPhone on the same Apple ID has them.
    No account and nothing sent to us: it's the family's iCloud. The newest copy of each town wins. Needs the app's EVCloud piece (app/native). */
@@ -17627,7 +17633,8 @@ function hideTip(){ try { clearTimeout(evTipT); $('evTip').hidden = true; } catc
 function evTip(t){ if (jobPlacing || placingBiz) return; $('evTipText').textContent = t; $('evTip').hidden = false; clearTimeout(evTipT); evTipT = setTimeout(() => { $('evTip').hidden = true; }, 10000); }
 $('evTipOk').onclick = () => { $('evTip').hidden = true; };
 for (const id of Object.keys(EV_TIPS)) { const b = $(id); if (b) b.addEventListener('click', () => {
-  if (!store.tips || window.__evDemo) return; store.tipSeen = store.tipSeen || {}; if (store.tipSeen[id]) return;
+  if (!store.tips || window.__evDemo) return; if (id === 'hsBtn' && GUEST()) return;   // Play now: Friends opens the save screen instead, so the tip waits until they have an account
+  store.tipSeen = store.tipSeen || {}; if (store.tipSeen[id]) return;
   store.tipSeen[id] = 1; save(); setTimeout(() => evTip(EV_TIPS[id]), 500); }); }
 window.__evCk = {get: () => ck, edit: f => { f(ck); ckSend(); ckShow(); }};   // test hook
 setInterval(() => { if (ck && !ck.partner && ck.waitT && Date.now() - ck.waitT > 90000) { toast('Nobody said yes to checkers this time.', 'warn'); ckEnd(); } }, 3000);
