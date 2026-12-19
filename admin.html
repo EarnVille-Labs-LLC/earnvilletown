@@ -230,6 +230,23 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     } catch (e) { n.style.color = '#c8202f'; n.textContent = '⚠️ It didn\'t send: ' + (e && e.message || e) + '. Try again in a minute.'; }
     b.disabled = false;
   };
+  /* 📧 a fresh confirm email (our new nicer one) to every account that hasn't confirmed its email. First it counts them and asks. */
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-remind]'); if (!b || b.disabled) return;
+    const n = $('mailNote'), say = (t, c) => { n.hidden = false; n.style.color = c || '#53677b'; n.textContent = t; n.scrollIntoView({block: 'center', behavior: 'smooth'}); };
+    const call = async dry => { const r = await fetch('https://us-central1-earnville-town.cloudfunctions.net/evMail', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + await auth.currentUser.getIdToken()}, body: JSON.stringify({kind: 'remindAll', dry})}); const j = await r.json().catch(() => ({})); if (!r.ok || !j.ok) throw new Error(r.status === 403 ? 'only the owner can do this' : 'the email server didn\'t answer (' + r.status + ')'); return j; };
+    b.disabled = true;
+    try {
+      say('Counting accounts that haven\'t confirmed…');
+      const c = await call(true);
+      if (!c.count) { say('✅ Nobody to email right now.' + (c.already ? ` (${c.already} already got a reminder this week.)` : ''), '#13906f'); return; }
+      if (!confirm(`Send a new confirm email to ${c.count} ${c.count === 1 ? 'account' : 'accounts'} that haven't confirmed yet?` + (c.already ? `\n\n(${c.already} already got one this week and will be skipped.)` : ''))) { say('Nothing was sent.'); return; }
+      say(`Sending ${c.count} emails… keep this page open.`);
+      const r = await call(false);
+      say(`✅ Sent ${r.sent} ${r.sent === 1 ? 'email' : 'emails'}.` + (r.failed ? ` ${r.failed} didn't send.` : ''), r.failed ? '#b26b00' : '#13906f');
+    } catch (err) { say('⚠️ It didn\'t work: ' + (err && err.message || err) + '. Try again later.', '#c8202f'); }
+    finally { b.disabled = false; }
+  });
   $('refresh').onclick = () => { fullAt = 0; for (const k in townCache) delete townCache[k]; load(); };
 
   const toDate = v => v && v.toDate ? v.toDate() : v ? new Date(v) : null;
@@ -426,7 +443,7 @@ tr.det td{background:#f8fbfd;white-space:normal;padding:14px}
     for (const b of badKids(fams)) add('kid:' + b.r.uid + ':' + (b.k.id || '') + ':' + b.k.name, `<div class="arow"><span class="ic">🧒</span><div class="grow"><b>Kid's name needs changing: "${esc(b.k.name)}"</b><p>${esc(b.r.email)} · the game makes the parent change it before they can keep playing</p></div><button type="button" class="abtn" data-chip="att">See family</button></div>`);
     const unv = fams.filter(r => !r.verified);
     if (unv.length) { const seen = attHide.unv || []; const fresh = unv.some(r => !seen.includes(r.uid));   // comes back when a new family hasn't checked their email
-      if (!fresh) hid++; else att.push(`<div class="arow"><span class="ic">✉️</span><div class="grow"><b>${unv.length} ${unv.length === 1 ? 'family hasn\'t' : 'families haven\'t'} checked their email yet</b><p>They can't save towns online until they do</p></div><button type="button" class="abtn" data-chip="unv">See who</button>${X('unv')}</div>`); }
+      if (!fresh) hid++; else att.push(`<div class="arow"><span class="ic">✉️</span><div class="grow"><b>${unv.length} ${unv.length === 1 ? 'family hasn\'t' : 'families haven\'t'} checked their email yet</b><p>They can't save towns online until they do</p></div><button type="button" class="abtn" data-remind>📧 Email them again</button><button type="button" class="abtn" data-chip="unv">See who</button>${X('unv')}</div>`); }
     $('attCard').hidden = !att.length && !hid; $('attN').textContent = att.length + (att.length === 1 ? ' thing' : ' things');
     $('attList').innerHTML = att.join('') + (att.length ? '' : '<p class="note">All done. 🎉</p>') + (hid ? `<button type="button" class="attmore" data-axshow>Show ${hid} hidden</button>` : '');
     lastUnv = unv.map(r => r.uid);
