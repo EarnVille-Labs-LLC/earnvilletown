@@ -4090,6 +4090,7 @@ function buildOcc(){
 }
 const isLand = (x, y) => !!S.map.land[K(x, y)];
 const isRoad = (x, y) => !!S.map.road[K(x, y)];
+const BRIDGE = 6;   // a road over a lake (the square stays a lake, with a bridge on top)
 const isLake = (x, y) => !!(S.map.lake && S.map.lake[K(x, y)]);
 const isFence = (x, y) => !!(S.map.fence && S.map.fence[K(x, y)]);
 const isFree = (x, y) => isLand(x, y) && !isRoad(x, y) && !isLake(x, y) && !isFence(x, y) && !occ[K(x, y)];
@@ -5271,7 +5272,7 @@ const FUN = [
 ];
 /* The 5 choices for roads, trees and playgrounds in Kids Mode */
 const ROADS = [
-  {name:'Street', icon:'🛣️'}, {name:'Brick Path', icon:'🧱'}, {name:'Dirt Trail', icon:'🟫'}, {name:'Stone Path', icon:'🪨'}, {name:'Lake', icon:'💧'}
+  {name:'Street', icon:'🛣️'}, {name:'Brick Path', icon:'🧱'}, {name:'Dirt Trail', icon:'🟫'}, {name:'Stone Path', icon:'🪨'}, {name:'Lake', icon:'💧'}, {name:'Bridge', icon:'🌉'}
 ];
 const TREES = [
   {name:'Oak Tree', icon:'🌳'}, {name:'Pine Tree', icon:'🌲'}, {name:'Palm Tree', icon:'🌴'}, {name:'Cherry Blossom', icon:'🌸'}, {name:'Apple Tree', icon:'🍎'}
@@ -8136,6 +8137,20 @@ function goHallNow(){
 }
 const DRAW = {tower:now => drawTower(now), church:() => drawChurch(), irs:now => drawIRS(now), myhouse:() => drawMyHouse(), bank:() => drawBank(), shop:() => drawShop(), school:now => drawSchool(10, 10, now), hall:now => drawHall(now)};
 
+/* 🌉 A wooden bridge square over a lake: planks across, railings on the water sides */
+function drawBridgeTile(x, y){
+  const M = S.map, br = (a, b) => M.road[K(a, b)] === BRIDGE, rd = (a, b) => isRoad(a, b);
+  const sc = (a, b) => br(a, b) ? 2 : rd(a, b) ? 1 : 0, sx = sc(x - 1, y) + sc(x + 1, y), sy = sc(x, y - 1) + sc(x, y + 1), runX = sx >= sy, z = 4;   // the way the bridge goes: toward more bridge, then toward roads
+  poly([P(x, y + 1, z), P(x + 1, y + 1, z), P(x + 1, y + 1, z - 4), P(x, y + 1, z - 4)], C('#7a4f2a'));
+  poly([P(x + 1, y, z), P(x + 1, y + 1, z), P(x + 1, y + 1, z - 4), P(x + 1, y, z - 4)], C('#8a5a30'));
+  poly([P(x, y, z), P(x + 1, y, z), P(x + 1, y + 1, z), P(x, y + 1, z)], C('#c48a52'));
+  for (const u of [.2, .4, .6, .8]) { if (runX) line(P(x + u, y, z), P(x + u, y + 1, z), C('#9a6334'), 1); else line(P(x, y + u, z), P(x + 1, y + u, z), C('#9a6334'), 1); }
+  const more = runX ? br(x + 1, y) : br(x, y + 1);   // the bridge keeps going: the next square puts in that post
+  const rail = (a, b) => { for (const t of more ? [.08, .5] : [.08, .5, .92]) { const q = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; line(P(q[0], q[1], z), P(q[0], q[1], z + 8), C('#6e4524'), 2); circ(P(q[0], q[1], z + 8)[0], P(q[0], q[1], z + 8)[1], 1.4, C('#f4d27a')); }
+    line(P(a[0], a[1], z + 7), P(b[0], b[1], z + 7), C('#7a4f2a'), 2); line(P(a[0], a[1], z + 4), P(b[0], b[1], z + 4), C('#7a4f2a'), 1.2); };
+  if (runX) { if (!br(x, y - 1)) rail([x, y + .04], [x + 1, y + .04]); if (!br(x, y + 1)) rail([x, y + .96], [x + 1, y + .96]); }
+  else { if (!br(x - 1, y)) rail([x + .04, y], [x + .04, y + 1]); if (!br(x + 1, y)) rail([x + .96, y], [x + .96, y + 1]); }
+}
 /* ---------- Cars on whatever roads exist ---------- */
 let cars = [];
 function roadNbrs(x, y){ const out = []; for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) if (isRoad(x + dx, y + dy)) out.push([x + dx, y + dy]); return out; }
@@ -8580,6 +8595,7 @@ function drawFrame(now){
         const lp = P(x + .3, y + .7); ctx.fillStyle = C('#3f9a52'); ctx.beginPath(); ctx.ellipse(lp[0], lp[1], 4, 2, 0, 0, 6.28); ctx.fill();
         circ(lp[0] + 1, lp[1] - 1, 1.3, C('#ff9ec7'));
       }
+      if (M.road[k] === BRIDGE) drawBridgeTile(x, y);
       continue;
     }
     if (M.road[k]) {
@@ -10574,9 +10590,18 @@ function applyTool(x, y, first){
   const M = farm(S.map), k = K(x, y), land = !!M.land[k], road = !!M.road[k], lake = !!M.lake[k], fence = !!M.fence[k], o = occ[k];
   switch (tool) {
     case 'road': {
+      if (picks.road === 5) {   // 🌉 bridge: goes over a lake, and cars can drive on it
+        if (first) paintMode = M.road[k] === BRIDGE ? 'remove' : 'add';
+        if (paintMode === 'remove') { if (M.road[k] === BRIDGE) { delete M.road[k]; return true; } return false; }
+        if (!lake) { if (!strokeNote) { strokeNote = true; toast(land ? '🌉 Bridges go over water. Make a lake first with 💧 Lake, then drag the bridge across it.' : '🏝️ Bridges go over lakes in your town.', 'warn'); } return false; }
+        if (M.road[k] === BRIDGE) return false;
+        M.road[k] = BRIDGE;
+        if (first && !S.bridgeTip) { S.bridgeTip = 1; toast('🌉 Drag across the lake to make the bridge longer. Connect both ends to a road and cars will drive over it!', 'good'); }
+        return true;
+      }
       if (picks.road === 4) {   // lake square
         if (first) paintMode = lake ? 'remove' : 'add';
-        if (paintMode === 'remove') { if (lake) { delete M.lake[k]; return true; } return false; }
+        if (paintMode === 'remove') { if (lake) { delete M.lake[k]; if (M.road[k] === BRIDGE) delete M.road[k]; return true; } return false; }
         if (!land) { if (first) toast('Lakes go on land. Use the Land tool to add land first.', 'warn'); return false; }
         if (o || lake || fence) return false;
         delete M.trees[k]; delete M.road[k]; M.lake[k] = 1; return true;
@@ -10918,7 +10943,7 @@ function kidMoveTap(x, y, picked){
   kidHint();
 }
 const HINTS = {
-  road: 'Pick a kind of road or a lake, then tap or drag on grass. Tapping a road that\'s already there does nothing. Use Bulldoze to remove a road.',
+  road: 'Pick a kind of road or a lake, then tap or drag on grass. 🌉 Bridges go over a lake. Tapping a road that\'s already there does nothing. Use Bulldoze to remove a road.',
   trees: 'Pick a kind of tree, then tap or drag to plant. Tap the same kind again to remove it.',
   play: 'Pick a playground, then tap an empty grass square. It\'s free!',
   fun: 'Pick something above, then tap empty grass to put it there. It\'s free!',
@@ -16864,9 +16889,12 @@ function hiderPic(h, W = 110, H = 150){
 /* ✨ What's New: a button by Checking shows up whenever the game gets new stuff. Each change has a picture and a short note. Newest first. */
 /* ✨ What's New: each update adds a release at the top. The button shows up only when there's a release you haven't seen yet. Newest first. */
 const WN_RELEASES = [
-  {id: '2026-12-13c', date: 'December 13', items: [
+  {id: '2026-12-19', date: 'December 19', items: [
   {img: 'boardgames.jpg', t: '♠️ Board Games', d: 'The Board Games button walks you right into the Dolci Hall to play cards and board games with friends.'},
   {img: 'hallinvite.jpg', t: '📨 Invite friends to your hall and your table', d: 'In the Dolci Hall, tap 📨 Invite friends and tap a friend. Invite them from your table and they sit right down in your game, even if they were in their own town.'},
+  {img: 'bridge.jpg', t: '🌉 Bridges', d: 'Build a wooden bridge over your lake! In Build, tap Road, pick 🌉 Bridge, then drag across the water. Connect both ends to a street and cars drive right over it.'}
+  ]},
+  {id: '2026-12-13c', date: 'December 13', items: [
   {img: 'heroes.jpg', t: '🦸 New Superhero Match heroes', d: 'Every hero in Superhero Match has their own shape now: a pig, a turtle, a zebra, a fox and more. Easier to tell apart!'},
   {img: 'airport.jpg', t: '✈️ The Airport', d: 'A new City business in Go to Work, where the Taco Truck used to be. Build an airport with 2 runways and a heliport, then be the air traffic controller: drag a path from each plane to its runway and each helicopter to the H. Keep them apart! 25¢ a landing.'},
   {img: 'frontdesk.jpg', t: '🛎️ Work the front desk', d: 'In the Real Estate Office, tap Work the front desk. Answer the ringing phone, grab a key from the key box for someone here to see a house, or search for homes on the computer. Run back and forth before they get tired of waiting!'},
