@@ -6348,13 +6348,9 @@ const CIV_ART = {
     poly([P(x + .16, y + .26, 19), P(x + .84, y + .26, 19), P(x + .84, y + .62, 19), P(x + .16, y + .62, 19)], C('#2f6fd0'));   // the roof
     poly([P(x + .16, y + .62, 19), P(x + .84, y + .62, 19), P(x + .84, y + .62, 17), P(x + .16, y + .62, 17)], C('#1d4fa0'));
     box(x + .28, y + .38, x + .72, y + .46, 4, 5.5, '#9a6a3c');   // the bench
-    { // every 5 minutes a bus pulls up, waits a few seconds, then drives off
-      const T = 300e3, t = (Date.now() + (x * 7919 + y * 104729) % 60000) % T, IN = 4000, WAIT = 6000, OUT = 4000;
-      if (t < IN + WAIT + OUT) {
-        const ease = k => k * k * (3 - 2 * k), u = t < IN ? -1.4 + 1.5 * ease(t / IN) : t < IN + WAIT ? .1 : .1 + 1.6 * ease((t - IN - WAIT) / OUT);
-        if (u > -1.3 && u < 1.6) civBus(x + u, y + .66, x + u + .78, y + .9);
-        if (t >= IN && t < IN + WAIT) { const d = P(x + .5, y + .66, 18); ctx.font = 'bold 6px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#1f3550'; ctx.fillText('🚌 Bus!', d[0], d[1] - 6); }
-      }
+    { // every 5 minutes a bus drives along the roads to this stop, waits a few seconds, then drives off (see busTick)
+      const r = busAt(x, y);
+      if (r && r.phase === 'wait') { const d = P(x + .5, y + .66, 18); ctx.font = 'bold 6px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#1f3550'; ctx.fillText('🚌 Bus!', d[0], d[1] - 6); }
     }
     const p0 = P(x + .9, y + .78, 0), p1 = P(x + .9, y + .78, 24); line(p0, p1, C('#8d98a4'), 1.2);   // the BUS STOP sign
     circ(p1[0], p1[1], 4, C('#2f8f3a')); ctx.fillStyle = '#fff'; ctx.font = 'bold 3px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('BUS', p1[0], p1[1] - .2); ctx.fillText('STOP', p1[0], p1[1] + 2.6);
@@ -6487,6 +6483,57 @@ function civBus(x0, y0, x1, y1){
   box(x0, y0, x1, y1, 2, 13, '#f4b400');
   const F = [P(x0, y1, 2), P(x1, y1, 2), P(x1, y1, 13), P(x0, y1, 13)]; for (let i = 0; i < 5; i++) poly(faceRect(F, .06 + i * .18, .2 + i * .18, .5, .85), C('#a8d8ef'));
   for (const u of [.18, .82]) { const p = lerp(F[0], F[1], u); circ(p[0], p[1], 2, '#2b2b2b'); }
+}
+/* 🚌 Buses for bus stops: every 5 minutes a bus comes along the real roads (from up to 12 squares away), stops on the road
+   next to the bus stop for a few seconds, then drives off another way. It goes by the clock, so everyone in the town sees the same bus. */
+const BUS_T = 300e3, BUS_WAIT = 6000, BUS_SPEED = 1.6;   // how often, how long it waits (ms), squares a second
+let busCache = {key: '', t: 0, stops: []};
+function busRoutes(){
+  const stops = (S.biz || []).filter(b => b.civ && b.name === 'Bus Stop' && b.x != null);
+  const key = (S.uid || '') + '|' + Object.keys(S.map.road).length + '|' + stops.map(b => b.x + ',' + b.y).join(';');
+  const nowT = performance.now();
+  if (busCache.key === key && nowT - busCache.t < 5000) return busCache.stops;
+  const out = [];
+  for (const b of stops) {
+    const near = [[b.x, b.y + 1], [b.x + 1, b.y], [b.x - 1, b.y], [b.x, b.y - 1]].find(([a, c]) => isRoad(a, c));   // the road in front of the stop
+    if (!near) continue;
+    const prev = {[K(near[0], near[1])]: null}, dist = {[K(near[0], near[1])]: 0}, q = [near];   // every road square up to 12 away, and the way back to the stop
+    for (let i = 0; i < q.length; i++) { const c = q[i], dc = dist[K(c[0], c[1])]; if (dc >= 12) continue;
+      for (const n of roadNbrs(c[0], c[1])) { const k = K(n[0], n[1]); if (!(k in prev)) { prev[k] = c; dist[k] = dc + 1; q.push(n); } } }
+    const toStop = t => { const path = []; let c = t; while (c) { path.push(c); c = prev[K(c[0], c[1])]; } return path; };   // from t to the stop
+    const far = q.slice().sort((a, c) => dist[K(c[0], c[1])] - dist[K(a[0], a[1])] || hash(a[0] * 3.1 + a[1] * 7.7 + b.x) - hash(c[0] * 3.1 + c[1] * 7.7 + b.x));
+    if (!far.length || dist[K(far[0][0], far[0][1])] < 2) continue;   // not enough road for a bus
+    const pin = toStop(far[0]), from = pin.length > 1 ? pin[pin.length - 2] : null;
+    const exitT = far.find(t => { const p = toStop(t); return p.length > 2 && !(from && p[p.length - 2][0] === from[0] && p[p.length - 2][1] === from[1]); }) || far[0];   // leave a different way if there is one
+    out.push({x: b.x, y: b.y, pin, pout: toStop(exitT).reverse(), off: (b.x * 7919 + b.y * 104729) % 60000});
+  }
+  busCache = {key, t: nowT, stops: out};
+  return out;
+}
+function busAlong(path, s){   // a spot along a path of road squares: the middle of the road, on the right-hand side
+  const n = path.length - 1, i = Math.max(0, Math.min(n - 1, Math.floor(s))), f = Math.max(0, Math.min(1, s - i));
+  const a = path[i], b = path[i + 1] || a, dx = b[0] - a[0], dy = b[1] - a[1];
+  return [a[0] + .5 + dx * f - dy * .2, a[1] + .5 + dy * f + dx * .2, dx, dy];
+}
+function busState(r){
+  const t = (Date.now() + r.off) % BUS_T, inD = (r.pin.length - 1) / BUS_SPEED * 1000, outD = (r.pout.length - 1) / BUS_SPEED * 1000;
+  if (t < inD) { const k = t / inD; return {phase: 'in', pos: busAlong(r.pin, (r.pin.length - 1) * (1 - (1 - k) * (1 - k))), a: Math.min(1, t / 600)}; }   // slows down as it comes to the stop
+  if (t < inD + BUS_WAIT) return {phase: 'wait', pos: busAlong(r.pin, r.pin.length - 1 - 1e-6), a: 1};
+  if (t < inD + BUS_WAIT + outD) { const k = (t - inD - BUS_WAIT) / outD; return {phase: 'out', pos: busAlong(r.pout, (r.pout.length - 1) * k * k), a: Math.min(1, (outD - (t - inD - BUS_WAIT)) / 600)}; }   // speeds up as it leaves
+  return null;
+}
+function busAt(x, y){ try { const r = busRoutes().find(r => r.x === x && r.y === y); return r ? busState(r) : null; } catch (e) { return null; } }
+function drawRoadBus(st){
+  const [x, y, dx, dy] = st.pos, L = .4, W = .14, a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * st.a;
+  if (dx !== 0 || dy === 0) civBus(x - L, y - W, x + L, y + W);
+  else {   // driving the other way: the long side faces the other way, windows on that side
+    const x0 = x - W, x1 = x + W, y0 = y - L, y1 = y + L;
+    box(x0, y0, x1, y1, 2, 13, '#f4b400');
+    const F = [P(x1, y1, 2), P(x1, y0, 2), P(x1, y0, 13), P(x1, y1, 13)]; for (let i = 0; i < 5; i++) poly(faceRect(F, .06 + i * .18, .2 + i * .18, .5, .85), C('#a8d8ef'));
+    for (const u of [.18, .82]) { const p = lerp(F[0], F[1], u); circ(p[0], p[1], 2, '#2b2b2b'); }
+  }
+  if (DARK > .2) { const dir = dx || dy || 1, f = (dx !== 0 || dy === 0) ? P(x + dir * (L + .02), y, 5) : P(x, y + dir * (L + .02), 5); ctx.fillStyle = 'rgba(255,236,150,.9)'; ctx.beginPath(); ctx.arc(f[0], f[1], 1.8, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = a0;
 }
 /* Real buildings, each with its own look: a sign, and what makes it that place (a red cross, garage doors, columns, a dome…) */
 function civBuilding(x, y, now, o){
@@ -7882,6 +7929,7 @@ function drawFrame(now){
     }]);
   }
   for (const c of cars) { const [x, y] = carPos(c); objs.push([x + y, () => drawCar(c)]); }
+  try { for (const r of busRoutes()) { const st = busState(r); if (st && onScr(st.pos[0], st.pos[1])) objs.push([st.pos[0] + st.pos[1], () => drawRoadBus(st)]); } } catch (e) {}   // 🚌 buses on their way to a bus stop
   walkers = walkers.filter(w => stepWalker(w, dt));
   for (const w of walkers) { const [x, y] = posAlong(w.pts, w.d); objs.push([x + y + .01, () => drawPerson(w)]); }
   evMapObjs(objs, dt, now);
