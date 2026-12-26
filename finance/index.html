@@ -9,6 +9,14 @@
   <div class="msg" id="evfMsg" role="status"></div>
   <p style="margin:12px 0 0;font-size:14px">New to EarnVille? <a href="/play.html">Make a family account</a> first, then come back to /finance.</p>
 </form></div>
+<div id="evfJoin" hidden style="position:fixed;inset:0;z-index:49;background:rgba(20,30,45,.45);display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Nunito',system-ui,sans-serif">
+ <div style="background:#fff;border-radius:22px;padding:22px;max-width:380px;width:100%">
+  <h2 style="font-family:'Fredoka',system-ui,sans-serif;margin:0 0 6px">👨‍👩‍👧 Join the family?</h2>
+  <p style="margin:0 0 12px;font-weight:700;color:#41566e"><b id="evfJoinFrom"></b> invited you to run your family's EarnVille Finance together. You'll both see the same kids, money and bills.</p>
+  <button type="button" id="evfJoinYes" style="width:100%;border:0;border-radius:14px;padding:14px;font:inherit;font-weight:800;font-size:17px;background:#138552;color:#fff;cursor:pointer">Join the family</button>
+  <button type="button" id="evfJoinNo" style="width:100%;margin-top:6px;border:0;background:none;color:#2f63b8;font:inherit;font-weight:800;padding:8px;cursor:pointer">No thanks</button>
+  <p id="evfJoinMsg" role="status" style="min-height:18px;margin:6px 0 0;font-weight:800;color:#b3261e"></p>
+ </div></div>
 
 <title>EarnVille Finance</title>
 <meta name="description" content="EarnVille Finance: give every dollar a job. Paydays, envelopes, checks, savings goals, pretend stocks and rental homes for kids.">
@@ -41,7 +49,7 @@
 window.__EV_SITE = true;
 (() => {
   let ready; const signedIn = new Promise(r => { ready = r; });
-  let fs = null, user = null;
+  let fs = null, user = null, P = null, fam = null, famOff = false, invite = null;
   const shrink = async (blob, max) => {
     const bmp = await createImageBitmap(blob), k = Math.min(1, max / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
@@ -52,7 +60,7 @@ window.__EV_SITE = true;
   window.claude = {
     use: async name => {
       await signedIn;
-      if (name === 'db') { const P = 'data/users/' + user.uid + '/finance'; return { collection: p => fs.collection(P + '/' + p), doc: p => fs.doc(P + '/' + p) }; }
+      if (name === 'db') return { collection: p => fs.collection(P + '/' + p), doc: p => fs.doc(P + '/' + p) };
       if (name === 'assets') return assets;
       return null;   // Claude research, price checks and claude.ai downloads are claude.ai-only
     }
@@ -61,13 +69,78 @@ window.__EV_SITE = true;
   const say = (t, ok) => { const m = $('evfMsg'); m.textContent = t || ''; m.className = 'msg' + (ok ? ' ok' : ''); };
   const NICE = { 'auth/invalid-email': "That email address doesn't look right.", 'auth/invalid-credential': "That email and password don't match.", 'auth/wrong-password': "That email and password don't match.", 'auth/user-not-found': "That email and password don't match.", 'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.', 'auth/network-request-failed': 'No internet connection. Check it and try again.' };
   const nice = e => NICE[e && e.code] || 'That did not work. Try again.';
+  /* 👨‍👩‍👧 Grown-ups sharing one family's Finance.
+     finfamilies/{fid} = {owner, members:[uid], emails:{uid:email}}; the game lives under finfamilies/{fid}/...
+     A family's Finance starts in data/users/{uid}/finance and is copied into the shared space on the first invite. */
+  const mine = () => 'data/users/' + user.uid + '/finance';
+  const email = () => (user.email || '').toLowerCase();
+  async function pickSpace() {
+    try {
+      const q = await fs.collection('finfamilies').where('members', 'array-contains', user.uid).limit(1).get();
+      if (!q.empty) { fam = { id: q.docs[0].id, ...q.docs[0].data() }; return 'finfamilies/' + fam.id; }
+    } catch (e) { famOff = true; }   // the sharing rules are not published yet: keep using the family's own space
+    try { const d = await fs.doc('fininvites/' + email()).get(); if (d.exists) invite = d.data(); } catch (e) {}
+    return mine();
+  }
+  async function copyTree(from, to) {
+    const one = async (c) => { const q = await fs.collection(from + '/' + c).get(); for (const d of q.docs) await fs.doc(to + '/' + c + '/' + d.id).set(d.data()); return q.docs; };
+    for (const c of ['settings', 'research', 'fakestocks']) await one(c);
+    for (const k of await one('kids')) for (const c of ['tx', 'houses', 'goals', 'paydays', 'holdings']) await one('kids/' + k.id + '/' + c);
+  }
+  const OFF = 'Sharing with another grown-up isn\u2019t switched on yet. The new Firebase rules need to be published first.';
+  window.__evFamily = {
+    info: () => ({ on: !famOff, inFamily: !!fam, me: user && user.uid, myEmail: email(), owner: fam && fam.owner,
+      members: fam ? fam.members.map(uid => ({ uid, email: (fam.emails || {})[uid] || '', owner: uid === fam.owner, me: uid === user.uid })) : [] }),
+    pending: async () => { try { const q = await fs.collection('fininvites').where('fromUid', '==', user.uid).get(); return q.docs.map(d => ({ email: d.id, at: d.data().at })); } catch (e) { return []; } },
+    invite: async (to) => {
+      to = String(to || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) throw new Error("That email address doesn't look right.");
+      if (to === email()) throw new Error("That's your own email. Type the other grown-up's email.");
+      if (famOff) throw new Error(OFF);
+      let moved = false;
+      if (!fam) {   // first invite: make the shared family space and move this family's Finance into it
+        const fid = 'f' + user.uid;
+        try { await fs.doc('finfamilies/' + fid).set({ owner: user.uid, members: [user.uid], emails: { [user.uid]: email() }, at: new Date().toISOString() }); }
+        catch (e) { throw new Error(OFF); }
+        await copyTree(mine(), 'finfamilies/' + fid);
+        fam = { id: fid, owner: user.uid, members: [user.uid], emails: { [user.uid]: email() } }; moved = true;
+      }
+      await fs.doc('fininvites/' + to).set({ fid: fam.id, fromUid: user.uid, fromEmail: email(), at: new Date().toISOString() });
+      if (moved) setTimeout(() => location.reload(), 2500);
+      return { moved };
+    },
+    cancel: async (to) => { await fs.doc('fininvites/' + to).delete(); },
+    remove: async (uid) => {
+      if (!fam || uid === fam.owner) return;
+      const members = fam.members.filter(x => x !== uid), emails = { ...(fam.emails || {}) }; delete emails[uid];
+      await fs.doc('finfamilies/' + fam.id).update({ members, emails });
+      if (uid === user.uid) { location.reload(); return; }
+      fam = { ...fam, members, emails };
+    }
+  };
+  function showInvite() {
+    const box = $('evfJoin'); if (!box || !invite) return;
+    $('evfJoinFrom').textContent = invite.fromEmail || 'A grown-up';
+    box.hidden = false;
+    $('evfJoinYes').onclick = async () => {
+      const b = $('evfJoinYes'); b.disabled = true; $('evfJoinMsg').textContent = 'Joining…';
+      try {
+        const ref = fs.doc('finfamilies/' + invite.fid);
+        const cur = (await ref.get()).data();
+        await ref.update({ members: cur.members.concat([user.uid]), emails: { ...(cur.emails || {}), [user.uid]: email() }, owner: cur.owner, at: cur.at || new Date().toISOString() });
+        await fs.doc('fininvites/' + email()).delete().catch(() => {});
+        location.reload();
+      } catch (e) { b.disabled = false; $('evfJoinMsg').textContent = 'That invite no longer works. Ask them to send a new one.'; }
+    };
+    $('evfJoinNo').onclick = async () => { box.hidden = true; try { await fs.doc('fininvites/' + email()).delete(); } catch (e) {} };
+  }
   function boot() {
     const cfg = window.EV_FIREBASE_CONFIG;
     if (!window.firebase || !cfg) { $('evfAuth').hidden = false; say('The sign-in service could not load. Check your internet connection and refresh the page.'); return; }
     firebase.initializeApp(cfg);
     const auth = firebase.auth(); fs = firebase.firestore();
     auth.onAuthStateChanged(u => {
-      if (u && u.emailVerified) { user = u; $('evfAuth').hidden = true; ready(); return; }
+      if (u && u.emailVerified) { user = u; $('evfAuth').hidden = true; pickSpace().then(p => { P = p; ready(); showInvite(); }); return; }
       if (user) { location.reload(); return; }   // signed out somewhere else
       $('evfAuth').hidden = false;
       if (u && !u.emailVerified) say('Confirm your email first: open the link EarnVille sent you, then come back.');
@@ -306,6 +379,10 @@ body.noassets .photoOnly{display:none!important}
 @keyframes goalpulse{50%{transform:scale(1.05)}}
 @media (prefers-reduced-motion:reduce){.envbtn.goalcheck{animation:none}}
 .goaldone{display:inline-flex;align-items:center;font-weight:800;color:#138552;font-size:14px}
+.grownlist{display:flex;flex-direction:column;gap:6px}
+.grownrow{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:8px 10px;flex-wrap:wrap}
+.grownrow b{flex:1 1 150px;min-width:0;overflow-wrap:break-word}.grownrow em{font-style:normal;font-size:12px;font-weight:800;background:#eef2f6;color:#4b5b6e;border-radius:999px;padding:2px 8px}
+.grownrow.wait{opacity:.8}.ghost.small{font-size:13px;padding:5px 10px}
 .filebtn{display:inline-flex;align-items:center;cursor:pointer}
 .billlist{display:flex;flex-direction:column;gap:8px}
 .billrow{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px}
@@ -765,6 +842,16 @@ body.noassets .photoOnly{display:none!important}
         <p class="hint" style="margin-top:0">The next 12 months. Pick what happens each month. Repairs become a bill paid by check from Checking. This month already happened, so it's locked.</p>
         <div id="homePlanEdit"></div>
         <p class="msg" id="planMsg" role="status"></p>
+      </section>
+      <section class="card c-green" id="grownCard" hidden>
+        <div class="card-head"><h2><span class="cico" aria-hidden="true">👨‍👩‍👧</span>Grown-ups</h2><span class="tag" id="grownTag"></span></div>
+        <p class="hint" style="margin-top:0">Grown-ups here share the same kids, money, bills and parent code.</p>
+        <div id="grownList" class="grownlist"></div>
+        <form id="grownForm" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
+          <label class="field" style="flex:1 1 220px;margin:0">Invite another grown-up (their email)<input id="grownEmail" type="email" autocomplete="off" placeholder="name@example.com"></label>
+          <button class="btn" type="submit" id="grownBtn" style="flex:0 0 auto">Send invite</button>
+        </form>
+        <p class="msg" id="grownMsg" role="status"></p>
       </section>
       <section class="card">
         <div class="card-head"><h2><span class="cico" aria-hidden="true">⚙️</span>More</h2></div>
@@ -1661,7 +1748,7 @@ function renderParents(){
   $('lockH').textContent=settingCode?(parentHash?'Pick a new 4-digit code':'Welcome! Pick a 4-digit parent code'):'Type the parent code';
   $('pin2').hidden=!settingCode;$('pinBtn').textContent=settingCode?'Save code':'Unlock';
   if(!unlocked||settingCode)return;
-  renderMove();
+  renderMove();renderGrownups();
   const K=kid();
   {const ae=document.activeElement;if(!($('planCard').contains(ae)&&/INPUT|SELECT/.test(ae.tagName)))renderPlan();}
   if(!$('kidList').contains(document.activeElement))$('kidList').innerHTML=kids.length?kids.map(k=>`<div class="kidrow"><input value="${esc(k.name)}" data-rename="${esc(k.id)}" maxlength="20" aria-label="Name"><button class="ghost" type="button" data-saverename="${esc(k.id)}">Save name</button><button class="ghost red" type="button" data-remkid="${esc(k.id)}">Remove</button></div>`).join(''):'<p class="hint" style="margin:0">No children yet.</p>';
@@ -1750,6 +1837,24 @@ async function importAll(file){const m=$('moveMsg');m.className='msg err';let d;
     if(d.settings&&d.settings.parent&&d.settings.parent.hash&&!parentHash)await db.doc('settings/parent').set(clean(d.settings.parent));
     m.className='msg ok';m.textContent=`📥 Imported ${d.kids.length} kid${d.kids.length===1?'':'s'} and ${n} money records.`;toast('📥 Your Finance game is moved in!');
   }catch(e){m.className='msg err';m.textContent='Some of it did not import: '+failMsg(e);}}
+/* 👨‍👩‍👧 grown-ups who share the family's Finance (earnvilletown.com only) */
+let grownPending=[],grownBusy=false;
+async function renderGrownups(refresh){const F=window.__evFamily;$('grownCard').hidden=!F;if(!F)return;const I=F.info();
+  if(refresh!==false&&!grownBusy){grownBusy=true;grownPending=await F.pending();grownBusy=false;}
+  $('grownTag').textContent=I.inFamily?`${I.members.length} grown-up${I.members.length===1?'':'s'}`:'just you';
+  const rows=(I.inFamily?I.members:[{uid:I.me,email:I.myEmail,owner:true,me:true}]).map(m=>`<div class="grownrow"><span aria-hidden="true">${m.me?'🙂':'🧑'}</span><b>${esc(m.email||'Grown-up')}</b>${m.me?'<em>you</em>':''}${m.owner?'<em>started it</em>':''}${I.inFamily&&!m.owner?`<button class="ghost red small" type="button" data-grownrm="${esc(m.uid)}">${m.me?'Leave':'Remove'}</button>`:''}</div>`);
+  grownPending.forEach(p=>rows.push(`<div class="grownrow wait"><span aria-hidden="true">✉️</span><b>${esc(p.email)}</b><em>invited</em><button class="ghost small" type="button" data-growncancel="${esc(p.email)}">Cancel</button></div>`));
+  $('grownList').innerHTML=rows.join('');
+  if(!I.on){const m=$('grownMsg');if(!m.textContent){m.className='msg';m.textContent='Sharing with another grown-up turns on once the new Firebase rules are published.';}}}
+$('grownForm').addEventListener('submit',e=>{e.preventDefault();const F=window.__evFamily;if(!F||!unlocked)return;const m=$('grownMsg'),to=$('grownEmail').value.trim();m.className='msg';m.textContent='Sending…';
+  guarded(async()=>{try{const r=await F.invite(to);$('grownEmail').value='';m.className='msg ok';
+    m.textContent=`✉️ Invited ${to.toLowerCase()}. Ask them to sign in at earnvilletown.com/finance with that email (they can make an EarnVille account first) and tap Join.`+(r.moved?' Moving your Finance into the shared family space…':'');renderGrownups();}
+    catch(x){m.className='msg err';m.textContent=x&&x.message||'That did not work. Try again.';}});});
+$('grownList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!unlocked)return;const F=window.__evFamily,m=$('grownMsg');
+  if(b.dataset.growncancel){guarded(async()=>{try{await F.cancel(b.dataset.growncancel);m.className='msg ok';m.textContent='Invite cancelled.';renderGrownups();}catch(x){m.className='msg err';m.textContent='That did not work. Try again.';}});return;}
+  if(b.dataset.grownrm){const I=F.info(),who=I.members.find(x=>x.uid===b.dataset.grownrm);if(!who)return;
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=who.me?'Tap again to leave':'Tap again to remove';return;}
+    guarded(async()=>{try{await F.remove(who.uid);m.className='msg ok';m.textContent=`${who.email||'They'} can no longer see this family's Finance.`;renderGrownups(false);}catch(x){m.className='msg err';m.textContent='That did not work. Try again.';}});}});
 function renderMove(){const site=!!window.__EV_SITE;$('moveBox').hidden=!(site||downloads);$('exportBtn').hidden=!downloads;$('importLbl').hidden=!site;
   $('moveHint').textContent=site?'Moving from the claude.ai version? Export a file there, then import it here.':'Moving to earnvilletown.com/finance? Export a file here, then import it there.';}
 $('exportBtn').addEventListener('click',()=>{if(!unlocked||!db||!downloads)return;guarded(async()=>{try{await exportAll();}catch(e){const m=$('moveMsg');m.className='msg err';m.textContent=e&&e.code==='cancelled'?'Export cancelled.':'The export did not finish. Try again.';}});});
