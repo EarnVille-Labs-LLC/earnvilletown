@@ -96,6 +96,44 @@ service cloud.firestore {
       allow delete: if verified() && (request.auth.uid == host || resource.data.uid == request.auth.uid);
     }
 
+    // 💵 Finance shared by grown-ups: finfamilies/{family}/... holds one family's Finance game (kids, money, parent code).
+    // Only the grown-ups in its members list can see or change it. Each family's own Finance stays in data/users/{uid}/finance until they share.
+    function finMember(fid) { return verified() && request.auth.uid in get(/databases/$(database)/documents/finfamilies/$(fid)).data.members; }
+    function finFamilyShape() {
+      return request.resource.data.keys().hasOnly(['owner', 'members', 'emails', 'at'])
+        && request.resource.data.members is list && request.resource.data.members.size() <= 6
+        && request.resource.data.owner == resource.data.owner
+        && resource.data.owner in request.resource.data.members;
+    }
+    match /finfamilies/{fid} {
+      allow read: if verified() && request.auth.uid in resource.data.members;
+      allow create: if verified()
+        && request.resource.data.keys().hasOnly(['owner', 'members', 'emails', 'at'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid];
+      // a grown-up in the family can invite-in, remove someone, or leave (the one who started it always stays)
+      allow update: if verified() && request.auth.uid in resource.data.members && finFamilyShape();
+      // someone invited by email can add only themselves
+      allow update: if verified() && !(request.auth.uid in resource.data.members)
+        && get(/databases/$(database)/documents/fininvites/$(myEmail())).data.fid == fid
+        && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+        && finFamilyShape();
+      match /{rest=**} {
+        allow read, write: if finMember(fid);
+      }
+    }
+    // Finance invites, one per email: only the grown-up who sent it and the person with that email can see it
+    match /fininvites/{email} {
+      allow read: if verified() && (email == myEmail() || resource.data.fromUid == request.auth.uid);
+      allow create, update: if verified()
+        && request.resource.data.keys().hasOnly(['fid', 'fromUid', 'fromEmail', 'at'])
+        && request.resource.data.fromUid == request.auth.uid
+        && request.resource.data.fromEmail == myEmail()
+        && email == email.lower() && email != myEmail() && email.size() < 200
+        && finMember(request.resource.data.fid);
+      allow delete: if verified() && (email == myEmail() || resource.data.fromUid == request.auth.uid);
+    }
+
     // Hide & Seek: hides/{family whose town it is}/items/{hide}
     match /hides/{target}/items/{id} {
       allow read: if verified() && (request.auth.uid == target || resource.data.fromUid == request.auth.uid);
