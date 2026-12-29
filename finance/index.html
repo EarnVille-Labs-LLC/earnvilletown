@@ -9,6 +9,8 @@
   <div class="msg" id="evfMsg" role="status"></div>
   <p style="margin:12px 0 0;font-size:14px">New to EarnVille? <a href="/play.html">Make a family account</a> first, then come back to /finance.</p>
 </form></div>
+<div id="evfAcctMenu" hidden role="dialog" aria-label="Account"><small>Signed in as</small><b id="evfAcctWho"></b>
+ <button type="button" id="evfSwitch">🔁 Switch account</button><button type="button" class="out" id="evfOut">🚪 Sign out</button></div>
 <div id="evfJoin" hidden style="position:fixed;inset:0;z-index:49;background:rgba(20,30,45,.45);display:flex;align-items:center;justify-content:center;padding:20px;font-family:'Nunito',system-ui,sans-serif">
  <div style="background:#fff;border-radius:22px;padding:22px;max-width:380px;width:100%">
   <h2 style="font-family:'Fredoka',system-ui,sans-serif;margin:0 0 6px">👨‍👩‍👧 Join the family?</h2>
@@ -37,6 +39,13 @@
 #evfAuth .msg{min-height:20px;margin-top:10px;font-weight:800;color:#b3261e}
 #evfAuth .msg.ok{color:#138552}
 #evfAuth a{color:#2f63b8;font-weight:800}
+.townlink.acct{margin-left:0;border:0;font:inherit;font-weight:800;font-size:14px;background:#e3ecfa;color:#2f63b8;cursor:pointer}
+#evfAcctMenu{position:fixed;z-index:48;right:12px;top:64px;background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:14px;max-width:300px;font-family:'Nunito',system-ui,sans-serif}
+#evfAcctMenu[hidden]{display:none}
+#evfAcctMenu small{display:block;color:#5b6b7c;font-weight:700}#evfAcctMenu b{display:block;overflow-wrap:anywhere;margin:2px 0 10px}
+#evfAcctMenu button{display:block;width:100%;border:0;border-radius:12px;padding:11px;font:inherit;font-weight:800;margin-top:6px;cursor:pointer;background:#eef2f6;color:#22364a}
+#evfAcctMenu button.out{background:#fbe1de;color:#b3261e}
+@media (max-width:520px){.townlink{padding:6px 9px;font-size:13px}.townlink .wd{display:none}}
 .townlink{display:inline-flex;align-items:center;gap:4px;margin-left:auto;margin-right:8px;background:#e2f4e9;color:#0d6a40;font-weight:800;font-size:14px;border-radius:999px;padding:6px 12px;text-decoration:none;white-space:nowrap}
 </style>
 <script src="https://www.gstatic.com/firebasejs/13.3.0/firebase-app-compat.js"></script>
@@ -139,7 +148,14 @@ window.__EV_SITE = true;
     if (!window.firebase || !cfg) { $('evfAuth').hidden = false; say('The sign-in service could not load. Check your internet connection and refresh the page.'); return; }
     firebase.initializeApp(cfg);
     const auth = firebase.auth(); fs = firebase.firestore();
+    const acct = $('evfAcct'), menu = $('evfAcctMenu');
+    acct.addEventListener('click', () => { if (!user) { $('evfAuth').hidden = false; $('evfEmail').focus(); return; } menu.hidden = !menu.hidden; });
+    document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && !acct.contains(e.target)) menu.hidden = true; });
+    $('evfOut').addEventListener('click', async () => { menu.hidden = true; await auth.signOut(); location.reload(); });
+    $('evfSwitch').addEventListener('click', async () => { menu.hidden = true; await auth.signOut(); location.reload(); });
     auth.onAuthStateChanged(u => {
+      if (u && u.emailVerified) { acct.innerHTML = '👤 <span class="wd">Account</span>'; acct.setAttribute('aria-label', 'Account: ' + (u.email || '')); $('evfAcctWho').textContent = u.email || ''; }
+      else { acct.innerHTML = '👤 Sign in'; acct.setAttribute('aria-label', 'Sign in'); }
       if (u && u.emailVerified) { user = u; $('evfAuth').hidden = true; pickSpace().then(p => { P = p; ready(); showInvite(); }); return; }
       if (user) { location.reload(); return; }   // signed out somewhere else
       $('evfAuth').hidden = false;
@@ -586,7 +602,7 @@ body.noassets .photoOnly{display:none!important}
 
   <header class="top"><div class="topin">
     <div class="logo"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></i><span class="game">Earn<span class="v">Ville</span> Finance<small>Give every dollar a job</small></span></div>
-    <a class="townlink" href="/play.html" aria-label="Back to my EarnVille town">🏘️ My town</a><div class="today" id="todayTxt"></div>
+    <a class="townlink" href="/play.html" aria-label="Back to my EarnVille town">🏘️ My town</a><button class="townlink acct" type="button" id="evfAcct">👤 Sign in</button><div class="today" id="todayTxt"></div>
   </div></header>
 <div class="wrap">
 
