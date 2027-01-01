@@ -92,7 +92,7 @@ service cloud.firestore {
         && (request.auth.uid == host || isFriendOf(host))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.name is string && request.resource.data.name.size() <= 40
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'role', 'look', 'ride', 'x', 'y', 'moving', 'msg', 'msgAt', 'act', 'actAt', 'hide', 'hideAt', 'game', 'gameAt', 'score', 'done', 'pin', 'found', 'at']);
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'role', 'look', 'ride', 'x', 'y', 'moving', 'msg', 'msgAt', 'msgTo', 'act', 'actAt', 'hide', 'hideAt', 'game', 'gameAt', 'score', 'done', 'pin', 'found', 'at']);
       allow delete: if verified() && (request.auth.uid == host || resource.data.uid == request.auth.uid);
     }
 
