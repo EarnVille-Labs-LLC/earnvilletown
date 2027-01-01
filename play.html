@@ -18223,8 +18223,11 @@ function liveSend(force){
   }
   const sneak = !!liveMine.sneak;   // finding a hiding spot: send no position at all, so nobody can watch where you go
   const d = {uid: u.uid, name: liveMyName(), role, look: L, ride, x: sneak ? 0 : Math.round(me.x * 100) / 100, y: sneak ? 0 : Math.round(me.y * 100) / 100, moving: sneak ? false : !!me.moving,
-    msg: liveMine.msg || '', msgAt: liveMine.msgAt || 0, msgTo: tcPrivate() ? String(liveMine.msgTo.id) : '', act: sneak ? '__sneak' : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.act : (myDoing() ? '~' + myDoing() : '')), actAt: sneak ? 0 : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.actAt || 0 : 0), hide: !!liveMine.hide, hideAt: liveMine.hideAt || 0,
+    msg: liveMine.msg || '', msgAt: liveMine.msgAt || 0, act: sneak ? '__sneak' : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.act : (myDoing() ? '~' + myDoing() : '')), actAt: sneak ? 0 : (liveMine.act && Date.now() - (liveMine.actAt || 0) < 60000 ? liveMine.actAt || 0 : 0), hide: !!liveMine.hide, hideAt: liveMine.hideAt || 0,
     game: liveMine.game || '', gameAt: liveMine.gameAt || 0, score: liveMine.score || 0, done: !!liveMine.done, pin: liveMine.pin || null, found: liveMine.found || null};
+  // msgTo only goes along with a message just for one person. (It used to be sent on every update, even empty, and the Firebase rules
+  // didn't list it, so every update was refused and friends in the same town couldn't see each other.)
+  if (tcPrivate()) d.msgTo = String(liveMine.msgTo.id);
   // where you're walking to (and the turns on the way), plus how fast: friends start moving you the moment you tap, instead of waiting for the next update
   const r2c = v => Math.round(v * 100) / 100, tgt = !sneak && me.moving && me.tx != null ? [r2c(me.tx), r2c(me.ty)] : null;
   // sent inside 'moving' as one flat list of numbers: the Firebase rules only allow the fields they list, and Firestore can't store lists inside lists
@@ -18240,7 +18243,13 @@ function liveSend(force){
   if (!force && d.moving && d.moving.v && !me.moving && now - liveLastSend < 1500) return;   // a moving screen: about twice a second is plenty   // while walking, a quick position check now and then keeps everyone lined up
   if (!force && now - liveLastSend < 700) return;
   liveLastStr = str; liveLastSend = now; d.at = now;
-  liveCol(liveAt.fam, liveAt.town).doc(liveMyId()).set(d).catch(e => liveErr(e));
+  liveCol(liveAt.fam, liveAt.town).doc(liveMyId()).set(d).catch(e => {
+    if (d.msgTo && /permission/i.test((e && (e.code || e.message)) || '')) {   // the rules don't allow private messages yet: drop that message (never send it to everyone) and keep showing where you are
+      liveMine.msg = ''; liveMine.msgAt = 0; liveMine.msgTo = null; liveLastStr = ''; liveSend(true);
+      toast('That message just for one person could not be sent yet. A parent needs to update the game\'s Firebase rules.', 'warn'); return;
+    }
+    liveErr(e);
+  });
 }
 let liveLastTgt = '';
 setInterval(() => { try { liveSend(false); } catch (e) {} }, 150);
@@ -21417,7 +21426,7 @@ function evMapObjs(objs, dt, now){
   agentObjs(objs, now);
   xmasBannerObjs(objs);   // (the yard sign is gone: the banner on the side of the house counts down)
   if (kdEdit) kdEditObjs(objs, now);
-  if (walkers.length && !kd) return;   // while paying out, the usual walker is your person
+  if (walkers.length && !kd) { liveOthers(objs, now); return; }   // while paying out, the usual walker is your person (friends visiting still show)
   const me = evMe;
   if (evAct && evAct.t0) { const r = actPose(now); if (r) { if (!r.hide) objs.push([r.d, () => drawKidPose(r, now)]); if (r.ball) objs.push([r.d + .01, () => { circ(r.ball[0], r.ball[1], 2.4, C('#ef6c2f')); }]); } }
   else if (kd) kdObjs(objs, now);
